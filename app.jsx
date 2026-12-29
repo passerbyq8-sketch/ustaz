@@ -11763,6 +11763,16 @@ const VOICE_DEAD_LINE = 'خدمة الصوت متوقّفة مؤقّتًا. جر
 const VOICE_NET_LINE = '🔇 تعذّر تشغيل الصوت — تحقّق من الاتصال وحاول مرة أخرى.';
 const ezVoiceTryAgain = (why) => why === 'net' || why === 'late' || why === 'empty' || why === 408 || why >= 500;   // a used-up allowance or a refusal is not asked twice
 const ezVoiceLine = (why) => (why === 429 ? VOICE_LIMIT_LINE : why === 'net' ? VOICE_NET_LINE : VOICE_DEAD_LINE);
+// ============================================================
+// VOICE3-C (2026-12-29) -- THE CALL IN THE APP: a word for every silent return, a pause that does not end the question, a microphone taken away
+// ============================================================
+const VOICE3_CALL = true;
+const STT_CALL_MS = 12000;                 // one transcription in a call; no second try
+const CALL_CLOSE_MS = 1900;                // the silence that closes a turn, once its text is back
+const CALL_QUIET_LINE_MS = 20000;
+const CALL_DEAF_MS = 8000;                 // a capture that stays suspended in the middle of his words: what was recorded is sent
+const CALL_QUIET_LINE = 'لا أسمعك. قرّب الهاتف أو ارفع صوتك.';
+const CALL_QUIET_END_LINE = 'انتهت المكالمة لأنّي لم أسمع صوتًا.';
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
 // ============================================================
@@ -29215,7 +29225,11 @@ function App() {
   };
   const ensureCaptureRunning = (ctx, myGen) => {
     if (!ctx) return Promise.resolve(true);
-    ctx.onstatechange = () => { if (ctx.state === 'running' && vadCtxRef.current === ctx) clearCaptureTap(); };
+    ctx.onstatechange = () => {
+      if (vadCtxRef.current !== ctx) return;
+      if (ctx.state === 'running') { clearCaptureTap(); return; }
+      if (VOICE3_CALL && ctx.state !== 'closed' && callActiveRef.current) ensureCaptureRunning(ctx, callGenRef.current);   // C4: suspended while listening
+    };
     if (ctx.state === 'running') return Promise.resolve(true);   // the usual case: nothing new is shown
     return resumeCapture(ctx).then((running) => {
       if (callGenRef.current !== myGen || vadCtxRef.current !== ctx) return running;
@@ -29233,6 +29247,62 @@ function App() {
     vadAnalyserRef.current = null;
     clearCaptureTap();                // a closed context needs no tap
   };
+  // ---- VOICE3-C3: his words are written down while he may still go on. ----
+  // A silence of VAD_SILENCE_MS used to end the turn: with a pause of 1.3 s the rest of the question was lost. Now the recording so
+  // far is sent at that silence WHILE THE RECORDER GOES ON; the turn closes when the text is back and CALL_CLOSE_MS of silence have
+  // passed. If he speaks before that the text is thrown away, and the next one is again of the whole recording.
+  const earlyTextRef = useRef(null);         // the text the closing turn takes: { done, text, error }
+  const tinyTurnsRef = useRef(0);            // C1: recordings under 1,500 bytes in a row
+  const callClosingLineRef = useRef('');     // C2: said on the chat after the call has closed itself
+  const micTakenAtRef = useRef([]);          // C4: when the microphone was taken away lately
+  const micTakenRef = useRef(null);          // C4: what the live turn does when it is
+  const callWriteDown = async (blob, ctl) => {
+    const b64 = await blobToBase64(blob);
+    let late = false;
+    const timer = VOICE3_CALL && ctl ? setTimeout(() => { late = true; ctl.abort(); }, STT_CALL_MS) : null;   // G3
+    try {
+      const band = (() => { try { return deriveCaps(profileRef.current?.age).band; } catch (e) { return 'young'; } })();
+      const r = await aiFetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime: blob.type, band }), ...(ctl ? { signal: ctl.signal } : {}) });
+      if (r.ok) { const d = await r.json(); return { text: String(d.text || '').trim(), error: '' }; }
+      const body = await r.text().catch(() => '');
+      console.error('[Al-Murabbi] /api/stt ' + r.status + ':', body.slice(0, 300));
+      return { text: '', error: sttErrorMessage(r.status), refused: [400, 415, 422].includes(r.status) };
+    } catch (e) {
+      if (late) return { text: '', error: sttErrorMessage(504) };   // no answer in time: the service, not his connection
+      if (!(ctl && ctl.signal.aborted)) console.error('[Al-Murabbi] /api/stt network error:', e);
+      return { text: '', error: '📡 تعذّر الوصول إلى خدمة تحويل الكلام. تحقّق من الاتصال ثم أعد المحاولة.' };
+    } finally { if (timer) clearTimeout(timer); }
+  };
+  const writeDownSoFar = (mr) => {           // null when there is nothing to send: the closing turn says why
+    const blob = new Blob(cloudChunksRef.current, { type: mr.mimeType || 'audio/webm' });
+    if (blob.size < 1500 || (!callTurnExemptRef.current && faintTurn(turnPeakRef.current))) return null;
+    const ctl = new AbortController();
+    const early = { done: false, text: '', error: '', drop: () => { early.done = false; try { ctl.abort(); } catch (e) {} } };
+    callWriteDown(blob, ctl).then((r) => { if (ctl.signal.aborted && !r.error) return; early.text = r.text; early.error = r.error; early.refused = !!r.refused; early.done = true; });
+    return early;
+  };
+  // ---- VOICE3-C4: the microphone taken away (another app, a phone call, the system). ----
+  // The ended stream used to be used again, which failed and showed a line about a permission nobody had refused. The track's end and
+  // its mute are listened for during the whole call; in the middle of his words what was recorded is sent; the next turn asks for a new one.
+  const captureAlive = (stream) => {
+    try { return stream.getTracks().every((t) => t.readyState !== 'ended' && t.muted !== true); } catch (e) { return true; }
+  };
+  const letGoOfCapture = () => {             // the stream and its context; the recorder's bytes stay
+    const stream = cloudStreamRef.current, ctx = vadCtxRef.current;
+    cloudStreamRef.current = null; vadCtxRef.current = null; vadAnalyserRef.current = null;
+    try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+    try { if (ctx) ctx.close(); } catch (e) {}
+    clearCaptureTap();
+  };
+  const watchCapture = (stream) => {
+    try {
+      stream.getTracks().forEach((t) => {
+        const taken = () => { if (cloudStreamRef.current === stream && micTakenRef.current) micTakenRef.current(); };
+        t.addEventListener('ended', taken);
+        t.addEventListener('mute', () => setTimeout(() => { if (t.muted) taken(); }, 400));   // a passing mute is no loss
+      });
+    } catch (e) {}
+  };
   const startCloudListening = async () => {
     // آخرُ حاجزٍ قبل getUserMedia نفسِه: بلا موافقةٍ سارية لا يُفتح الميكروفون. سحبُ الموافقةِ
     // أثناءَ مكالمةٍ جاريةٍ يمنع الدَّورَ التالي حتى لو نجا مؤقّتٌ من دورةِ الإنهاء.
@@ -29240,7 +29310,12 @@ function App() {
     const myGen = callGenRef.current;
     let micOpen = false;
     try {
-      if (!cloudStreamRef.current) cloudStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (VOICE3_CALL && cloudStreamRef.current && !captureAlive(cloudStreamRef.current)) letGoOfCapture();   // C4: a dead stream is not used again
+      if (!cloudStreamRef.current) {
+        const got = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (VOICE3_CALL && cloudStreamRef.current) { try { got.getTracks().forEach((t) => t.stop()); } catch (e) {} }   // C4: another start was quicker: one microphone, never two
+        else { cloudStreamRef.current = got; if (VOICE3_CALL) watchCapture(got); }
+      }
       micOpen = true;                 // G3: from here on a failure is the recorder's or the context's
       if (callGenRef.current !== myGen) { stopCloudAll(); return; }
       try { if (mediaRecRef.current && mediaRecRef.current.state !== 'inactive') mediaRecRef.current.stop(); } catch (e) {}
@@ -29248,6 +29323,8 @@ function App() {
       const mr = new MediaRecorder(cloudStreamRef.current, pickRecMime());
       mr.ondataavailable = (e) => { if (e.data && e.data.size) cloudChunksRef.current.push(e.data); };
       mediaRecRef.current = mr;
+      if (VOICE3_CALL) mr.over = new Promise((resolve) => { mr.onstop = resolve; });   // C4: whoever stops it, its bytes are whole then
+      if (VOICE3_CALL) mr.onerror = () => { if (mediaRecRef.current === mr && micTakenRef.current) micTakenRef.current(); };
       mr.start(250);
       callActiveRef.current = true;
       setCallState('listening');
@@ -29265,19 +29342,51 @@ function App() {
       vadLastVoiceRef.current = startedAt;
       let heard = false;
       turnPeakRef.current = 0;          // H2: a new turn, a new peak
+      let early = null, askedAt = 0, deafSince = 0, gone = false;    // C3, C4
+      const dropEarly = () => { if (early) { early.drop(); early = null; } };
+      if (VOICE3_CALL) micTakenRef.current = () => {
+        if (gone || callGenRef.current !== myGen || mediaRecRef.current !== mr || !callActiveRef.current) return;   // between turns: the next one asks for a new stream
+        gone = true;                                   // its event and the watch below tell the same loss once
+        dropEarly();
+        if (heard) { stopCloudTurn(); return; }        // in the middle of his words: what was recorded is sent
+        const now = Date.now(), lately = micTakenAtRef.current.filter((t) => now - t < 10000);
+        micTakenAtRef.current = [...lately, now];
+        letGoOfCapture();
+        if (lately.length < 3) { startCloudListening(); return; }
+        callActiveRef.current = false;                 // taken again and again: another app holds it
+        stopCloudAll();
+        setCallState('idle');
+        showCallError(micErrorMessage({ name: 'NotReadableError' }));
+      };
       const tick = () => {
-        if (callGenRef.current !== myGen) { stopCloudAll(); return; }
-        if (!callActiveRef.current) { setTimeout(tick, 200); return; } // keep watching for the exit so the mic is always released
-        if (mediaRecRef.current !== mr) return; // a newer turn owns the audio graph now
+        if (gone) return;
+        if (callGenRef.current !== myGen) { dropEarly(); stopCloudAll(); return; }
+        if (!callActiveRef.current) { dropEarly(); setTimeout(tick, 200); return; } // keep watching for the exit so the mic is always released
+        if (mediaRecRef.current !== mr) { dropEarly(); return; } // a newer turn owns the audio graph now
+        if (VOICE3_CALL && (mr.state === 'inactive' || !cloudStreamRef.current || cloudStreamRef.current.getTracks().some((t) => t.readyState === 'ended'))) { micTakenRef.current(); return; }   // C4: ended without an event
+        const ctx = vadCtxRef.current;
+        if (VOICE3_CALL && heard && ctx && ctx.state !== 'running') {   // C4: suspended in mid-turn: the levels say nothing now
+          if (!deafSince) { deafSince = Date.now(); ensureCaptureRunning(ctx, myGen); }
+          vadLastVoiceRef.current = Date.now();
+          if (Date.now() - deafSince > CALL_DEAF_MS) { dropEarly(); stopCloudTurn(); return; }
+          setTimeout(tick, 100);
+          return;
+        }
+        deafSince = 0;
         an.getByteTimeDomainData(buf);
         let sum = 0;
         for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
         const now = Date.now();
         const rms = Math.sqrt(sum / buf.length);
         if (rms > turnPeakRef.current) turnPeakRef.current = rms;   // H2
-        if (rms > VAD_RMS_ON) { vadLastVoiceRef.current = now; heard = true; armInactivityTimer(); }
-        else if (heard && (now - vadLastVoiceRef.current) > VAD_SILENCE_MS) { stopCloudTurn(); return; }
-        if (heard && (now - startedAt) > CLOUD_MAX_TURN_MS) { stopCloudTurn(); return; }
+        const quiet = now - vadLastVoiceRef.current;
+        if (rms > VAD_RMS_ON) { dropEarly(); vadLastVoiceRef.current = now; heard = true; armInactivityTimer(); }   // C3: he goes on
+        else if (heard && quiet > VAD_SILENCE_MS && !VOICE3_CALL) { stopCloudTurn(); return; }
+        else if (heard && quiet > VAD_SILENCE_MS) {
+          if (askedAt !== vadLastVoiceRef.current) { askedAt = vadLastVoiceRef.current; early = writeDownSoFar(mr); }   // once for each silence
+          if (quiet >= CALL_CLOSE_MS && (!early || early.done)) { earlyTextRef.current = early; stopCloudTurn(); return; }
+        }
+        if (heard && (now - startedAt) > CLOUD_MAX_TURN_MS) { dropEarly(); stopCloudTurn(); return; }
         setTimeout(tick, 100);
       };
       tick();
@@ -29299,10 +29408,17 @@ function App() {
     callActiveRef.current = false;
     const myGen = callGenRef.current;
     const peak = turnPeakRef.current;   // H2: read now; the next turn resets it
+    const early = earlyTextRef.current && !earlyTextRef.current.refused ? earlyTextRef.current : null;   // C3: the text of the whole recording is here already; a recording refused before its end is sent again whole
+    earlyTextRef.current = null;
     setCallState('thinking');
     let blob = null;
     const mr = mediaRecRef.current;
-    if (mr && mr.state !== 'inactive') {
+    if (mr && VOICE3_CALL) {
+      // C4: the recorder may have been stopped by the end of its track; its bytes are kept, and wait for its own last piece
+      try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {}
+      await Promise.race([mr.over || Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
+      try { blob = new Blob(cloudChunksRef.current, { type: mr.mimeType || 'audio/webm' }); } catch (e) { blob = null; }
+    } else if (mr && mr.state !== 'inactive') {
       blob = await new Promise((resolve) => {
         mr.onstop = () => { try { resolve(new Blob(cloudChunksRef.current, { type: mr.mimeType || 'audio/webm' })); } catch (e) { resolve(null); } };
         try { mr.stop(); } catch (e) { resolve(null); }
@@ -29310,41 +29426,32 @@ function App() {
     }
     mediaRecRef.current = null;
     if (callGenRef.current !== myGen) { stopCloudAll(); return; }
-    if (!blob || blob.size < 1500) { startCloudListening(); return; }
+    if (!early && (!blob || blob.size < 1500)) {
+      if (VOICE3_CALL && ++tinyTurnsRef.current >= 2) showCallError(FAINT_TURN_LINE);   // C1: from the second in a row; a cough brings no line
+      startCloudListening();
+      return;
+    }
+    tinyTurnsRef.current = 0;
     // H2: far quieter than this call's accepted turns -> not sent to /api/stt; say so, listen again
     const exempt = callTurnExemptRef.current;
     callTurnExemptRef.current = false;
-    if (!exempt && faintTurn(peak)) { showCallError(FAINT_TURN_LINE); startCloudListening(); return; }
-    const b64 = await blobToBase64(blob);
-    if (callGenRef.current !== myGen) { stopCloudAll(); return; }
-    let text = '';
-    let sttError = '';
-    try {
-      const band = (() => { try { return deriveCaps(profileRef.current?.age).band; } catch (e) { return 'young'; } })();
-      const r = await aiFetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime: blob.type, band }) });
-      if (r.ok) { const d = await r.json(); text = String(d.text || '').trim(); }
-      else {
-        const body = await r.text().catch(() => '');
-        console.error('[Al-Murabbi] /api/stt ' + r.status + ':', body.slice(0, 300));
-        sttError = sttErrorMessage(r.status);
-      }
-    } catch (e) {
-      console.error('[Al-Murabbi] /api/stt network error:', e);
-      sttError = '📡 تعذّر الوصول إلى خدمة تحويل الكلام. تحقّق من الاتصال ثم أعد المحاولة.';
-    }
+    if (!early && !exempt && faintTurn(peak)) { showCallError(FAINT_TURN_LINE); startCloudListening(); return; }
+    const wrote = early || await callWriteDown(blob, VOICE3_CALL ? new AbortController() : null);
+    const text = wrote.text, sttError = wrote.error;
     if (callGenRef.current !== myGen) { stopCloudAll(); return; }
     if (sttError) {
       // A FAILED transcription is not silence, so it must not be answered with more listening.
       // Re-opening the mic here (the old behaviour) hid a dead key / spent quota behind a call
       // that recorded turn after turn and answered none of them, forever.
       callActiveRef.current = false;
+      if (VOICE3_CALL) stopCloudAll();   // C5: the screen says "press to speak"; the microphone is let go of
       setCallHeard('');
       setCallState('idle');
       showCallError(sttError);
       return;
     }
     // Transcribed OK but empty => genuine silence. THAT is the one case that keeps listening.
-    if (!text) { startCloudListening(); return; }
+    if (!text) { if (VOICE3_CALL) showCallError(FAINT_TURN_LINE); startCloudListening(); return; }   // C1: with a word
     callPeaksRef.current.push(peak);   // H2: an accepted turn joins the baseline
     setCallHeard('');
     if (callTurnRef.current) callTurnRef.current(text);
@@ -29405,6 +29512,7 @@ function App() {
   // Layer 3 (continuous call) — anti-leak + auto-end machinery.
   const callGenRef = useRef(0);            // increments on every call ENTER and EXIT; any async continuation comparing a captured value against this ref aborts if they differ.
   const inactivityTimerRef = useRef(null); // 45s no-speech auto-end timer handle (the real loop terminator)
+  const quietLineTimerRef = useRef(null);  // VOICE3-C2: 20 s of listening with nothing heard: a line
 
   // تحميل البيانات من التخزين
   useEffect(() => {
@@ -32271,6 +32379,7 @@ function App() {
   // ===== Layer 3: 45s inactivity auto-end (silent — no spoken goodbye) =====
   const clearInactivityTimer = () => {
     if (inactivityTimerRef.current) { clearTimeout(inactivityTimerRef.current); inactivityTimerRef.current = null; }
+    if (quietLineTimerRef.current) { clearTimeout(quietLineTimerRef.current); quietLineTimerRef.current = null; }
   };
   // Silent auto-end. setScreen('chat') fires the call useEffect cleanup, which stops rec,
   // aborts the in-flight callAI, cancels audio, and bumps callGenRef (invalidating continuations).
@@ -32294,8 +32403,14 @@ function App() {
     const genAtArm = callGenRef.current;
     inactivityTimerRef.current = setTimeout(() => {
       if (callGenRef.current !== genAtArm) return; // call ended/changed → bail
+      if (VOICE3_CALL) callClosingLineRef.current = CALL_QUIET_END_LINE;   // C2: said on the chat, once the call's own cleanup is over
       endCallSilently();
     }, 45000);
+    if (VOICE3_CALL) quietLineTimerRef.current = setTimeout(() => {
+      quietLineTimerRef.current = null;
+      if (callGenRef.current !== genAtArm || !callActiveRef.current || captureTapOffRef.current) return;   // the line that asks for a tap is truer
+      showCallError(CALL_QUIET_LINE);
+    }, CALL_QUIET_LINE_MS);
   };
 
   // Start (or re-arm) a listen turn. armIdleClock=true resets the 45s idle clock (a fresh turn);
@@ -32471,6 +32586,7 @@ function App() {
     callActiveRef.current = false;
     callTranscriptRef.current = '';
     callPeaksRef.current = [];        // H2: each call learns its reader's level afresh
+    earlyTextRef.current = null; tinyTurnsRef.current = 0; micTakenAtRef.current = []; callClosingLineRef.current = '';   // VOICE3-C
     callTurnExemptRef.current = false;
     setCallHeard('');
     setCallHeardWords('');
@@ -32595,6 +32711,7 @@ function App() {
       // call-mode error on the chat screen with nothing left running to ever take it down.
       if (callErrorTimerRef.current) { clearTimeout(callErrorTimerRef.current); callErrorTimerRef.current = null; }
       setVoiceError('');
+      if (callClosingLineRef.current) { showCallError(callClosingLineRef.current); callClosingLineRef.current = ''; }   // VOICE3-C2
       ezKillRecognizer(rec);   // handlers first, then abort+stop, and drop it from the live registry
       stopCloudAll();   // EXIT must release the recorder + the mic track, SR path or not
       callRecognitionRef.current = null;

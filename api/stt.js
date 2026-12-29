@@ -11,6 +11,10 @@ import { checkAudioLimit, applyCorsOrigin } from '../lib/ratelimit.js';
 import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS } from '../lib/ai-consent.js';
 
 const MODEL_IDS = ['scribe_v2', 'scribe_v1']; // second is a fallback if the first is rejected
+// VOICE3-C6 (2026-12-29): the second model is asked only where the first was refused for ITSELF. A
+// dead key (401), an empty balance (402), a closed door (403), a spent quota (429) and a fault of
+// the service (5xx) are the same for both: asking again only doubled the wait.
+const MODEL_REFUSED = [400, 404, 422];
 const LANGUAGE_CODE = 'ara';                  // ISO 639-3, Arabic
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;      // one turn of opus is tens of KB; bigger is abuse or a bug
 
@@ -53,7 +57,6 @@ export default async function handler(req, res) {
   }
 
   let lastStatus = 500;
-  let lastText = 'unknown';
   for (const modelId of MODEL_IDS) {
     try {
       const form = new FormData();
@@ -71,11 +74,14 @@ export default async function handler(req, res) {
         return res.status(200).json({ text, model: modelId });
       }
       lastStatus = response.status;
-      lastText = (await response.text()).slice(0, 200);
+      if (!MODEL_REFUSED.includes(lastStatus)) break;
     } catch (error) {
       lastStatus = 500;
-      lastText = error.message;
+      break;
     }
   }
-  return res.status(lastStatus).json({ error: 'ElevenLabs error: ' + lastText });
+  // VOICE3-C6: the service's own words never leave this route, nor enter the log. The status is
+  // kept: the app chooses its line by it.
+  console.error('[stt] failed status=' + lastStatus);
+  return res.status(lastStatus).json({ error: 'transcription failed' });
 }
