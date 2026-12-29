@@ -27,6 +27,10 @@
    piece (idx.hafiz.own) along. The parts' lists are not in the index: they are a file of their own (idx.hafiz.file), read only
    when a part is asked for or deleted, or when this device's record or its store says that something of a part is kept.
 
+   The seerah (ORDER KIDS18, O3). 'sr.ch<n>' is a chapter of it: its whole stories (the road and its lands are of the core); 'seerah' is all its
+   chapters. They are apart: outside "everything", taken only when a parent asks for them on the sheet. A chapter names its stories one
+   by one (items), as the Names' lessons do, so a landing that brings new stories does not fetch them by itself.
+
    Pieces: 'core'; 'sec.<key>' a section of the tree; 'st.<id>' a shown story; and three made of those: 'shelf.<key>' the
    stories of a shelf, 'stories' every shown story, 'all' everything. A piece other than the core takes the core with it.
    A piece's state: none, part, done, stale (it was whole and a landing or a changed file left it short), busy. */
@@ -169,12 +173,15 @@
   // ---------- pieces ----------
   function members(id) {
     if (!idx) return [];
-    if (id === 'all') return idx.ids.filter(function (m) { return !idx.pieces[m].strict; });   // ORDER KIDS14, H2: the memorizer's parts are outside "everything"
+    if (id === 'all') return idx.ids.filter(function (m) { return !idx.pieces[m].strict && !idx.pieces[m].apart; });   // ORDER KIDS14, H2: the memorizer's parts are outside "everything"; ORDER KIDS18, O3: and so are the seerah's chapters
+    if (id === 'seerah') return off.chapters();
     if (id === 'hafiz') return hz ? hz.order.map(function (n) { return 'hz.' + n; }) : [];
     if (id === 'stories') return idx.ids.filter(function (m) { return m.indexOf('st.') === 0; });
     if (id.indexOf('shelf.') === 0) { var sh = idx.shelves[id.slice(6)]; return sh ? sh.stories.map(function (s) { return 'st.' + s; }).filter(function (m) { return !!idx.pieces[m]; }) : []; }
     return idx.pieces[id] ? [id] : [];
   }
+  // ORDER KIDS18, O3: the seerah's chapters that have a whole story, in their order
+  off.chapters = function () { return idx ? idx.ids.filter(function (m) { return m.indexOf('sr.ch') === 0; }) : []; };
   function rowsOf(ms) { var seen = {}, out = []; ms.forEach(function (m) { idx.pieces[m].files.forEach(function (i) { if (!seen[i]) { seen[i] = 1; out.push(idx.files[i]); } }); }); return out; }
   // whole: every file of the piece's own is kept. Its recitation rows are not counted: they never hold a piece back.
   // ORDER KIDS14, H2: a part of the memorizer (strict) is the opposite: its recitation is the piece, and every file counts.
@@ -529,10 +536,12 @@
       var r = rec(), own = idx.hafiz ? idx.hafiz.own : null, out;
       // ORDER KIDS14, H2: is a part of the memorizer kept or asked for, other than those being deleted now?
       function partLeft(ms) { return idx.ids.some(function (m) { return idx.pieces[m].strict && ms.indexOf(m) < 0 && (r.want[m] || whole(m)); }) || hzNeeded(); }
-      if (id === 'core' || (id === 'all' && !partLeft([]))) return delAll1();
+      // ORDER KIDS18, O3: "everything" deleted while a chapter of the seerah is kept: the chapter stays, and the core with it
+      function apartLeft() { return idx.ids.some(function (m) { return idx.pieces[m].apart && (r.want[m] || whole(m)); }); }
+      if (id === 'core' || (id === 'all' && !partLeft([]) && !apartLeft())) return delAll1();
       var ms = members(id).filter(function (m) { return m !== 'core'; });
       // "everything" deleted while a part is kept: the part keeps what it rides on (the core stays anyway; the memorizer's own piece stays for it)
-      if (id === 'all') { ms = ms.filter(function (m) { return m !== own; }); r.ride = 1; }
+      if (id === 'all' && partLeft([])) { ms = ms.filter(function (m) { return m !== own; }); r.ride = 1; }
       // the last part goes: the memorizer's own piece that only came along goes with it
       if (isHz(id) && r.ride && own && !partLeft(ms)) { ms.push(own); delete r.ride; }
       out = goes(ms, r);
@@ -568,7 +577,7 @@
         var was = old && old.pieces && old.pieces[m], whole0 = !!was && was.files.every(function (i) { var row = old.files[i], k = keyOf(row[0]); return !row[2] || !!have[k]; });
         if (r.want[m] || whole0) carry.push(m);
         if (r.want[m] && !r.done[m] && !whole0) halves.push(m);
-        if (was && !was.strict) { was0++; if (whole0) whole1++; }
+        if (was && !was.strict && !was.apart) { was0++; if (whole0) whole1++; }
       });
       if (r.all == null && was0 && whole1 === was0) r.all = 1;   // ORDER KIDS14, T1: kept whole before the record had a word for it
       if (carry.length && carry.indexOf('core') < 0) carry.unshift('core');
@@ -637,7 +646,7 @@
   }
   B.screens.offline = function () {
     var body = h('div', { class: 'body pr-body of-body' }), el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }), B.bar(t('parents.offline.title'), { end: h('span', { style: 'width:calc(46 * var(--u))' }) }), body);
-    var rows = {}, usedEl = null, delAllBtn = null, sw = null, unsub = null, gone = false, msgs = {}, hzEl = null, hzOpen = false, hzAt = 0;
+    var rows = {}, usedEl = null, delAllBtn = null, sw = null, unsub = null, gone = false, msgs = {}, hzEl = null, hzOpen = false, hzAt = 0, srEl = null, srOpen = false;
     function card(title, cls) { var c = h('div', { class: 'panel pr-card of-card ' + (cls || '') }, title ? h('h2', { text: title }) : null); body.appendChild(c); return c; }
     function line(key, cls, ic) { return h('p', { class: 'read small of-line ' + (cls || '') }, ic ? B.icon(ic) : null, h('span', { text: t(key) })); }
     function act(id, what, cls, label, fn) { return h('button', { class: 'btn s ' + cls, type: 'button', 'data-act': 'of-' + what, 'data-piece': id, onclick: fn }, h('span', { text: label })); }
@@ -719,10 +728,27 @@
       hzEl.row = h('div', { class: 'of-row of-hzrow' }, h('div', { class: 'of-what' }, hzEl.count, h('small', null, hzEl.size)), h('div', { class: 'of-acts' }, hzEl.btn));
       b.appendChild(hzEl.row); b.appendChild(hzEl.list);
     }
+    // ORDER KIDS18, O3. The seerah: one row with how many of its chapters are kept, closed at first; open, all of them and then each
+    // chapter by its title, with its size written before the tap.
+    function isSr(k) { return k === 'seerah' || k.indexOf('sr.') === 0; }
+    function srPaint() {
+      if (!srEl) return;
+      var ids = off.chapters(), n = 0, bytes = 0;
+      ids.forEach(function (m) { var S = off.state(m); if (S.state === 'done') n++; if (S.state !== 'none') bytes += S.kept; });
+      srEl.count.textContent = ''; srEl.count.appendChild(hzCount(n, ids.length)); srEl.size.textContent = ''; if (bytes) srEl.size.appendChild(off.size(bytes));
+      srEl.row.setAttribute('data-kept', String(n)); srEl.row.setAttribute('data-open', srOpen ? '1' : '0'); srEl.btn.setAttribute('aria-expanded', String(srOpen)); srEl.btn.firstChild.textContent = t(srOpen ? 'parents.offline.hafiz.hide' : 'parents.offline.hafiz.show'); srEl.list.hidden = !srOpen;
+    }
+    function srToggle() { srOpen = !srOpen; if (srOpen && !rows.seerah) { row(srEl.list, 'seerah', t('parents.offline.hafiz.all')); off.chapters().forEach(function (m) { row(srEl.list, m, idx.pieces[m].name); }); } paint(); }
+    function srGroup() {
+      if (!off.chapters().length) return;
+      var b = card(t('home.seerah'), 'of-seerah');
+      srEl = { count: h('b'), size: h('span', { class: 'of-size' }), list: h('div', { class: 'of-hzlist', id: 'of-srlist', hidden: true }), btn: h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'of-chapters', 'aria-controls': 'of-srlist', 'aria-expanded': 'false', onclick: srToggle }, h('span')) };
+      srEl.row = h('div', { class: 'of-row of-hzrow' }, h('div', { class: 'of-what' }, srEl.count, h('small', null, srEl.size)), h('div', { class: 'of-acts' }, srEl.btn)); b.appendChild(srEl.row); b.appendChild(srEl.list);
+    }
     function paint() {
       if (gone || !off.isReady()) return;
-      Object.keys(rows).forEach(function (k) { if (hzOpen || !isHz(k)) paintRow(rows[k]); });
-      hzPaint();
+      Object.keys(rows).forEach(function (k) { if (isSr(k) ? srOpen : hzOpen || !isHz(k)) paintRow(rows[k]); });
+      hzPaint(); srPaint();
       var used = off.used();
       if (usedEl) { usedEl.textContent = ''; usedEl.appendChild(usedLine(used)); usedEl.setAttribute('data-bytes', String(used)); }
       if (delAllBtn) delAllBtn.hidden = !off.anything();
@@ -736,7 +762,7 @@
       b = card(t('parents.offline.sections'), 'of-secs'); off.sections().forEach(function (s) { row(b, s.id, t(s.title)); });
       b = card(t('parents.offline.shelves'), 'of-shelves'); ids = off.shelves();
       Object.keys(ids).forEach(function (k) { row(b, 'shelf.' + k, t(ids[k].title), h('bdi', { class: 'of-count', text: B.num(ids[k].stories.length) })); });
-      hzGroup();
+      srGroup(); hzGroup();
       b = card(null, 'of-used'); usedEl = h('p', { class: 'read small of-line' }); b.appendChild(usedEl);
       delAllBtn = h('button', { class: 'btn s coral', type: 'button', 'data-act': 'of-delete-all', onclick: function () {
         B.sheet({ name: 'of-delete-all', icon: 'trash', title: t('parents.offline.deleteAll'), body: t('parents.offline.deleteAllBody'),

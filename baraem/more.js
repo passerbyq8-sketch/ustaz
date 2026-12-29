@@ -3,6 +3,7 @@
    nothing else of that file is shown); a tile opens the name's card, where the companion says the name's line.
    The deed of the day: two cards, today's line of each list; the day is the device's own.
    The sources page: built only from the lead's sources file; the stories' row takes the lines the stories' own sheet shows.
+   ORDER KIDS18, D1: under the stories, the seerah's: chapter by chapter, each source once, of the stories that are whole (seerah/index.json).
    No Arabic literal in this file. */
 (function () {
   'use strict';
@@ -20,7 +21,8 @@
     var P = B.P(), heard = P.asma.heard || (P.asma.heard = {}), total = S.lines.length, ldone = P.asma.lessons || {};
     var said = h('p', { class: 'read as-said' }), bListen = h('button', { class: 'cb as-listen', type: 'button', 'data-act': 'asma-listen', 'aria-label': t('player.listen'), title: t('player.listen') }, icon('sound'));
     var count = h('span', { class: 'label honey as-count', 'data-done': String(heardCount(P)) }, icon('check'), h('span', { text: B.fill(t('asma.count'), { done: B.num(heardCount(P)), total: B.num(total) }) }));
-    var grid = h('div', { class: 'as-grid' }), body = h('div', { class: 'body as-body' }, h('div', { class: 'panel as-intro' }, bListen, said), h('div', { class: 'as-bar' }, count), grid);
+    var grid = h('div', { class: 'as-grid' }), body = h('div', { class: 'body as-body' }, h('div', { class: 'panel as-intro' }, bListen, said), h('div', { class: 'as-bar' }, count, B.chainBtn('alesson', null, B.alessons)), grid);   // ORDER KIDS18, N1: "play all" beside the count
+   
     var el = h('section', null, plate('adhkar'), B.bar(t('asma.title')), body), ctl = null, nar = null, gone = false;
     el.setAttribute('data-total', String(total)); el.setAttribute('data-heard', String(heardCount(P)));
     S.lines.forEach(function (l) {
@@ -150,6 +152,9 @@
     var body = h('div', { class: 'body sr-body' }), el = h('section', null, B.bar(t('sources.title')), body), groups = [], last = null;
     body.appendChild(h('p', { class: 'read sr-intro', text: S.intro }));
     (S.rows || []).forEach(function (r) { if (!last || last.group !== r.group) { last = { group: r.group, rows: [] }; groups.push(last); } last.rows.push(r); });
+    // ORDER KIDS18, D1
+    var sr = ((B.SR && B.SR.sources) || []).map(function (l, k) { return { title: B.SR.chapters[k].title, books: l }; }).filter(function (r) { return r.books.length; });
+    if (sr.length) { var at = groups.length; groups.forEach(function (g, i) { if (g.rows.some(function (r) { return r.fromLive; })) at = i + 1; }); groups.splice(at, 0, { group: t('home.seerah'), rows: sr }); }
     // the stories' row: the lines the stories' own sources sheet shows, one for each shown shelf
     function live() {
       var out = [], ST = B.content.stories || {}, SRC = ST.sources || {};

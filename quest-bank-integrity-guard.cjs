@@ -2129,7 +2129,8 @@ const SEALED = {
   // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3158548 -> 3158597; CORE_BYTES 4748900 -> 4748949; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '10014ef340683b47214b258a769355f4e9aa344729c755b7df3457282379598d',
+  // 2026-12-29 JUZ1 (side/zad-20261210: the ladder of 23 books and its first book, the sheikh's recording with the word that follows it): app.js 3174794 -> 3206426, ez110/ez110.css 312801 -> 323349; CORE_BYTES 4765146 -> 4807326; CACHE and app_version ezik-v195 -> ezik-v196; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE.
+  'sw.js': '8a30d784ed051bcc3ac3b4fcee93e7cdf194699a0961c639c2d7e23cac5305f6',
 };
 
 // ---------------------------------------------------------------------------
@@ -3337,12 +3338,12 @@ async function compare(bankPath) {
       { n: 9996, of: 'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2' },
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
       // UI-LIB 44-5. The three item-110 stylesheets CORE now names, stated in the worker's byte table and re-derived here.
-      { n: 312801, of: 'ez110/ez110.css' },
+      { n: 323349, of: 'ez110/ez110.css' },
       { n: 4698, of: 'ez110/ez110-safe.css' },
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3174794, of: 'app.js' },
+      { n: 3206426, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

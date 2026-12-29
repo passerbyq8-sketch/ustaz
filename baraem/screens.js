@@ -13,8 +13,8 @@
 
   // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
   // the gap); nothing in the section leads to a screen that is not here.
-  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1, asma: 1, durus: 1, yawmi: 1 };
-  B.has = function (k) { return !!B.BUILT[k]; };
+  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1, asma: 1, durus: 1, yawmi: 1, seerah: 1 };
+  B.has = function (k) { return !!B.BUILT[k] && ((B.content || {}).sectionsHeld || []).indexOf(k) < 0; };   // ORDER KIDS18, N1: sectionsHeld names a section that is in the tree and not shown yet
 
   // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.
   // A tap counts one. The voice counts too: opt.voice 'all' fills the whole counter as the voice says the dhikr (the
@@ -65,6 +65,9 @@
     ageIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') ageIn.blur(); });
     name.addEventListener('keydown', function (e) { if (e.key === 'Enter') name.blur(); });
     name.addEventListener('input', function () { name.classList.remove('bad'); });
+    // ORDER KIDS17, C1: the name box is left (a phone may keep the box active while another control is tapped): the greeting's block is asked for
+    function early() { var n = name.value.trim(); if (n && n !== c.name) B.nameEarly(n); }
+    name.addEventListener('blur', early);
     function step(d) { settleAge(); age = clampAge(age + d); paintAge(); }
     var boy = h('button', { class: 'g-opt', type: 'button', 'data-gender': 'boy', 'aria-pressed': 'false' }, B.img('comp-hamza'), h('span', { text: t('entry.gender.boy') }));
     var girl = h('button', { class: 'g-opt', type: 'button', 'data-gender': 'girl', 'aria-pressed': 'false' }, B.img('comp-hind'), h('span', { text: t('entry.gender.girl') }));
@@ -97,6 +100,7 @@
           h('div', { class: 'gender-row' }, boy, girl),
           h('button', { class: 'btn', type: 'submit', 'data-act': 'start', style: 'margin-top:calc(4 * var(--u))', text: t('entry.start') }),
           h('p', { class: 'entry-privacy' }, icon('shield'), h('span', { text: t('entry.privacy') })))));
+    el.addEventListener('pointerdown', function (e) { if (e.target !== name) early(); });
     return { el: el };
   };
 
@@ -179,6 +183,7 @@
     { k: 'prayer', img: 3, c: '#E5594F', d: 5.6, dl: -2.1 },
     { k: 'durus', img: 8, c: '#9179C9', d: 4.8, dl: -0.9 },
     { k: 'stories', img: 4, c: '#7B4A9E', d: 4.9, dl: -0.6 },
+    { k: 'seerah', img: 9, c: '#C0562F', d: 5.1, dl: -1.6 },
     { k: 'games', img: 2, c: '#F58A3C', d: 5.4, dl: -3 },
     { k: 'garden', img: 6, c: '#E77FA6', d: 4.4, dl: -1.8 }
   ];
@@ -186,6 +191,9 @@
   // ORDER KIDS12, F1: a fruit now carries its name on itself and is 23% of the world wide and 13.84% of it high (its picture's own
   // shape), so the spots are a fruit's width and height apart or more: no two boxes meet, for any count of shown fruits.
   var SPOTS = {
+    // ORDER KIDS18, F1B: nine hang three by three, each column straight; the seerah's is the middle of the lowest row, before the trunk. With nine the crown
+    // reaches further down behind that row (leaves9, cut from the painting's own leaves), so that it hangs from the tree.
+    9: [[25, 25.5], [75, 25.5], [75, 39.5], [50, 39.5], [25, 39.5], [25, 53.5], [50, 53.5], [50, 25.5], [75, 53.5]],
     // ORDER KIDS14, C3: eight fruits hang 3, 3 and 2 (the lowest row's middle stood on the trunk, off the crown's green), and with seven or
     // eight the rows hang 1.5% lower, so that on a 320x568 stage the top row stands under the child's chip. Every centre is on the green.
     8: [[26, 25.8], [74, 25.8], [75.5, 39.8], [50, 39.8], [24.5, 39.8], [27.5, 53.8], [50, 25.8], [76, 53.8]],
@@ -291,6 +299,7 @@
     var world = h('div', { class: 'world', style: 'background-image:' + B.url('home') });
     var shown = B.sections(); if (!shown.length) shown = [FRUITS[0]];
     var spots = SPOTS[shown.length], btns = {};
+    if (shown.length === 9) world.appendChild(B.img('leaves9', 'leaves9'));
     function place() {   // where each fruit hangs, in px inside #app, for the opening and closing circle
       var app = document.getElementById('app').getBoundingClientRect();
       shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = B.fruitAt[B.fruitTo(f.k).n] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
@@ -300,7 +309,7 @@
       // spaces); the picture and the name sway together inside .fr; the button's name for a reader is the section's name
       var nm = t('home.' + f.k), nb = h('b');
       nm.split(' ').forEach(function (wd) { if (!wd) return; if (nb.firstChild) nb.appendChild(document.createTextNode(' ')); nb.appendChild(h('span', { text: wd })); });
-      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, 'aria-label': nm, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
+      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, 'aria-label': nm, style: '--x:' + spots[i][0] + ';top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
         onclick: function () { place(); B.sfx.pop(); var to = B.fruitTo(f.k); B.go(to.n, to.p, { iris: B.fruitAt[f.k] }); } },
         h('span', { class: 'fr' }, B.img('fruit-' + f.img), nb));
       btns[f.k] = b; world.appendChild(b);
