@@ -11458,6 +11458,251 @@ const formatForTTS = (text) => {
 };
 
 // ============================================================
+// VOICE3-T (2026-12-29) -- WHAT THE EAR IS GIVEN. The written reply keeps every byte: this text goes to the voice alone.
+// ============================================================
+// Measured on 297 written and 297 call replies (order VOICE1): the voice read a source's name after a dash as the end of the
+// ruling, a hadith's bracket with its dot and "no ruling was found", two lines as one sentence, a table's bars, "one ." for a
+// list's number, a curly bracket and a lone letter. ezEarText makes speech of them where the whole reply is still in hand (its
+// cards say which name is a source), before it is cut into requests; the listen button and the call read the same text.
+// Run twice on one text it changes nothing the second time. VOICE3_EAR_TEXT = false gives back the old text, byte for byte.
+const VOICE3_EAR_TEXT = true;
+const EZ_EAR_MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g;
+const ezEarBare = (s) => String(s || '').replace(EZ_EAR_MARKS, '');
+// a name for comparing: no marks, one shape of alif, "abd Allah" as one word, no son-of, no "the", no title before a name
+const ezEarWords = (s) => ezEarBare(s).replace(/[^\u0621-\u064A ]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/(^|\s)عبد\s+(?=\S)/g, '$1عبد')
+  .split(/\s+/).filter((w) => w && !/^(?:بن|ابن|الشيخ|الامام|العلامة|فضيلة)$/.test(w)).map((w) => (w.length > 4 ? w.replace(/^ال/, '') : w));
+const EZ_EAR_BODY = /^(?:ال)?(?:لجنة|هيئة|إدارة|ادارة|دار|وزارة)(?=\s|$)/;          // a body of scholars takes the feminine verb
+const EZ_EAR_BOOKWORD = /^(?:مجموع\s+)?(?:فتاوى|مجموع|كتاب|موسوعة|الموسوعة)\s+/;
+// the names on the reply's own cards: a book card holds an author and a title, a site's card holds the address, and the app's own
+// list of sources (EZIK_SOURCES_SECTIONS, the lines "the scholar -- the address") says whose address it is
+const ezEarSiteMen = () => {
+  const out = [];
+  try {
+    for (const sec of EZIK_SOURCES_SECTIONS) for (const line of (sec.lines || [])) {
+      const p = String(line).split(' — ');
+      if (p.length > 1 && /^(?:الشيخ|إدارة|فتاوى)\s/.test(p[0])) out.push({ words: ezEarWords(p[0]), host: /\.[a-z]{2,}/i.test(p[p.length - 1]) ? p[p.length - 1].trim() : '' });
+    }
+  } catch (e) {}
+  return out;
+};
+const EZ_EAR_ATTRS = '((?:"[^"]*"|\'[^\']*\'|[^>"\'])*)';
+const ezEarNames = (full) => {
+  const men = [], books = [], sites = ezEarSiteMen();
+  for (const m of String(full || '').matchAll(new RegExp('<(book|source|fatwafull)\\b' + EZ_EAR_ATTRS + '>([^<]*)', 'g'))) {
+    const at = (n) => (m[2].match(new RegExp('(?:^|\\s)' + n + '=["\']([^"\']*)["\']')) || [])[1] || '';
+    const author = at('author') || at('scholar');
+    if (/[\u0621-\u064A]/.test(author)) { if (/^مجموعة من/.test(author)) books.push(author); else men.push(ezEarWords(author)); }
+    if (m[1] === 'book') for (const part of [m[3], ...m[3].split(/\s[=\-\u2013]\s/)]) if (/[\u0621-\u064A]/.test(part)) books.push(part);
+    const host = (at('url').match(/^https?:\/\/(?:www\.)?([^\/:?#]+)/i) || [])[1];
+    if (host) for (const s of sites) if (s.host && (host === s.host || host.endsWith('.' + s.host) || s.host.endsWith('.' + host))) men.push(s.words);
+  }
+  return { men, books: books.map((b) => ezEarBare(b).replace(/[^\u0621-\u064A ]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim()).filter(Boolean), known: sites.map((s) => s.words), seen: [] };
+};
+const ezEarIsMan = (x, words) => {        // the family name is the man's, and the rest of the tail is his too (or his first name is)
+  if (!x.length || !words.length) return false;
+  const last = x[x.length - 1];
+  return words.includes(last) && (x.every((w) => words.includes(w)) || (x.length > 1 && last === words[words.length - 1] && x[0] === words[0]));
+};
+// what a tail after a dash is: 'book' (silent), 'man', or '' (not a source: the dash and its words stay)
+const ezEarTail = (raw, names, before) => {
+  const flat = ezEarBare(raw).replace(/[^\u0621-\u064A ]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim();
+  if (!flat || flat.split(' ').length > 16) return '';
+  const many = flat.includes(' ');
+  if (names.books.some((b) => b === flat || (many && b.startsWith(flat + ' ')))) return 'book';
+  const x = ezEarWords(raw);
+  if (names.men.some((w) => ezEarIsMan(x, w))) return 'man';
+  const old = names.seen.find((s) => s.flat === flat);
+  if (old) return old.kind;
+  const met = (words) => words.length > 0 && ezEarWords(before).join(' ').includes(words.join(' '));
+  if (names.known.some((w) => ezEarIsMan(x, w)) && met(x.slice(-1))) return 'man';
+  const rest = flat.replace(EZ_EAR_BOOKWORD, '');
+  if (rest !== flat && met(ezEarWords(rest))) return 'book';
+  return '';
+};
+// ---- T2: the hadith's bracket. Its closed forms are lib/takhrij-ladder.js's (composeParenthetical, the only function that writes it):
+// the two Shaykhs alone, "agreed upon", a collector with a grade or with "no ruling was found", "not raised", and two graders by name.
+const EZ_EAR_COLLECTORS = ['البخاري', 'مسلم', 'مالك في الموطأ', 'ابن خزيمة', 'الضياء في المختارة', 'ابن حبان', 'النسائي', 'أبو داود', 'الدارمي', 'أحمد', 'الترمذي', 'ابن أبي شيبة', 'عبد الرزاق', 'البيهقي', 'ابن ماجه', 'الحاكم', 'أبو يعلى', 'البزار', 'الدارقطني', 'الطبراني في الكبير', 'الطبراني في الأوسط', 'الطبراني في الصغير'];
+const EZ_EAR_GRADE = /^(?:صحيح|حسن|ضعيف|ضعيف جدا|منكر|موضوع|باطل|لا أصل له|صحيح لغيره|حسن لغيره)$/;
+const ezEarBracket = (inner) => {         // the words to say, '' for silence, null for a bracket of another kind (left as it is)
+  const own = String(inner).trim(), bare = ezEarBare(own).replace(/\s+/g, ' ');
+  if (bare === 'لم يوقف على حكم') return '';
+  if (bare === 'متفق عليه' || bare === 'لا يثبت مرفوعا') return own;
+  const at = own.indexOf(' · '), told = /^(?:رواه|أخرجه)\s+/.exec(ezEarBare(at < 0 ? own : own.slice(0, at)));
+  let books = (at < 0 ? own : own.slice(0, at)).trim(); const grade = at < 0 ? '' : own.slice(at + 3).trim(), g = ezEarBare(grade);
+  if (told) books = books.slice(books.search(/\s/)).trim();
+  const list = ezEarBare(books).split(/\s*،\s*و?|\s+و(?=ا?لبخاري|مسلم|ابن |أبو |ا?ل|أحمد|مالك|عبد )/).map((b) => b.trim()).filter(Boolean);
+  if (!list.length || !list.every((b) => EZ_EAR_COLLECTORS.includes(b))) return null;
+  if (!grade && !told && !/^(?:البخاري|مسلم)$/.test(list[0])) return null;    // below the two Shaykhs a bare name is never this bracket
+  if (!grade && !told && list.length > 1 && !/،/.test(books)) return null;      // "the two Shaykhs (al-Bukhari and Muslim)" explains a name
+  const said = (told ? told[0].trim() : 'رواه') + ' ' + books;
+  if (!grade || g === 'لم يوقف على حكم') return said;
+  if (EZ_EAR_GRADE.test(g)) return said + '، وهو ' + grade;
+  if (/^صححه \S.* وحسنه \S/.test(g)) return said + '، ' + grade;
+  return null;
+};
+const EZ_EAR_GLOSS = /(?:^|\s)(?:الإمام|الحافظ|الشيخ|الشيخان|الشيخين|إسماعيل|الحجاج|عبد الله|عبد الرحمن|أخرجه|رواه|عند|عن)$/;   // a name explained, not a hadith credited
+const EZ_EAR_TELLS_ON = /^(?:ثم\s|الحديث(?=[\s.،]|$)|[ف]?(?:قال|قالت|قالوا)\s*(?::|ل(?:ه|ها|هم|ي)\s))/;   // the narration itself goes on after the bracket
+const ezEarBrackets = (line) => {
+  let out = '', rest = line, m;
+  while ((m = /[ \t]*\(([^()\n]*)\)/.exec(rest)) !== null) {
+    const head = rest.slice(0, m.index); let after = rest.slice(m.index + m[0].length);
+    const say = EZ_EAR_GLOSS.test(ezEarBare(out + head)) ? null : ezEarBracket(m[1]);
+    if (say === null) { out += head + m[0]; rest = after; continue; }
+    if (say === '') { out += head; rest = after; continue; }
+    const closed = (out + head).replace(/[\s»"\u201D*_]+$/, '');
+    const lead = !closed || /[.!?؟؛…:]$/.test(closed) ? ' ' : '، ';
+    const next = after.replace(/^\s+/, '');
+    if (!next || /^[.!?؟؛،,:»"\u201D*_)|]/.test(next) || /^[\u2014\u2013-]\s/.test(next)) { out += head + lead + say; rest = after; continue; }
+    const end = (() => { const k = next.search(/[.!?؟؛](?=\s|$)|\s[\u2014\u2013]\s|\|/); return k < 0 ? next.replace(/\s+$/, '').length : k; })();
+    const tale = next.slice(0, end);
+    if (EZ_EAR_TELLS_ON.test(ezEarBare(next)) && !/[«»"\u201C\u201D()\uFD3E\uFD3F{}]/.test(tale)) { out += head + ' '; rest = tale.replace(/\s+$/, '') + '، ' + say + next.slice(end); out += rest.slice(0, rest.length - next.slice(end).length); rest = next.slice(end); continue; }
+    out += head + lead + say + '،'; rest = ' ' + next;
+  }
+  return out + rest;
+};
+// ---- T5: numbers, years, signs
+const EZ_EAR_SIGNS = { '\uFDFA': 'صلى الله عليه وسلم', '\uFDFB': 'جل جلاله', '\uFDFD': 'بسم الله الرحمن الرحيم', '\uFDF2': 'الله', '\uFDF3': 'أكبر', '\uFDF4': 'محمد', '\uFDF5': 'صلى الله عليه وسلم', '\uFDF6': 'رسول', '\uFDF7': 'عليه', '\uFDF8': 'وسلم', '\uFDF9': 'صلى',
+  '\uFD40': 'رحمه الله', '\uFD41': 'رضي الله عنه', '\uFD42': 'رضي الله عنها', '\uFD43': 'رضي الله عنهم', '\uFD44': 'رضي الله عنهما', '\uFD45': 'رضي الله عنهن', '\uFD47': 'عليه السلام', '\uFD48': 'عليهم السلام', '\uFD49': 'عليهما السلام', '\uFD4A': 'عليه الصلاة والسلام', '\uFD4D': 'عليها السلام', '\uFD4E': 'تبارك وتعالى', '\uFD4F': 'رحمهم الله', '\uFDFE': 'سبحانه وتعالى', '\uFDFF': 'عز وجل' };
+const EZ_EAR_ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+const EZ_EAR_TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+const EZ_EAR_HUNS = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
+const ezEarThree = (n) => { const h = Math.floor(n / 100), r = n % 100, u = r % 10; return [EZ_EAR_HUNS[h], r < 20 ? EZ_EAR_ONES[r] : (u ? EZ_EAR_ONES[u] + ' و' : '') + EZ_EAR_TENS[Math.floor(r / 10)]].filter(Boolean).join(' و'); };
+const ezEarScale = (n, one, two, few) => {   // one thousand, two thousand, three to ten "alaf", eleven to ninety-nine "alf", a round hundred "alf"
+  if (n === 1) return one; if (n === 2) return two;
+  const h = Math.floor(n / 100), r = n % 100; const hun = h === 2 ? 'مئتا' : EZ_EAR_HUNS[h];
+  if (!r) return hun + ' ' + one;
+  if (r === 1 || r === 2) return hun + ' ' + one + ' و' + (r === 1 ? one : two);
+  return ezEarThree(n) + ' ' + (r <= 10 ? few : one);
+};
+const ezEarNumber = (n) => {
+  const p = [[1e9, 'مليار', 'ملياران', 'مليارات'], [1e6, 'مليون', 'مليونان', 'ملايين'], [1e3, 'ألف', 'ألفان', 'آلاف']], out = []; let r = n;
+  for (const [v, one, two, few] of p) { const k = Math.floor(r / v); if (k) out.push(ezEarScale(k, one, two, few)); r %= v; }
+  if (r) out.push(ezEarThree(r));
+  return out.join(' و');
+};
+const ezEarDigits = (s) => String(s).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
+const EZ_EAR_ORDINALS = ['', 'أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'خامسًا', 'سادسًا', 'سابعًا', 'ثامنًا', 'تاسعًا', 'عاشرًا'];
+const EZ_D = '[0-9\u0660-\u0669]';
+const ezEarSigns = (line) => {
+  let t = line.replace(/[\uFD40-\uFD4F\uFDF0-\uFDFF]/g, (c) => (EZ_EAR_SIGNS[c] ? ' ' + EZ_EAR_SIGNS[c] + ' ' : c === '\uFDFC' ? ' ريال ' : ' '));
+  t = t.replace(/\{([^{}]*)\}/g, '\uFD3F$1\uFD3E').replace(/[{}]/g, ' ').replace(/\u066A/g, '%');
+  // the volume and the page of a source: for the eye
+  t = t.replace(new RegExp('[ \\t]*[،,]?[ \\t]*\\([ \\t]*(?:ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*)?ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?[ \\t]*\\)', 'g'), '')
+    .replace(new RegExp('[ \\t]*[،,]?[ \\t]*(?<![\u0621-\u0652])ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?', 'g'), '')
+    .replace(new RegExp('[ \\t]*[،,]?[ \\t]*(?<![\u0621-\u0652])ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?', 'g'), '');
+  // a date is said day, month, year; what is no date (5/3, a decision's number) is left as today
+  t = t.replace(new RegExp('(?<![0-9\u0660-\u0669/.])(' + EZ_D + '{1,4})[ \\t]*/[ \\t]*(' + EZ_D + '{1,2})[ \\t]*/[ \\t]*(' + EZ_D + '{1,4})(?![0-9\u0660-\u0669/])', 'g'), (all, a, b, c) => {
+    const [x, y, z] = [a, b, c].map((d) => parseInt(ezEarDigits(d), 10));
+    if (y < 1 || y > 12) return all;
+    if (c.length >= 3 && x >= 1 && x <= 31) return a + '، ' + b + '، ' + c;
+    if (a.length >= 3 && z >= 1 && z <= 31) return c + '، ' + b + '، ' + a;
+    return all;
+  });
+  t = t.replace(new RegExp('(' + EZ_D + '{1,4})[ \\t]*ه(?:\u0640)?(?![\u0621-\u0652\u0640])', 'g'), '$1 هجرية')
+    .replace(new RegExp('(' + EZ_D + '{4})([ \\t]*)م(?![\u0621-\u0652\u0640\u00B2\u00B30-9\u0660-\u0669])', 'g'), (all, y, gap, at, whole) => {
+      const n = parseInt(ezEarDigits(y), 10), before = ezEarBare(whole.slice(Math.max(0, at - 24), at));
+      return n >= 1000 && n <= 2199 && !/(?:مسافة|طول|عرض|ارتفاع|مساحة|عمق|بعد|نحو)\S*\s*$/.test(before) && (!gap || /(?:سنة|عام|في|هجرية[،/\s]*|\()\s*$/.test(before)) ? y + ' ميلادية' : all;
+    }).replace(/(هجرية|ميلادية)[ \t]*\/[ \t]*/g, '$1، ').replace(/(هجرية|ميلادية)(?=[\u0621-\u064A])/g, '$1 ');
+  // above 9,999, or with a separator of thousands: said as a number; a telephone stays in its digits, one by one as today
+  t = t.replace(new RegExp('(?<![0-9\u0660-\u0669.\u066B,\u066C+])(' + EZ_D + '{1,3}(?:[,\u066C،]' + EZ_D + '{3})+|' + EZ_D + '{5,})(?![0-9\u0660-\u0669]|[,\u066C،]' + EZ_D + ')(?:[.\u066B](' + EZ_D + '+))?', 'g'), (all, whole, part, at, src) => {
+    const plain = ezEarDigits(whole).replace(/[^0-9]/g, ''), sep = plain.length !== whole.length, before = ezEarBare(src.slice(Math.max(0, at - 22), at));
+    const phone = !sep && (/^0/.test(plain) || /(?:هاتف|جوال|تلفون|واتساب|واتس|فاكس|اتصل|الرقم|رقم|على)\S*\s*:?\s*$/.test(before) || (plain.length >= 8 && !/000$/.test(plain)));
+    const n = parseInt(plain, 10);
+    if (phone || !(n < 1e12)) return all;
+    if (n <= 9999) return plain + (part ? '.' + part : '');
+    return ' ' + ezEarNumber(n) + (part ? ' فاصلة ' + ezEarDigits(part).split('').map((d) => (d === '0' ? 'صفر' : EZ_EAR_ONES[+d])).join(' ') : '') + ' ';
+  });
+  return t;
+};
+const ezEarListHead = (line) => {          // a bullet or a dash at the head is silent; a list's number is said as an order, up to ten
+  let t = line.replace(/^[ \t\u200e\u200f]*#{1,6}[ \t]+/, '').replace(/^[ \t\u200e\u200f>]*(?:[-\u2013\u2014\u2022\u25AA\u25CF\u25E6\u2023*][ \t]+)+/, '');
+  return t.replace(new RegExp('^([ \\t]*\\**)(' + EZ_D + '{1,3})[ \\t]*[.)\\-\u2013\u2014](?!' + EZ_D + ')[ \\t]*(?=\\S)'), (all, lead, d) => {
+    const n = parseInt(ezEarDigits(d), 10), then = t.slice(all.length);
+    if (/^\**(?:أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا|تاسعا|عاشرا)/.test(ezEarBare(then))) return lead;
+    return lead + (n >= 1 && n <= 10 ? EZ_EAR_ORDINALS[n] + ': ' : d + '، ');
+  });
+};
+// two halves of a line of verse, set apart by a wide space, stars or dots
+const ezEarHalves = (line) => {
+  const m = /^\s*([^\t*|.…:،؛]{8,60}?)\s*(?:[ \t]{4,}|\t+|\s\*{1,3}\s|\s(?:\.{3}|…)\s)\s*([^\t*|.…:،؛]{8,60})\s*$/.exec(line);
+  if (!m) return line;
+  const w = [m[1], m[2]].map((h) => h.trim().split(/\s+/).length);
+  return Math.min(...w) >= 2 && Math.max(...w) <= 9 && Math.abs(w[0] - w[1]) <= 3 ? m[1].trim() + '، ' + m[2].trim() : line;
+};
+// ---- T1: the tail after the dash. A book is silent; of a man it is said that he told it, never that it is his word: a paragraph may tell
+// what another man said, and no reading of its words proves that it does not (order VOICE3, T1).
+const ezEarTails = (line, names, before, block) => {
+  let t = line, guard = 0;
+  while (guard++ < 12) {
+    let hit = null;
+    for (const m of t.matchAll(/[ \t]+[\u2014\u2013-][ \t]+/g)) {
+      const from = m.index + m[0].length, tail = /^([^.!?؟|\n]*?)([\s*_»"\u201D]*)(?=[.!?؟](?:\s|$|[»"\u201D*_])|\s*\||\s*$)/.exec(t.slice(from));
+      if (!tail || !tail[1].trim()) continue;
+      const kind = ezEarTail(tail[1], names, before + '\n' + t.slice(0, m.index));
+      if (kind) { hit = { at: m.index, end: from + tail[1].length, x: tail[1].trim(), kind }; break; }
+    }
+    if (!hit) break;
+    const flat = ezEarBare(hit.x).replace(/[^\u0621-\u064A ]/g, ' ').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim();
+    names.seen.push({ flat, kind: hit.kind });
+    const head = t.slice(0, hit.at), rest = t.slice(hit.end);
+    if (hit.kind === 'book') { t = head + rest; continue; }
+    const x = ezEarWords(hit.x), near = ezEarWords(block.split(line).join(head + ' ' + rest));
+    if (near.includes(x[x.length - 1])) { t = head + rest; continue; }      // the paragraph names him already
+    const said = (EZ_EAR_BODY.test(ezEarBare(hit.x)) ? 'ذكرته ' : 'ذكره ') + hit.x + '.';
+    const stop = /^([\s*_»"\u201D]*[.!?؟])?([\s\S]*)$/.exec(rest);
+    const tidy = head.replace(/[ \t]+$/, '');
+    t = tidy + (stop[1] ? stop[1] : /[.!?؟؛:\uE100-\uE7FF]$/.test(tidy.replace(/[\s*_»"\u201D]+$/, '')) ? '' : '.') + ' ' + said + (stop[2] && /\S/.test(stop[2]) ? (/^\s/.test(stop[2]) ? '' : ' ') + stop[2] : '');
+  }
+  return t;
+};
+// ---- T4: a table is told row by row, the head of the column before its cell; the line of dashes is dropped
+const ezEarTable = (rows) => {
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  const isRule = (l) => /^[\s|:\-\u2013\u2014]+$/.test(l) && /-/.test(l);
+  const heads = rows.length > 1 && isRule(rows[1]) ? cells(rows[0]) : null;
+  return rows.filter((l, i) => !isRule(l) && !(heads && i === 0)).map((l) => cells(l).map((c, i) => (c ? (heads && heads[i] ? heads[i] + ': ' : '') + c : '')).filter(Boolean).join('، '));
+};
+const ezEarStop = (line) => {              // T3: a line that ends with no stop ends with one; a colon, a comma or a card at its end stays
+  const t = line.replace(/[ \t]+$/, '');
+  const core = t.replace(/[\s*_»"\u201D\u200e\u200f)\]\uFD3E]+$/, '');
+  if (!/[\u0621-\u064A0-9\u0660-\u0669A-Za-z]/.test(core)) return t;
+  return /[.!?؟؛:،,>\uE100-\uE7FF]$/.test(core) ? t : t + '.';
+};
+const ezEarText = (text, ctx) => {
+  const src = String(text == null ? '' : text);
+  if (!VOICE3_EAR_TEXT || !src.trim()) return src;
+  const names = (ctx && ctx.names) || ezEarNames((ctx && ctx.full) || src);
+  const kept = [];
+  const keep = (s) => { kept.push(s); return String.fromCharCode(0xE100 + (kept.length - 1) % 0x6FF); };
+  let t = src.replace(new RegExp('<suggestions\\b' + EZ_EAR_ATTRS + '>[\\s\\S]*?</suggestions>', 'g'), '').replace(EZIK_NOTICE_ALL, ' ');
+  t = t.replace(new RegExp('<steps\\b' + EZ_EAR_ATTRS + '>([\\s\\S]*?)</steps>', 'g'), (all, attrs, body) => keep('<steps' + attrs + '>' + body.split('\n').map((l) => ezEarTails(ezEarBrackets(ezEarSigns(l)), names, '', l)).join('\n') + '</steps>'));
+  t = t.replace(new RegExp('<(verse|surah|dhikr|board|document|worship|hadith)\\b' + EZ_EAR_ATTRS + '>[\\s\\S]*?</\\1>', 'g'), (all) => keep(all));
+  const start = !(ctx && ctx.midLine) || /^[ \t]*\n/.test(src);              // a streamed piece may begin in the middle of a line
+  let told = (ctx && ctx.before) || '';
+  const blocks = t.split(/\n[ \t]*(?:\n[ \t]*)+/).map((block, bi, all) => {
+    const clean = block.replace(new RegExp('[ \\t]*<(book|source|fatwafull)\\b' + EZ_EAR_ATTRS + '>[\\s\\S]*?</\\1>[ \\t]*', 'g'), (all, _t, _a, at, whole) => (/(?:^|\n)[ \t]*$/.test(whole.slice(0, at)) || /^[ \t]*(?:\n|$)/.test(whole.slice(at + all.length)) ? '' : ' '));
+    const lines = clean.split('\n').filter((l) => l.trim() && !/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(l));
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const isRow = (l) => l !== undefined && /^\s*\|.*\|\s*$/.test(l);
+      if (isRow(lines[i])) {
+        const rows = []; while (isRow(lines[i])) rows.push(lines[i++]); i--;
+        for (const row of ezEarTable(rows.map((r) => ezEarTails(r, names, told, r)))) out.push(ezEarStop(ezEarBrackets(ezEarSigns(row))));
+        continue;
+      }
+      const head = bi === 0 && i === 0 && !start ? lines[i] : ezEarListHead(ezEarHalves(lines[i]));
+      const line = ezEarTails(ezEarBrackets(ezEarSigns(head)), names, told, lines.length > 1 ? lines.map((l, k) => (k === i ? ezEarBrackets(ezEarSigns(head)) : l)).join('\n') : ezEarBrackets(ezEarSigns(head)));
+      out.push(ctx && ctx.open && bi === all.length - 1 && i === lines.length - 1 && !/\n\s*$/.test(src) ? line : ezEarStop(line));
+      told += '\n' + lines[i];
+    }
+    return out.join('\n');
+  });
+  let r = blocks.join('\n\n').replace(/[ \t]+([.،؛:!؟?])(?=\s|$)/g, '$1').replace(/،\s*(?=[.؛!؟?](?:\s|$))/g, '').replace(/[ \t]{2,}/g, ' ');
+  r = r.replace(/[\uE100-\uE7FF]/g, (c) => kept[c.charCodeAt(0) - 0xE100] || '');
+  return r.replace(/\s+$/, '') + (/\n\s*$/.test(src) ? '\n' : '');
+};
+
+// ============================================================
 // تجهيز النص لسجل الأهل (عرض فقط) — مثل formatForTTS لكنه يُبقي نصّ الآية مقروءاً
 // ============================================================
 // الصوت يحذف الآية (يسمعها الطفل من القارئ)، أما الأهل فيجب أن يَرَوا نصّها في السجلّ.
@@ -30746,7 +30991,7 @@ function App() {
   const speakReply = async (text) => {
     if (!text) return;
     text = await resolveWorshipTags(text, deriveCaps(profileRef.current?.age).band);
-    const parts = buildAudioSequence(text);
+    const parts = buildAudioSequence(ezEarText(stripIncompleteTags(text, { rescue: true })));   // VOICE3-T: for the ear alone
     if (!parts.length) return;
     const myId = ++sequenceIdRef.current; // يُلغي أي تسلسل سابق
     takeAudioFocus();
@@ -30896,10 +31141,21 @@ function App() {
       }
     };
     const enqueue = (segs) => { for (const s of segs) queue.push(s); prefetchNext(); pump(); };
+    // VOICE3-T: a piece of the reply as the ear is given it. It knows the cards that have arrived, the names already met, what
+    // was spoken before it, and whether it begins or ends in the middle of a line.
+    const earSeen = [];
+    const ear = (piece, full) => {
+      const before = String(full || '').slice(0, consumedLen);
+      return ezEarText(piece, { names: { ...ezEarNames(full), seen: earSeen }, before, midLine: /[^\n \t][ \t]*$/.test(before), open: true });
+    };
     // last safe cut inside tag-free prose: end of the last COMPLETE sentence
     const lastSentenceCut = (s) => {
       let cut = 0, re = /[.!\u061F?\u061B]\s|\n/g, m;
-      while ((m = re.exec(s)) !== null) cut = m.index + m[0].length;
+      while ((m = re.exec(s)) !== null) {
+        // VOICE3-T5: the dot of a list's number ("2. ") ends no sentence -- cut there, the number was spoken alone
+        if (VOICE3_EAR_TEXT && m[0] !== '\n' && /(?:^|\n)[ \t]*\**[0-9\u0660-\u0669]{1,3}$/.test(s.slice(0, m.index))) continue;
+        cut = m.index + m[0].length;
+      }
       // A stop at the very END of the received text ends a sentence too: an early-released lead
       // arrives ending on its full stop with nothing after it, and waiting for the next delta
       // held it silent for ~10 s. Not after a digit -- "3." may still become "3.5".
@@ -30919,9 +31175,12 @@ function App() {
       // it whole and silences all of it -- a cut at a stop inside it would speak the rest.
       const lastLine = region.lastIndexOf('\n') + 1;   // only the LAST line can still be open
       if (lastLine < cut && new RegExp(EZ_TTS_SOURCE_LINE_SRC).test(region.slice(lastLine))) cut = lastLine;
+      // VOICE3-T4: a table waits for its end, so each of its rows is told with the head of its column
+      const table = VOICE3_EAR_TEXT && !tm ? /(?:^|\n)((?:[ \t]*\|[^\n]*(?:\n|$))+)$/.exec(region.slice(0, cut)) : null;
+      if (table && !/^[ \t]*[^|\s]/.test(region.slice(cut))) cut -= table[1].length;
       if (cut > 0) {
         const segs = [];
-        for (const c of splitSpeechIntoSentences(region.slice(0, cut))) segs.push({ kind: 'speak', text: c });
+        for (const c of splitSpeechIntoSentences(ear(region.slice(0, cut), full))) segs.push({ kind: 'speak', text: c });
         consumedLen += cut;
         enqueue(segs);
       }
@@ -30930,7 +31189,7 @@ function App() {
     const finish = async (fullReply) => {
       let rest = (fullReply || '').slice(consumedLen);      // tags + any trailing prose not yet spoken
       rest = await resolveWorshipTags(rest, deriveCaps(profileRef.current?.age).band);
-      if (rest.trim()) enqueue(buildAudioSequence(rest));
+      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply)));
       inputDone = true;
       pump();
       await donePromise;
