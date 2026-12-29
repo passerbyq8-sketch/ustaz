@@ -65,6 +65,9 @@
     ageIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') ageIn.blur(); });
     name.addEventListener('keydown', function (e) { if (e.key === 'Enter') name.blur(); });
     name.addEventListener('input', function () { name.classList.remove('bad'); });
+    // ORDER KIDS17, C1: the name box is left (a phone may keep the box active while another control is tapped): the greeting's block is asked for
+    function early() { var n = name.value.trim(); if (n && n !== c.name) B.nameEarly(n); }
+    name.addEventListener('blur', early);
     function step(d) { settleAge(); age = clampAge(age + d); paintAge(); }
     var boy = h('button', { class: 'g-opt', type: 'button', 'data-gender': 'boy', 'aria-pressed': 'false' }, B.img('comp-hamza'), h('span', { text: t('entry.gender.boy') }));
     var girl = h('button', { class: 'g-opt', type: 'button', 'data-gender': 'girl', 'aria-pressed': 'false' }, B.img('comp-hind'), h('span', { text: t('entry.gender.girl') }));
@@ -97,6 +100,7 @@
           h('div', { class: 'gender-row' }, boy, girl),
           h('button', { class: 'btn', type: 'submit', 'data-act': 'start', style: 'margin-top:calc(4 * var(--u))', text: t('entry.start') }),
           h('p', { class: 'entry-privacy' }, icon('shield'), h('span', { text: t('entry.privacy') })))));
+    el.addEventListener('pointerdown', function (e) { if (e.target !== name) early(); });
     return { el: el };
   };
 
