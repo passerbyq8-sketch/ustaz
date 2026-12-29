@@ -2129,7 +2129,7 @@ const SEALED = {
   // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3158548 -> 3158597; CORE_BYTES 4748900 -> 4748949; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '7f694d8ada0aa2d72725c4270aa57b53195a3cdd98030e3fb80308052b5b12dc',
+  'sw.js': '7ab87e62227f5fcdde3c0606f57d440fa4de4f5568f54b4cb418b5396fa4448d',
 };
 
 // ---------------------------------------------------------------------------
