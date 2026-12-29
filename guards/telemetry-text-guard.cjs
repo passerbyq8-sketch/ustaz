@@ -1141,8 +1141,8 @@ const sweep = (source, file) => {
           bw2Block.includes(LINE_R1) && askNow.split(LINE_R1).length === 2 && askNow.split('cardsAtEnd').length === 4 && askNow.split('cardsNeverSupported').length === 3 && askNow.split('cardsOverCeiling').length === 3
           && libNow.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
           && libNow.split('telemetry.cardsAtEnd').length === 2 && libNow.split('telemetry.cardsNeverSupported').length === 2 && libNow.split('telemetry.cardsOverCeiling').length === 2
-          // CC46 C: a waiting card takes no place until the end, so the ceiling is counted at two seats, and a summary read before the turn sends them adds those that will get none (a difference of two lengths)
-          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling: cardsOverCeiling + lateLeft } : {}),').length === 2 && unitsNowR.split('const lateLeft = lateAll - late.length;').length === 2
+          // CC46 C: a waiting card takes no place until the end, so the ceiling is counted at two seats, and a summary read before the turn sends them adds those that will get none (a difference of two lengths, less the links that read the same as one shown: CC52B K)
+          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling: cardsOverCeiling + lateLeft } : {}),').length === 2 && unitsNowR.split('const lateLeft = lateAll - late.length - alikeLeft;').length === 2
           && unitsNowR.split('    cardsAtEnd += cardsSent - before;').length === 2 && unitsNowR.split('cardsOverCeiling += 1;').length === 3
           && wordedR !== askNow && sweep(wordedR, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
       }
