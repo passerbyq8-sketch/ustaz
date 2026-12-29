@@ -163,6 +163,7 @@ import {
   readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
 import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
+import { earFrame, earOpen } from '../lib/cc55-ear.js'; // CC55 U5: a preview's own event, never in production
 import { cc45DepthText } from '../lib/cc45-depth.js'; // CC45 G: the two longer settings' texts, as the owner's addendum of 27 Dec writes them
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
 import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
@@ -3578,6 +3579,8 @@ export default async function handler(req, res) {
           // store's record id, characters the judge saw, characters the writer is given, the judge's decision, its place in the judge's
           // order) and every search of the turn (source, part, the form asked, words asked, hits). Strings built of numbers, record ids
           // and closed words by lib/before-writing-v2.js bw2WhyOf: no word of the reader, of a source or of the model.
+          // CC55 U5: on a preview alone and with its switch on, an adult's written turn carries one event more, to the asker alone; it is never logged and never kept
+          onEar: earOpen({ band, spoken }) ? (heard) => { const told = earFrame(heard); if (told) res.write(told); } : null,
           onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),
         });
       } finally {
@@ -3693,7 +3696,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}),
           // CC55 E (an adult's written turn in the brief setting, the row CC55_BRIEF_ORDER on): the place in the owner's list of the man who answers each question (1 to 10; 11 outside it; 0 as it was), why the gate was open (one word of BRIEF_GATES),
           // and how many of the ten had a row the judge kept, and one he called direct
-          ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
+          ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(Number.isInteger(t.namesGiven) ? { namesGiven: t.namesGiven } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
           ...(Number.isInteger(t.briefKept) ? { briefKept: t.briefKept, briefDirect: t.briefDirect } : {}),
           // CC55 R3 (where the second look was asked): one closed word a question (CASE_LOOKS), the longest wait, and the tokens in and out
           ...(typeof t.briefLook === 'string' && t.briefLook !== '' ? { briefLook: t.briefLook, briefLookMs: t.briefLookMs, briefLookIn: t.briefLookIn, briefLookOut: t.briefLookOut } : {}),

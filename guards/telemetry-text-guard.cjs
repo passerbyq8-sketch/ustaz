@@ -543,7 +543,8 @@ const KEEP_FIELDS = [
   // CC55 E (order of 2026-12-29). [bw2] -- on an adult's written turn in the brief setting where the row CC55_BRIEF_ORDER is on, and on no other: briefPlace (for each question a number, 0 to 11: the place in the owner's list of the man
   // who answers it), briefGate (one word of the frozen list BRIEF_GATES, lib/cc55-brief.js: why the list was not gone down), briefKept and briefDirect (how many of the ten had a row the judge kept, and a direct one). Numbers and one
   // closed word: never a name, an id, a row or a word of the question. Rows CC55-Ea to Ec (speed-bw2).
-  'briefPlace', 'briefGate', 'briefKept', 'briefDirect',
+  // CC55 U4: namesGiven -- how many names the release wrote on a chosen man's own sentence, a number and no name; only where it wrote one.
+  'briefPlace', 'briefGate', 'briefKept', 'briefDirect', 'namesGiven',
   // CC55 R3 (addendum 1, 2026-12-29). [bw2] -- where the second look was asked (the rows CC55_BRIEF_ORDER and CC55_R3_CASE both on), and on no other turn: briefLook (for each question one word of the frozen list CASE_LOOKS,
   // lib/cc55-case.js, or '-'), briefLookMs, briefLookIn, briefLookOut (its longest wait and its tokens). Never a word of the question, of a page or of the reply. Rows CC55-R3a to R3f (speed-bw2).
   'briefLook', 'briefLookMs', 'briefLookIn', 'briefLookOut',
