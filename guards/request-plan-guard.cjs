@@ -877,15 +877,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const zDeps = makeDeps({ rows: [] });
     const z = await turn({ question: byId.Z1o.q, reading: readingFor('Z1o'), deps: zDeps.deps });
     const p10Lex = makeDeps({ rows: [] });
-    const p10Before = await turn({ question: byId.P10.q, deps: p10Lex.deps });
+    // (CC55 T4: a request for hadiths on a matter names no chapter by itself now; the control is the turn with that switch off, and with it on the turn has no parts even with no plan)
+    const p10Before = await turn({ question: byId.P10.q, deps: p10Lex.deps, env: { CC55_T4_HADITHS: 'off' } });
+    const p10Alone = await turn({ question: byId.P10.q, deps: makeDeps({ rows: [] }).deps });
     const p10Plan = makeDeps({ rows: [] });
     const p10After = await turn({ question: byId.P10.q, reading: readingFor('P10'), deps: p10Plan.deps });
     // (ORDER A2 item 3, 2026-11-11: this row's last clause said the plan's wording was what the sources were asked. On the capture that
     // wording brought P10 a worse list and Z1o fewer rows; the order says a one-part question is searched with the reader's words.)
     ok('H6 Z keeps its six chapter parts; P10 had three parts on subjects nobody asked and has none with the plan; its sources are asked the reader\'s own words, as before the batch (ORDER A2 item 3)',
-      z.out.telemetry.parts === 6 && p10Before.out.telemetry.parts === 3 && p10After.out.telemetry.parts === 0
+      z.out.telemetry.parts === 6 && p10Before.out.telemetry.parts === 3 && p10After.out.telemetry.parts === 0 && p10Alone.out.telemetry.parts === 0
       && readingFor('P10').retrieval === byId.P10.q && same(p10Plan.calls.queries.filter((q) => fold(q).includes(fold('اجمع'))).length > 0, p10Lex.calls.queries.some((q) => fold(q).includes(fold('اجمع')))),
-      [z.out.telemetry.parts, p10Before.out.telemetry.parts, p10After.out.telemetry.parts]);
+      [z.out.telemetry.parts, p10Before.out.telemetry.parts, p10After.out.telemetry.parts, p10Alone.out.telemetry.parts]);
 
     // H7 -- every part the server's
     const twoCards = RP.readingOf(RP.validatePlan(RP.parsePlan(JSON.stringify({ followup: false, full: '', parts: [

@@ -1873,7 +1873,7 @@ export default async function handler(req, res) {
       gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
-        seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
+        spoken: !!spoken, seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
         brief: !['deep', 'scholar'].includes(readRequestedDepth(body.depth)), // (the turn's own test of the setting: lib/before-writing-v2.js briefGate) CC55 A: in the brief setting the men asked are the owner's list (lib/cc55-brief.js; its switch and the question's words decide)
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
