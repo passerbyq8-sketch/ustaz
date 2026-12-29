@@ -3,6 +3,7 @@
    nothing else of that file is shown); a tile opens the name's card, where the companion says the name's line.
    The deed of the day: two cards, today's line of each list; the day is the device's own.
    The sources page: built only from the lead's sources file; the stories' row takes the lines the stories' own sheet shows.
+   ORDER KIDS18, D1: under the stories, the seerah's: chapter by chapter, each source once, of the stories that are whole (seerah/index.json).
    No Arabic literal in this file. */
 (function () {
   'use strict';
@@ -150,6 +151,9 @@
     var body = h('div', { class: 'body sr-body' }), el = h('section', null, B.bar(t('sources.title')), body), groups = [], last = null;
     body.appendChild(h('p', { class: 'read sr-intro', text: S.intro }));
     (S.rows || []).forEach(function (r) { if (!last || last.group !== r.group) { last = { group: r.group, rows: [] }; groups.push(last); } last.rows.push(r); });
+    // ORDER KIDS18, D1
+    var sr = ((B.SR && B.SR.sources) || []).map(function (l, k) { return { title: B.SR.chapters[k].title, books: l }; }).filter(function (r) { return r.books.length; });
+    if (sr.length) { var at = groups.length; groups.forEach(function (g, i) { if (g.rows.some(function (r) { return r.fromLive; })) at = i + 1; }); groups.splice(at, 0, { group: t('home.seerah'), rows: sr }); }
     // the stories' row: the lines the stories' own sources sheet shows, one for each shown shelf
     function live() {
       var out = [], ST = B.content.stories || {}, SRC = ST.sources || {};

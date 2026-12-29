@@ -86,7 +86,7 @@
     if (!prog) {
       prog = LS.get(B.KEY.prog, null);
       if (!prog || prog.v !== 2) prog = { v: 2 };
-      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got', 'lessons', 'asma', 'yawmi'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
+      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got', 'lessons', 'asma', 'yawmi', 'seerah'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
       if (!Array.isArray(prog.trees)) prog.trees = []; if (typeof prog.stars !== 'number') prog.stars = 0;
       var old = LS.get('baraem_story_yunus_v1', null); if (old && old.at && !prog.story.s17) prog.story.s17 = { at: old.at };
       B.OLD_KEYS.forEach(function (k) { LS.del(k); });
@@ -176,6 +176,7 @@
   var OF_PART = { juz: function (p) { return Number(p.n); }, learn: function (p) { return Number(p.juz); }, test: function (p) { return Number(p.juz) + 1; } };
   B.pieceOf = function (name, params) {
     if (name === 'story') return 'st.' + (params && params.id);
+    if (name === 'sira') return 'sr.ch' + B.srChapter(Number(String((params && params.id) || '').slice(3)));   // ORDER KIDS18: a story of the seerah belongs to its chapter's piece
     if (name === 'lesson') { var d = B.DOOR_OF && B.DOOR_OF[params && params.k]; return d === 'salah' ? 'sec.prayer' : d === 'durus' ? 'sec.durus' : null; }
     if (OF_PART[name]) return 'hz.' + OF_PART[name](params || {});
     return PIECE[name] || null;
@@ -185,7 +186,7 @@
   B.shutWords = function (name) { return B.t(OF_PART[name] ? 'hafiz.offline.juz.needNet' : 'offline.needNet'); };
   // a screen that cannot be finished now: the network is down and its piece is not kept whole
   // ORDER KIDS15, O1: a Name's lesson is judged by its own files when its group is not whole (a landing brought lessons this device has not taken yet)
-  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)); };
+  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)) && !(name === 'sira' && B.off && B.off.itemKept(B.pieceOf(name, params), Number(String((params && params.id) || '').slice(3)))); };
   // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
   var noteEl = null, noteTm = 0;
   B.note = function (text) {
@@ -308,6 +309,7 @@
     trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.800 12a1.500 1.500 0 001.500 1.400h5.400a1.500 1.500 0 001.500-1.400L17 7" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>',
     tree: '<path d="M12 21v-6" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M12 3c3.600 0 6.500 2.700 6.500 6.200 0 3.300-2.900 6-6.500 6s-6.500-2.700-6.500-6C5.500 5.700 8.400 3 12 3z" fill="currentColor"/>',
     brush: '<path d="M14.500 4l5.500 5.500-8 8-5.500-5.500z" fill="currentColor"/><path d="M5.500 13.500c-2 1-2.500 3.500-2 6.500 3 .500 5.500 0 6.500-2z" fill="currentColor"/>',
+    path: '<path d="M7 21c-3.500-5 9-6.500 9-11.500C16 6 11.500 6.500 11 3" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round"/><path d="M7 21c-3.500-5 9-6.500 9-11.500C16 6 11.500 6.500 11 3" fill="none" style="stroke:var(--ic2,#fff)" stroke-width="1.200" stroke-linecap="round" stroke-dasharray="1.800 2.600"/>',
     info: '<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 11v6M12 7.300h.010" style="stroke:var(--ic2,#fff)" stroke-width="2.600" stroke-linecap="round"/>',
     hand: '<path d="M8 12V6.500a1.500 1.500 0 013 0V11m0 0V5a1.500 1.500 0 013 0v6m0 0V6.500a1.500 1.500 0 013 0V14c0 4-2.500 7-6.500 7-3 0-4.600-1.400-6-4l-2-3.800a1.500 1.500 0 012.500-1.600L8 14" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>'
   };
@@ -344,6 +346,14 @@
   var alP = null;
   B.AL = null;
   B.alessons = function () { if (!alP) alP = getJSON(B.BASE + 'asma-lessons.json?v=' + B.V).then(function (x) { var by = {}, ns = []; (x.lessons || []).forEach(function (l) { by[l.n] = l; ns.push(l.n); }); x.by = by; x.ns = ns.sort(function (a, b) { return a - b; }); B.AL = x; return x; }).catch(function (e) { alP = null; throw e; }); return alP; };
+  // ---------- the seerah (ORDER KIDS18) ----------
+  // seerah/index.json holds the road: eight chapters and 63 stories in their order, and for each whether it is whole (open: 1). It is read when
+  // the road or one of its stories is opened, never for the first screen. B.SR_ENDS: the last story of each chapter (the build of the
+  // offline index checks it against the file), so that a story's piece is known before the file is read.
+  B.SR = null; B.SR_ENDS = [7, 21, 27, 37, 47, 55, 60, 63];
+  B.srChapter = function (n) { var c = 0; while (c < B.SR_ENDS.length - 1 && n > B.SR_ENDS[c]) c++; return c + 1; };
+  var srP = null;
+  B.seerah = function () { if (!srP) srP = getJSON(B.BASE + 'seerah/index.json?v=' + B.V).then(function (x) { x.by = {}; x.stories.forEach(function (s) { x.by[s.id] = s; }); B.SR = x; return x; }).catch(function (e) { srP = null; throw e; }); return srP; };
   B.alessonOf = function (n) { return (B.AL && B.AL.by[n]) || null; };
   B.DOORS = { salah: ['wudu', 'nawaqid', 'shurut', 'sifa', 'mubtilat'], durus: ['birr', 'ramadan', 'nima', 'libas'] };
   B.DOOR_OF = {}; Object.keys(B.DOORS).forEach(function (d) { B.DOORS[d].forEach(function (k) { if (k !== 'sifa') B.DOOR_OF[k] = d; }); });
@@ -960,7 +970,7 @@
   B.screens = {};
   // a section opens from its fruit and closes back into it: the home screen says where each fruit hangs (px inside #app)
   B.fruitAt = {};
-  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1 };
+  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1, seerah: 1 };
   var OPENING = { asma: 'sec.asma', adhkar: 'sec.adhkar', salah: 'sec.prayer', durus: 'sec.durus', games: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi' };   // KIDS11: a section's opening screen, and its piece
   function mount(name, params, inst) {
     if (!B.screens[name]) name = 'home';
@@ -997,6 +1007,7 @@
   B.FILES = { prayer: ['rig', 'prayer'], hafiz: ['quiz', 'hafiz'], juz: ['quiz', 'hafiz'], learn: ['quiz', 'hafiz'], test: ['quiz', 'hafiz'], adhkar: ['adhkar'], daily: ['adhkar'], chapter: ['adhkar'], door: ['adhkar'],
     stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'],
     salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'], alesson: ['agames', 'alesson'],
+    seerah: ['seerah'], sira: ['story', 'seerah'],   // ORDER KIDS18: the road, and a story of it in the stories' own player
     offline: ['offline'] };   // KIDS11: the keeper of what is kept on the device; fetched only when it is needed
   var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1, alesson: 1 };
   var loaded = {};
@@ -1004,7 +1015,7 @@
     return Promise.all((B.FILES[name] || []).map(function (f) {
       if (!loaded[f]) loaded[f] = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = B.BASE + f + '.js?v=' + B.V; s.onload = function () { res(); }; s.onerror = function () { loaded[f] = null; rej(new Error('script ' + f)); }; document.head.appendChild(s); });
       return loaded[f];
-    }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
+    }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : name === 'seerah' || name === 'sira' || name === 'sources' ? [B.seerah().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
   };
   function show(name, params, fromPop, opt) {
     B.stir(OPENS);   // ORDER KIDS14, H4
@@ -1212,10 +1223,10 @@
     return { start: function () { if (!tm) tm = setInterval(tick, 1000); }, flush: flush, used: used, over: over, check: check,
       add: function (sec) { pend += sec; flush(); check(); } };   // add(): the hook of the checks; no control of the section calls it
   })();
-  var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
+  var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', seerah: 'seerah', sira: 'seerah', games: 'games', game: 'games', garden: 'garden' };
   B.gate = function (name, params) {
     if (name === 'offline') return B.offOpen ? null : 'parents';
-    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : OF_PART[name] && !B.shut('hafiz') ? 'hafiz' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
+    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : name === 'sira' ? 'seerah' : OF_PART[name] && !B.shut('hafiz') ? 'hafiz' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
     if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && name !== 'sources' && B.child() && B.clock.over()) return 'timeup';   // the sources page is the parents' reading: outside the limit
     var hid = B.settings().hidden;
     if (name === 'salah') return hid.prayer ? 'home' : null;

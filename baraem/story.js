@@ -115,8 +115,8 @@
     if (!txt) return null;
     return h('div', { class: 'live ' + (l.num != null ? 'num ' : 'line ') + (l.cls || ''), style: 'left:' + l.x + '%;top:' + l.y + '%;' + style }, h('b', { text: txt }));
   }
-  function packScene(id, a) {
-    a = a || {}; var cam = a.cam || [0.3, 0.6], pre = 'stories/' + id + '/', layers = a.layers || [];
+  function packScene(id, a, base) {
+    a = a || {}; var cam = a.cam || [0.3, 0.6], pre = (base || 'stories/') + id + '/', layers = a.layers || [];
     function src(n) { return n.indexOf('img:') === 0 ? B.BASE + 'img/' + n.slice(4) + '.webp?v=' + B.V : B.BASE + pre + n + '.webp?v=' + B.V; }
     function st(l) { return (l.style ? l.style + ';' : '') + (l.dur ? '--gd:' + l.dur + 's;' : '') + (l.dl ? '--dl:' + l.dl + 's;' : ''); }
     return { urls: [src(a.pic)].concat(layers.filter(function (l) { return l.pic; }).map(function (l) { return src(l.pic); })), cam: cam[0], amb: a.amb || null,
@@ -252,8 +252,14 @@
   };
 
   // ---------- the player ----------
-  B.screens.story = function (p) {
-    var id = (p && p.id) || 's17', pack = null, segs = [], order = [], idx = 0, P = B.P();
+  // K says whose stories it plays (ORDER KIDS18, F2). The shelves' own: SHELF. The seerah's (seerah.js) differs by what K.told turns on: a hadith card
+  // the companion reads, the lesson and the closing verse on cards of their own after the last line, and a last card with the sources and
+  // two ways on. K: home (the screen it goes back to), base (the folder), first, shown(id), load(id), and for the seerah told and next(id).
+  var SHELF = { home: 'stories', base: 'stories/', first: 's17', shown: function (id) { return shownPacks().some(function (x) { return x.id === id; }); }, load: loadPack };
+  B.screens.story = function (p) { return player(p, SHELF); };
+  B.storyPlayer = function (p, K) { return player(p, K); };
+  function player(p, K) {
+    var id = (p && p.id) || K.first, pack = null, segs = [], order = [], idx = 0, P = B.P();
     var scene = h('div', { class: 'scene' }), darks = h('div', { class: 'darks' });
     var lblB = h('b'), read = h('p', { class: 'read' }), pagerBox = h('div', { class: 'pager' }, read), pager = new B.Pager(pagerBox, read), more = h('div', { class: 'pg-more' });
     var dots = h('div', { class: 'dots' });
@@ -267,16 +273,16 @@
     var gone = false, ctl = null, timer = null, nar = null, paused = false, cues = [], sceneEl = null, token = 0, verses = {};
 
     function clipOf(seg) { return (pack.clipIds && pack.clipIds[seg.id]) || ('st.' + id + '.' + seg.id); }
-    function sceneOf(sid) { if (pack.scenes === 'yunus') return SCENES[sid] || PLAIN; var a = pack.art && pack.art.scenes && pack.art.scenes[sid]; return a ? packScene(id, a) : PLAIN; }
+    function sceneOf(sid) { if (pack.scenes === 'yunus') return SCENES[sid] || PLAIN; var a = pack.art && pack.art.scenes && pack.art.scenes[sid]; return a ? packScene(id, a, K.base) : PLAIN; }
     function endScene() { return pack.scenes !== 'yunus' && !!(pack.art && pack.art.scenes && pack.art.scenes.end); }   // a pack may give the last card a picture of its own
     function picsOf(def) { return def.urls ? loadUrls(def.urls) : B.preload(def.pics || []); }
     function moment(k) { return (pack.quranMoments || [])[k]; }
     function endVerse() { return pack.endVerse === null ? null : (pack.endVerse || moment(0) || null); }   // a pack may say plainly that it ends with no verse
     // a hadith card: its words were cut by the build from one of the app's own files and checked there (stories/index.json)
-    function hadiths() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
+    function hadiths() { if (K.told) return pack.hadiths || []; var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
     // the last card's source lines: the pack's own entries, then a books line the build copied into the story's row of the index
     function sources() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (pack.source || []).concat((p && p.sourceMore) || []); }
-    function isCard(k) { return k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
+    function isCard(k) { return k === 'lesson' || k === 'close' || k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
     function cardOf(k) { return k.indexOf('verse:') === 0 ? moment(Number(k.slice(6))) : hadiths()[Number(k.slice(7))]; }
     function versesOf(m) { var key = m.surah + ':' + m.ayahFrom + '-' + m.ayahTo; if (!verses[key]) verses[key] = B.verses([m]).catch(function () { return []; }); return verses[key]; }
     function travel(sw) { return Math.max(0, sw.offsetHeight - scene.clientHeight); }
@@ -289,7 +295,7 @@
       B.sfx.hush(v);
     }
     function paintDots(i) {
-      var cur = order[i], at = cur === 'end' ? segs.length : segs.map(function (s) { return s.id; }).indexOf(isCard(cur) ? cardOf(cur).after : cur);
+      var cur = order[i], at = cur === 'end' || cur === 'lesson' || cur === 'close' ? segs.length : segs.map(function (s) { return s.id; }).indexOf(isCard(cur) ? cardOf(cur).after : cur);
       segs.forEach(function (s, n) { dots.children[n].className = n < at ? 'done' : (n === at ? 'now' : ''); });
     }
     function pages() { more.textContent = ''; if (pager.pages.length > 1) pager.pages.forEach(function (pg, k) { more.appendChild(h('i', { class: k === pager.cur ? 'on' : '' })); }); }
@@ -352,8 +358,10 @@
       var st = P.story[id] || (P.story[id] = {}); st.at = cur === 'end' ? null : cur; B.save();
       el.setAttribute('data-part', cur); paintDots(idx); bPrev.disabled = idx === 0; bNext.disabled = cur === 'end'; setPaused(false);
       if (cur.indexOf('verse:') === 0) return verseMoment(my, moment(Number(cur.slice(6))));
-      if (cur.indexOf('hadith:') === 0) return hadithMoment(my, cardOf(cur));
-      if (cur === 'end') return endCard(my);
+      if (cur.indexOf('hadith:') === 0) return K.told ? toldHadith(my, cardOf(cur)) : hadithMoment(my, cardOf(cur));
+      if (cur === 'lesson') return toldLesson(my);
+      if (cur === 'close') return verseMoment(my, endVerse());
+      if (cur === 'end') return K.told ? lastCard(my) : endCard(my);
       var seg = segs.filter(function (s) { return s.id === cur; })[0];
       lblB.textContent = seg.label || '';
       var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
@@ -398,11 +406,12 @@
     // the Quran moment: the verse on a quiet card, the app's reciter; the story waits for its end or for "next"
     function verseMoment(my, m) {
       B.sfx.amb('deep-quiet');
-      versesOf(m).then(function (vs) {
-        if (my !== token || gone) return;
+      Promise.all([versesOf(m), K.told ? B.surahName(m.surah).catch(function () { return ''; }) : null]).then(function (r) {
+        var vs = r[0]; if (my !== token || gone) return;
         vcard.textContent = '';
         vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
-          h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
+          // a verse of the seerah stands under its place, in the app's own names and numbers (as in a Name's story)
+          K.told ? h('span', { class: 'label ls-ref' }, icon('book'), r[1] ? h('span', { text: r[1] }) : null, h('span', { class: 'ls-ayn', text: B.num(m.ayahFrom) + (m.ayahTo > m.ayahFrom ? ' - ' + B.num(m.ayahTo) : '') })) : h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
           B.reciterLine(null, B.reciteHeld(m.surah, m.ayahFrom, m.ayahTo)),   // KIDS11: the reciter's line, or the words placed while the recitation cannot be had
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
@@ -429,6 +438,46 @@
         h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'hadith-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
       void vcard.offsetWidth; vcard.classList.add('on'); ahead();   // a silent card: the pictures of the part after it, at once
       timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, Math.max(8000, Math.min(34000, 4000 + 75 * Array.from(m.text).length)));
+    }
+    // ORDER KIDS18, F2: a card the companion reads (a hadith, a story's lesson). The words light up with the voice as a line does; the listen
+    // button reads it again; after the voice it goes on by itself, as a line does, or at "next". The pictures of the part after it are asked for once the voice is heard.
+    function told(my, o) {
+      B.sfx.amb('deep-quiet'); if (!sceneEl) showScene(segs[segs.length - 1].id);
+      nar = new B.Narration(); o.words.forEach(function (w) { nar.speak(nar.block(w[0], w[1])); }); nar.seal(); nar.none();
+      var has = B.hasClip(o.clip), pn = h('div', { class: 'panel orn', 'data-card': o.card }, o.top || null, o.words.map(function (w) { return w[0]; }), o.foot || null,
+        h('div', { class: 'acts' },
+          has ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': o.card + '-listen', onclick: function () { clear(); setPaused(false); say(token); } }, icon('sound'), t('player.listen')) : null,
+          h('button', { class: 'btn s', type: 'button', 'data-act': o.card + '-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next'))));
+      function say(k) {
+        nar.none();
+        ctl = B.sayNar(o.clip, nar, { frac: function (f, tm) { if (tm > 0 && k === token) ahead(); }, end: function () { if (k !== token) return; nar.rest(); timer = setTimeout(function () { if (k === token && !paused) go(idx + 1); }, 1300); }, blocked: function () { setPaused(true); }, again: [1500, 4000] });
+      }
+      vcard.textContent = ''; vcard.appendChild(pn); void vcard.offsetWidth; vcard.classList.add('on'); fitTold(pn, my); if (!has) ahead();
+      timer = setTimeout(function () { if (my === token) say(my); }, 900);
+    }
+    function fitTold(pn, my) {
+      cardFit = function () {
+        if (my !== token || gone || !pn.parentNode) return; var st = ['tight', 'tight2', 'tight3'];
+        st.forEach(function (c) { pn.classList.remove(c); }); st.some(function (c) { if (pn.scrollHeight <= pn.clientHeight + 1) return true; pn.classList.add(c); return false; });
+      };
+      cardFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (cardFit) cardFit(); });
+    }
+    function toldHadith(my, m) { told(my, { card: 'hadith', words: [[h('p', { class: 'read an-hop' }), m.opening], [h('p', { class: 'read hadith an-had' }), m.text]], foot: h('p', { class: 'an-src an-hsrc', text: m.source }), clip: m.clip }); }
+    function toldLesson(my) { told(my, { card: 'lesson', top: h('span', { class: 'label honey', text: t('story.lesson') }), words: [[h('p', { class: 'keep read' }), pack.lesson.text]], clip: pack.lesson.clip }); }
+    // the last card of a story of the seerah, with no voice: the sources, and two ways on: the next story by its title (only when it is whole), and
+    // the road. Nothing goes on by itself. A first finish earns its tree, as a story of the shelves does.
+    function lastCard(my) {
+      B.sfx.amb('day-calm'); if (!sceneEl) showScene(segs[segs.length - 1].id);
+      var st = P.story[id] || (P.story[id] = {}), first = !st.done, nx = K.next(id);
+      st.done = (st.done || 0) + 1; st.at = null; B.save(); if (first) B.count('stories', 1);
+      nextBtn = null; vcard.textContent = '';
+      var pn = h('div', { class: 'panel orn', 'data-card': 'end' }, h('span', { class: 'label honey' }, icon('star'), h('span', { text: pack.title })),
+        h('p', { class: 'src-line sr-src' }, h('b', { text: t('story.source') }), (pack.source || []).map(function (s) { return h('span', { text: s }); })),
+        h('div', { class: 'acts' },
+          nx ? (nextBtn = h('button', { class: 'btn s', type: 'button', 'data-act': 'next-story', 'data-next': nx.id, onclick: function () { if (first && !B.shut('sira', { id: nx.id }) && !(B.netDown && !B.keepKnown())) B.earn('story', id, pack.title, { quiet: true }); B.go('sira', { id: nx.id }, { replace: true }); } }, nx.title, icon('next'))) : null,
+          h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'to-road', onclick: function () { if (first) B.earn('story', id, pack.title, { quiet: true }); B.back(); } }, icon('path'), t('home.seerah'))));
+      vcard.appendChild(pn); paintNext(); void vcard.offsetWidth; vcard.classList.add('on'); fitTold(pn, my);
+      if (first) timer = setTimeout(function () { if (my === token) B.earn('story', id, pack.title); }, 1600);
     }
     // the listen button's words follow the number of verses its card shows: one verse, two verses, three or more (the stories' index
     // carries the three forms; without them the button keeps the one-verse words of the content file)
@@ -491,7 +540,7 @@
     // sign a cover carries; a tap then gives the line placed and opens nothing (B.go answers it). No download mark stands on it.
     function paintNext() {
       if (!nextBtn || !nextBtn.isConnected && !vcard.contains(nextBtn)) return;
-      var need = B.keepKnown() && B.shut('story', { id: nextBtn.getAttribute('data-next') }), sg = nextBtn.querySelector('.kneed');
+      var need = B.keepKnown() && B.shut(K.told ? 'sira' : 'story', { id: nextBtn.getAttribute('data-next') }), sg = nextBtn.querySelector('.kneed');
       nextBtn.classList.toggle('need', need); if (need && !sg) nextBtn.appendChild(B.needSign()); if (!need && sg) nextBtn.removeChild(sg);
     }
     var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); if (!gone && cardFit) cardFit(); };
@@ -499,6 +548,7 @@
     function start() {
       segs = pack.segments || []; order = [];
       segs.forEach(function (s) { order.push(s.id); (pack.quranMoments || []).forEach(function (m, k) { if (m.after === s.id) order.push('verse:' + k); }); hadiths().forEach(function (m, k) { if (m.after === s.id) order.push('hadith:' + k); }); });
+      if (K.told) { order.push('lesson'); if (endVerse()) order.push('close'); }
       order.push('end');
       bar.querySelector('.pill') ? (bar.querySelector('.pill').textContent = pack.title) : bar.insertBefore(h('h1', { class: 'pill', text: pack.title, style: 'margin:0' }), bar.children[2]);
       ((pack.extra && pack.extra.darks) || []).forEach(function (d) { darks.appendChild(h('b', { text: d })); });
@@ -514,12 +564,12 @@
         unKeepNext = B.onKeep(paintNext);
         B.packsReady.then(function () {
           if (gone) return;
-          if (!shownPacks().some(function (x) { return x.id === id; })) { B.go('stories', null, { replace: true }); return; }
-          return loadPack(id).then(function (pk) { if (gone) return; pack = pk; start(); });
+          if (!K.shown(id)) { B.go(K.home, null, { replace: true }); return; }
+          return K.load(id).then(function (pk) { if (gone) return; pack = pk; start(); });
         }).catch(function () { if (!gone) B.back(); });
       },
       leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); if (unKeepNext) unKeepNext(); },
       hide: function () { if (!paused && order[idx] !== 'end') { setPaused(true); if (ctl && !ctl.done) ctl.pause(); clearTimeout(timer); } else B.stopVoice(); }
     };
-  };
+  }
 })();
