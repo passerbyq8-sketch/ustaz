@@ -465,6 +465,10 @@ const KEEP_FIELDS = [
   'takhrijCut',
   'shelvesBy',
   'encycIndex',
+  // CC51 C, [bw2] -- a closed word: why the turn went on without the encyclopedia -- one of lib/before-writing-v2.js BW2_ENCYC_WITHOUT (opening | late | gone |
+  // not_asked), not written on a turn that had it -- and a boolean: it was waited for past the gather's limit. A word off the list is never printed.
+  'encycWithout',
+  'encycMore',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',
@@ -1137,10 +1141,21 @@ const sweep = (source, file) => {
           bw2Block.includes(LINE_R1) && askNow.split(LINE_R1).length === 2 && askNow.split('cardsAtEnd').length === 4 && askNow.split('cardsNeverSupported').length === 3 && askNow.split('cardsOverCeiling').length === 3
           && libNow.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
           && libNow.split('telemetry.cardsAtEnd').length === 2 && libNow.split('telemetry.cardsNeverSupported').length === 2 && libNow.split('telemetry.cardsOverCeiling').length === 2
-          // CC46 C: a waiting card takes no place until the end, so the ceiling is counted at two seats, and a summary read before the turn sends them adds those that will get none (a difference of two lengths)
-          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling: cardsOverCeiling + lateLeft } : {}),').length === 2 && unitsNowR.split('const lateLeft = lateAll - late.length;').length === 2
+          // CC46 C: a waiting card takes no place until the end, so the ceiling is counted at two seats, and a summary read before the turn sends them adds those that will get none (a difference of two lengths, less the links that read the same as one shown: CC52B K)
+          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling: cardsOverCeiling + lateLeft } : {}),').length === 2 && unitsNowR.split('const lateLeft = lateAll - late.length - alikeLeft;').length === 2
           && unitsNowR.split('    cardsAtEnd += cardsSent - before;').length === 2 && unitsNowR.split('cardsOverCeiling += 1;').length === 3
           && wordedR !== askNow && sweep(wordedR, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
+      }
+      // ---- S. CC51 C (2026-12-28): WHY A TURN WENT ON WITHOUT THE ENCYCLOPEDIA -- one closed word and one flag
+      {
+        const LINE_S1 = "          ...(t.encycWithout ? { encycWithout: t.encycWithout } : {}), ...(t.encycMore === true ? { encycMore: true } : {}), //";
+        const wordedS = askNow.replace('{ encycWithout: t.encycWithout } : {}),', '{ encycWithout: t.encycWithout, encycQuery: t.encycQuery } : {}),');
+        ok('S1 [CC51 C] the [bw2] line prints the word and the flag once each, at one seat, only on the turn that has them; the word is written to the telemetry in one place and only where the frozen list holds it; the list is four lower-case words; MUTANT KILLED: the same line handed the asked words beside it prints an unreviewed name',
+          bw2Block.includes(LINE_S1) && askNow.split(LINE_S1).length === 2 && askNow.split('encycWithout').length === 4 && askNow.split('encycMore').length === 3
+          && libNow.split('  if (BW2_ENCYC_WITHOUT.includes(gathered.encycWithout)) telemetry.encycWithout = gathered.encycWithout;').length === 2 && libNow.split('telemetry.encycWithout').length === 2
+          && libNow.split('  if (gathered.encycMore === true) telemetry.encycMore = true;').length === 2 && libNow.split('telemetry.encycMore').length === 2
+          && Object.isFrozen(BW.BW2_ENCYC_WITHOUT) && JSON.stringify(BW.BW2_ENCYC_WITHOUT) === '["opening","late","gone","not_asked"]'
+          && wordedS !== askNow && sweep(wordedS, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
       }
       const wordList = (list) => Array.isArray(list) && Object.isFrozen(list) && list.every((w) => /^[a-z_]+$/.test(w));
       const pageWords = [{ reason: 'lib_unreachable' }, { reason: 'lib_http_404' }, { reason: 'lib_http_429' }, { reason: 'lib_http_503' }, { reason: 'lib_page_not_found' }, { reason: 'lib_page_empty' }, { reason: TEXT }, null, { ok: true, page: { body: 7 } }].map((got) => BW.bw2PageWhyOf(got));

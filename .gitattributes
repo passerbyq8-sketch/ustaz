@@ -1216,3 +1216,6 @@ guards/worlds-census-guard.cjs text eol=lf
 # ORDER CREDIT-KEY (2026-12-17): the one sender of a call to Anthropic, and its gate `creditkey`.
 lib/provider-key.js text eol=lf
 guards/credit-key-guard.cjs text eol=lf
+# CC52B G (2026-12-29): the encyclopedia's two flat files. Git calls a file binary by a NUL in its first 8,000 bytes; the first of fiqh-sections.flat.bin
+# stands at byte 67,557, so git read it as text and a checkout with core.autocrlf=true could change its bytes. They are binary by rule.
+lib/data/*.bin binary

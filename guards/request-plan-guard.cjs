@@ -23,6 +23,8 @@
 //
 // Usage: node guards/request-plan-guard.cjs
 'use strict';
+let reachedEnd = false; // (CC52 Z: a turn that never ends leaves node nothing to wait for, and it leaves with 0: a guard cut short is red)
+process.on('exit', (code) => { if (!reachedEnd && !code) { console.log('  FAIL  THE GUARD ENDED BEFORE ITS LAST ROW: a turn it was waiting for never ended'); process.exitCode = 1; } });
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -861,7 +863,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       p5bMoved.out.telemetry.pregather === BW.BW2_PREGATHER.discarded && askedOfLastMessage > 0 && named({ queries: moved.calls.queries.slice(0, askedOfLastMessage) }, 'search_library') === 0
       && named({ queries: moved.calls.queries.slice(askedOfLastMessage) }, 'search_library') >= 3, [p5bMoved.out.telemetry.pregather, askedOfLastMessage, moved.calls.queries.length]);
     const failedDeps = makeDeps({ rows: iddaRows, writerText: IDDA.replace(/\.$/u, '') + ' [[1]].' });
-    const preFail = BW.startBw2Pregather({ question: b21.q, runtime: 'STORED_FIQH', env: { BW2_RETRIEVAL_MS: '400' }, deps: failedDeps.deps });
+    const preFail = BW.startBw2Pregather({ question: b21.q, runtime: 'STORED_FIQH', env: { BW2_RETRIEVAL_MS: '400' }, deps: failedDeps.deps, seniors: true }); // (CC52 Q: as the handler starts it on an adult's written turn -- each senior scholar is asked beside a question of two parts too)
     const b21Failed = await turn({ question: b21.q, reading: null, pregather: preFail, deps: failedDeps.deps });
     ok('H5d A FAILED READING COSTS NOTHING: with no plan, the gather beside the reading IS the turn of before -- the same text, the same parts, the same absence line, and nothing asked twice',
       b21Failed.text === b21Before.text && b21Failed.out.telemetry.parts === 2 && count(failedDeps.calls) === count(before.calls) && b21Failed.out.telemetry.pregather === BW.BW2_PREGATHER.reused,
@@ -1011,7 +1013,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const LADDER_MARK8 = 'أخرجه مسلم في كتاب الإيمان';
       const LADDER8 = 'حديث «' + MATN8 + '» ' + LADDER_MARK8 + '.';
       const deps8 = (delay, { ladder = false } = {}) => {
-        const log = { lookups: [], headAsked: [], judgeSawLadder: false, worldlyCalls: 0 };
+        const log = { lookups: [], ahead: [], headAsked: [], judgeSawLadder: false, worldlyCalls: 0 };
         const deps = {
           runTool: (name, input, ctx) => Promise.resolve(ctx && ctx.ladder8
             ? { text: '', calls: 1, added: [ctx.table.add({ kind: 'lib_book', subjectId: LADDER_ID8, recordId: 'ladder-8', title: 'كتاب من كتب التخريج', text: LADDER8, fullText: LADDER8, passage: LADDER8 })] }
@@ -1023,8 +1025,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             const n = (String(call.user || '').match(/^\[\d+\] /gmu) || []).length; return JSON.stringify({ d: Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), 1])) });
           },
           callWriter: async ({ onText }) => { onText(WRITER8); return { usage: { input_tokens: 10, output_tokens: 10 }, stop_reason: 'end_turn', content: [] }; },
-          runnerLookup: (runTool, ctx) => async (matns) => {
-            const entry = { outcome: 'pending' }; log.lookups.push(entry);
+          runnerLookup: (runTool, ctx) => async (matns, options) => {
+            // (CC52 F: the requests sent ahead for a hadith of the first sentence come with a fetch of their own and are counted apart -- CC52-Fg below)
+            const entry = { outcome: 'pending' }; if (ctx && typeof ctx.fetchImpl === 'function') log.ahead.push({ matns: [...matns], books: ((options && options.bookIds) || []).length }); else log.lookups.push(entry);
             const sig = ctx && ctx.signal;
             try {
               await new Promise((resolve, reject) => {
@@ -1043,12 +1046,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         return { log, deps };
       };
       const wired8 = { libFlagValue: 'on', libToken: 'tk-guard-1', lessonsToken: '', takhrijWired: true };
-      const turn8 = async ({ message, previous = [], reading = undefined, pregather = undefined, deps, runtime = 'HADITH' }) => {
+      const turn8 = async ({ message, previous = [], reading = undefined, pregather = undefined, deps, runtime = 'HADITH', env = env8 }) => {
         const { target, wire } = makeWire();
         const messages = [...previous.flatMap((p) => [{ role: 'user', content: p }, { role: 'assistant', content: 'جواب سابق.' }]), { role: 'user', content: message }];
         const out = await BW.runBw2Turn({
           question: reading ? reading.question : message, messages, mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
-          providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, ...wired8, cards, wire, requestStartedAt: Date.now(), env: env8, runtime,
+          providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, ...wired8, cards, wire, requestStartedAt: Date.now(), env, runtime,
           deps, ...(reading ? { reading } : {}), ...(pregather ? { pregather } : {}),
         });
         return { out, text: finalText(framesOf(target)) };
@@ -1197,6 +1200,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // (every lookup started on the reader's message aborted -- on HADITH there are two, the head's and the passages' -- then the turn's own, answered)
           && outcomes8(r).length >= 2 && outcomes8(r).slice(0, -1).every((o) => o === 'aborted') && outcomes8(r)[outcomes8(r).length - 1] === 'answered'),
         [TK8.asksGradeOfQuotedText(TITLE_Q), TK8.asksGradeOfQuotedText(TITLE_FULL), ...titled.map((r) => ({ reading: !!r.reading, head: headFirst(r), asked: r.log.headAsked.map((q) => q === TITLE_Q ? 'own' : q === TITLE_FULL ? 'full' : 'other'), lookups: outcomes8(r) }))]);
+      // CC52-Fg: what T12, T13, T13b and T15 no longer count, held to its own number: the writer's first sentence quotes one hadith, so the
+      // takhrij's books and each of the two Sahihs are asked for it ahead, once each, and for nothing else; with the switch off, nothing is.
+      const aheadOf = (r) => r.log.ahead.map((one) => one.matns.length + ':' + (one.matns[0] === undefined ? '' : fold(one.matns[0]) === fold(MATN8) ? 'own' : 'other') + ':' + (one.books > 1 ? 'ladder' : one.books)).sort();
+      const three = ['1:own:1', '1:own:1', '1:own:ladder'];
+      const unsent = []; for (const runtime of RUNTIMES8) { const made = deps8(LATE8); unsent.push({ log: made.log, ...(await turn8({ message: QB, previous: [PREV_B], deps: made.deps, runtime, env: { ...env8, CC52_F_FIRST: 'off' } })) }); }
+      ok('CC52-Fg THE REQUESTS SENT AHEAD ARE THE FIRST SENTENCE\'S OWN HADITH AND NO MORE: on each of the turns above the takhrij\'s books and the two Sahihs are asked for it once each, beside the turn\'s own lookup; with the switch off none is sent and the turn\'s own lookup is the same (on both runtimes)',
+        [...b2, ...dropped.map(({ on }) => on), ...dropped.map(({ off }) => off), ...fresh, ...titled].every((r) => same(aheadOf(r), three)) && unsent.every((r) => headFirst(r) && r.log.ahead.length === 0 && same(outcomes8(r), ['answered'])),
+        { ahead: [...b2, ...dropped.map(({ on }) => on), ...fresh, ...titled].map(aheadOf), off: unsent.map((r) => [headFirst(r), r.log.ahead.length, outcomes8(r)]) });
       // T11b: the turn's own gather throws where the gather beside the reading was KEPT and only the parts are asked anew: the lookup
       // is cancelled there too, not only after a discard. (ORDER BRAIN-B-R2 part E item 4: the row reached that path by a collection
       // plan naming another chapter than the reader's, the defect item 4 cures -- such a chapter is no longer given, and the parts are
@@ -6489,5 +6500,5 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   }
 
   console.log('\n=== request-plan: ' + (checks - failures) + '/' + checks + (failures ? ' FAIL' : ' PASS') + ' ===');
-  process.exit(failures ? 1 : 0);
+  reachedEnd = true; process.exit(failures ? 1 : 0);
 })().catch((error) => { console.error('GUARD THREW: ' + (error && error.stack ? error.stack : String(error))); process.exit(1); });

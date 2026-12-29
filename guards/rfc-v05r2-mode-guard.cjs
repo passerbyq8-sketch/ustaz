@@ -440,7 +440,7 @@ async function main() {
     setEnv({});
 
     const askSource = read('api/ask.js');
-    const correctionsRuntime = /planAsk\(body\.messages, \{ policyEnabled: true \}\)/.test(askSource)
+    const correctionsRuntime = /planAsk\(body\.messages, \{ policyEnabled: true(?:, namedMan)? \}\)/.test(askSource)
       && /policyEnabled: legacyPolicy\.enabled, flag: legacyPolicy\.reason/.test(askSource)
       ? 'unconditional' : 'flag-gated';
     const vercelSource = read('vercel.json');

@@ -42,6 +42,7 @@ import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, is
 import { verifyAttributedReply } from '../lib/attribution.js';
 import { planAsk, unattributedNote, REASON, ambiguousScholarPrompt, NEEDS_MATERIAL } from '../lib/ask-plan.js';
 import { namedScholarsIn } from '../lib/before-writing-v2.js'; // ITEM 35-D4 C4 (a) (brain35-5 Z4): the roster reader, for the identity builder
+import { wakeEncyclopedia } from '../lib/before-writing-v2.js'; // CC51 C: the encyclopedia's worker, opened as soon as an adult's request is read
 import { consistencyProblems, screenDraft, NO_ATTRIBUTION_AVAILABLE } from '../lib/policy/consistency-gate.js';
 import { sourcesAddressingSubject, phraseVariants, buildClaimInstruction, verifyClaims, CLAIM_REFUSAL } from '../lib/claim-gate.js';
 // THE PARALLEL PATH'S SWITCH, AND ONLY THE SWITCH. lib/ledger/flag.js is a few env reads and,
@@ -955,6 +956,7 @@ export default async function handler(req, res) {
   const messages = providerMessages(body.messages);
   if (!messages) { res.setHeader('X-Murabbi-Refused', 'shape'); return res.status(400).json({ error: 'invalid messages' }); }
   body.messages = messages;
+  if (beforeWritingV2Decision().enabled) wakeEncyclopedia(reader.band); // CC51 C: the encyclopedia's worker opens while the request waits for its caps and its reading (an adult's; nothing waits for it here)
 
   // Per-IP ask throttle (fail-open): the minute and day windows of THIS address, and nothing
   // global (lib/ratelimit.js checkAskLimit). It sits after the body was validated, so a
@@ -1228,8 +1230,9 @@ export default async function handler(req, res) {
   if (removedPersonQuestion) console.log('[removed-person]', { role: 'removed_person', action: 'library_source_excluded' });
   // The legacy paths keep their thread IR, but domain/retrieval owns a separate current-turn IR.
   // No entity inferred from older turns may enter the stored query, prompt, answer or telemetry.
-  const currentPlan = planAsk([{ role: 'user', content: currentQuestionText }], { policyEnabled: true });
-  const plan = planAsk(body.messages, { policyEnabled: true });
+  const namedMan = band === 'adult' && !spoken && cureOn('WN'); // CC52B W: the man asked about, and no noun in his place
+  const currentPlan = planAsk([{ role: 'user', content: currentQuestionText }], { policyEnabled: true, namedMan });
+  const plan = planAsk(body.messages, { policyEnabled: true, namedMan });
   const attribution = plan.attribution;
   const claimSubject = plan.claimSubject;
   // Two deliberately separate channels. A raw lexical capture may only remove its own exact
@@ -1256,7 +1259,7 @@ export default async function handler(req, res) {
   // A registered hadith is answered by the closed dispatcher with no model at all (runClosedDeenTurn): asking
   // a model about it would add a call to a turn that makes none.
   const closedDeenAnswers = currentRuntime === 'HADITH'
-    && !!runClosedDeenTurn(resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute }));
+    && !!runClosedDeenTurn(resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan }));
   // Decided once, here, from the same text the grave-hazard check reads; answered at the hazard's seat inside the try block.
   // FIX 48 item 1(b): for the young and the teen reader (the narrower of the two claims, audienceBand above) a sentence the rule
   // did not catch is still the fixed text when it is no question, names a thing, seeks no help and carries a pornography word.
@@ -1308,7 +1311,7 @@ export default async function handler(req, res) {
   // is answered as that standalone form -- the two user turns it joins -- so that form is classified here too, before every call.
   const schoolDenied = !pornBlocked && !supportContact && (!graveHazardClass || hazardCandidate)
     && ([...new Set([currentQuestionText, readerOwnQuestionText])].some((text) => bannedSchoolQuestion(text) === 'deny')
-      || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute }).carried
+      || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan }).carried
         && bannedSchoolQuestion(latestUserTurns(body.messages).join('\n')) === 'deny'));
   const impermissibleForWarmup = effectiveRoute === 'GEN'
     ? classifyImpermissibleRequest(currentQuestionText)
@@ -3174,7 +3177,7 @@ export default async function handler(req, res) {
     // dispatcher and the free brain's prefetch key. A WORLDLY verdict is applied here, at its producer.
     const storedContextLexical = resolveStoredContext(body.messages, {
       currentPlan,
-      lexicalRoute: effectiveRoute,
+      lexicalRoute: effectiveRoute, namedMan,
     });
     const storedContext = sorterState === 'worldly'
       ? { ...storedContextLexical, runtime: 'GENERAL', resolvedDomain: 'GENERAL' }
@@ -3612,6 +3615,7 @@ export default async function handler(req, res) {
           markerSeen: t.markerSeen, takhrijLookups: t.takhrijLookups, takhrijMs: t.takhrijMs,
           takhrijMatched: t.takhrijMatched, pinnedRows: t.pinnedRows, pinnedChars: t.pinnedChars,
           encyclopediaCold: t.encyclopediaCold,
+          ...(t.encycWithout ? { encycWithout: t.encycWithout } : {}), ...(t.encycMore === true ? { encycMore: true } : {}), // CC51 C: the turn went on without it, and why (a closed word); it was waited for past the gather's limit
           encycIndex: t.encycIndex, // CC30 E1: how this process opened the encyclopedia's index (a closed word: none, prebuilt, built)
           // SPEED FIX 3, C4: units released by a hadith proof.
           unitsProvedHadith: t.unitsProvedHadith,
