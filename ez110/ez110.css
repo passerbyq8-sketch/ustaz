@@ -2944,6 +2944,16 @@ html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate small,
 html[data-ez-zad] .ez-zad-doctor-station small {display:block;font-weight:500;line-height:1.35;}
 html[data-ez-zad] .ez-zad-doctor-lamp > span {top:calc(50% + 17px);bottom:auto;box-sizing:border-box;max-inline-size:min(150px,var(--doctor-tag-width));text-align:center;white-space:normal;}
 html[data-ez-zad] .ez-zad-doctor-lamp[data-lit="0"] > span {background:#1c2f53;color:#dce7ff;}
+/* JUZ1 D: the ladder. The open book reads as the road's own lamp with a gold edge; a book still to come is quieter. */
+html[data-ez-zad] .ez-zad-ladder-lamp > span > bdi {display:block;}
+html[data-ez-zad] .ez-zad-ladder-lamp > span > small {display:block;font:600 11px/1.35 var(--ezw-font);color:#f2ce79;}
+html[data-ez-zad] .ez-zad-ladder-lamp:not(.is-soon)[data-lit="0"] > span {background:#243960;color:#fff;box-shadow:0 0 0 1.5px #d9b869;}
+html[data-ez-zad] .ez-zad-ladder-lamp.is-soon .ez-zad-lantern {opacity:.5;}
+html[data-ez-zad] .ez-zad-ladder-lamp.is-soon > span {background:#16264a;color:#a9b8d8;font-weight:500;}
+html[data-ez-zad] .ez-zad-ladder-lamp.is-soon > span > small {color:#cdb67f;}
+html[data-ez-zad] .ez-zad-ladder-toast {inset-block:auto 24px;pointer-events:none;display:grid;gap:2px;justify-items:center;text-align:center;}
+html[data-ez-zad] .ez-zad-ladder-toast > span {font-weight:500;font-size:14px;}
+html[data-ez-zad] .ez-zad-ladder-toast > small {font-weight:600;font-size:13px;}
 html[data-ez-zad] .ez-zad-doctor-station {position:absolute;translate:-50% -50%;min-width:44px;min-height:44px;padding:4px 9px;border:0;border-radius:12px;background:#243960;color:#f2ce79;display:grid;justify-items:center;gap:3px;width:max-content;max-inline-size:144px;text-align:center;font:700 12px/1.4 var(--ezw-font);cursor:pointer;}
 html[data-ez-zad] .ez-zad-doctor-station small {color:#dce7ff;}
 html[data-ez-zad] .ez-zad-doctor-station small:empty {display:none;}
@@ -3152,3 +3162,72 @@ html[data-ez-worlds][data-ez-zad] .ez-zad-day .ezw-loc.is-default-place > span {
 @media (max-width:330px) {
   html[data-ez-worlds][data-ez-zad] .ez-zad-day .ezw-loc.is-default-place {gap:3px;padding-inline:6px;font-size:12px;}
 }
+/* JUZ1 C: the book and the lesson */
+html[data-ez-zad] [data-zad-screen=juzLesson],[data-zad-screen=juzBook] {background:linear-gradient(180deg,#0B1430 0%,#0E1B40 45%,#172A5C 100%);color:#fff;}
+html[data-ez-zad] [data-zad-screen=juzLesson].ez-zad-page {display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;padding-block-end:0;}
+html[data-ez-zad] [data-zad-screen=juzLesson] > .ez-zad-pagehead {flex:none;padding-inline-end:66px;}
+html[data-ez-zad] html[data-ez-zad] [data-zad-screen=juzLesson] .ez-zad-pagehead-copy {min-width:0;flex:1;}
+html[data-ez-zad] :is([data-zad-screen=juzLesson],[data-zad-screen=juzBook]) .ez-zad-joined-line {display:inline;}
+html[data-ez-zad] :is([data-zad-screen=juzLesson],[data-zad-screen=juzBook]) .ez-zad-joined-line + .ez-zad-joined-line::before {content:' \00b7  ';}
+html[data-ez-zad] .ez-juz-lesson {flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-size {position:absolute;inset-block-start:calc(env(safe-area-inset-top,0px) + 10px);inset-inline-end:14px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #45578A;border-radius:14px;background:#1C2C55;color:#fff;}
+html[data-ez-zad] .ez-juz-panel {position:relative;display:flex;flex-direction:column;min-height:0;border-radius:16px;overflow:hidden;color:#14213D;}
+html[data-ez-zad] .ez-juz-panel.is-surah {flex:0 0 min(214px,30vh);background:linear-gradient(90deg,#FFFEFA,#FFFDF5 88%,#F1EBDB);}
+html[data-ez-zad] .ez-juz-panel.is-talk {flex:1;background:#FBFCFF;}
+html[data-ez-zad] .ez-juz-panel > header {flex:none;min-height:38px;padding:4px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 12.5px/1.4 var(--ezw-font);color:#1F4BB8;border-block-end:1px solid #DDE4F3;}
+html[data-ez-zad] .ez-juz-panel > header small {font-weight:400;font-size:12px;color:#5A678A;}
+html[data-ez-zad] .ez-juz-pill {padding:3px 11px;border-radius:12px;font-size:12px;background:#FFE6A8;color:#4A3500;}
+html[data-ez-zad] .ez-juz-pill.is-reads {background:#1F4BB8;color:#fff;}
+html[data-ez-zad] .ez-juz-mushaf {flex:1;min-height:0;overflow:auto;padding:8px 16px 10px;text-align:center;font:400 calc(23px*var(--ez-fs,1)*var(--juz-size,1))/2.02 'Amiri Quran','Amiri',serif;overscroll-behavior:contain;}
+html[data-ez-zad] .ez-juz-mushaf > span {border-radius:8px;padding:2px 1px;}
+html[data-ez-zad] .ez-juz-mushaf > span.is-now {background:linear-gradient(#E3EAFB,#E3EAFB) center/100% min(100%,1.5em) no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+html[data-ez-zad] .ez-juz-mushaf > b {font:600 13px var(--ezw-font);color:#1F4BB8;margin:0 3px;}
+html[data-ez-zad] .ez-juz-lesson i {font-style:normal;border-radius:6px;padding:1px 2px;margin:0 -2px;}
+html[data-ez-zad] .ez-juz-lesson i.is-on {background:linear-gradient(#FFD84D,#FFD84D) center/100% min(100%,1.55em) no-repeat;color:#14213D;}
+html[data-ez-zad] .ez-juz-talk p > i.q.is-on {background-size:100% min(100%,1.35em);}
+html[data-ez-zad] .ez-juz-talk {flex:1;min-height:0;overflow:auto;padding:12px 16px 60px;font:400 calc(16px*var(--ez-fs,1)*var(--juz-size,1))/1.9 var(--ezw-font);overscroll-behavior:contain;}
+html[data-ez-zad] .ez-juz-talk p {margin:0 0 10px;color:#5A678A;content-visibility:auto;contain-intrinsic-size:auto 160px;}
+html[data-ez-zad] .ez-juz-talk p.is-now,.ez-juz-talk p.ez-juz-none {color:#14213D;}
+html[data-ez-zad] .ez-juz-talk aside {margin:4px 0 14px;padding:12px 14px;border:1px dashed #A9B7DB;border-radius:14px;background:#F2F5FC;color:#43507A;font-size:14px;line-height:1.7;text-align:center;}
+html[data-ez-zad] .ez-juz-talk aside.is-now {border:1px solid #1F4BB8;color:#14213D;}
+html[data-ez-zad] .ez-juz-talk i.q {color:#1F4BB8;font-family:'Amiri Quran','Amiri',serif;font-size:1.16em;}
+html[data-ez-zad] .ez-juz-talk i.vn {font:600 12px var(--ezw-font);color:#1F4BB8;margin:0 3px;}
+html[data-ez-zad] .ez-juz-talk i.h {color:#0B6B57;}
+html[data-ez-zad] .ez-juz-talk i.r {color:#5A678A;}
+html[data-ez-zad] .ez-juz-talk i.g {color:#8A5A00;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-talk p > button {display:inline-grid;place-items:center;min-width:20px;min-height:20px;padding:0;border:0;border-radius:10px;background:#E8EEFC;color:#1F4BB8;font:600 10.5px var(--ezw-font);vertical-align:6px;margin:0 2px;position:relative;}
+html[data-ez-zad] .ez-juz-talk p > button::after {content:'';position:absolute;inset:-10px;}
+html[data-ez-zad] .ez-juz-talk footer {margin-block-start:14px;padding-block-start:10px;border-block-start:1px solid #DDE4F3;font-size:12.5px;line-height:1.7;}
+html[data-ez-zad] .ez-juz-talk footer a {color:#1F4BB8;text-decoration:underline;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-follow {position:absolute;inset-block-end:12px;inset-inline:0;margin:auto;width:max-content;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#1F4BB8;color:#fff;font:600 13px var(--ezw-font);box-shadow:0 6px 16px rgba(11,20,48,.35);}
+html[data-ez-zad] .ez-juz-player {flex:none;margin-inline:-16px;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#0B1430;border-block-start:1px solid #2A3A68;}
+html[data-ez-zad] .ez-juz-bar {position:relative;height:18px;}
+html[data-ez-zad] .ez-juz-bar > u,.ez-juz-bar > b {position:absolute;top:7px;right:0;height:4px;border-radius:2px;background:#33457A;}
+html[data-ez-zad] .ez-juz-bar > u {left:0;}
+html[data-ez-zad] .ez-juz-bar > b {background:#F6D67E;}
+html[data-ez-zad] .ez-juz-bar > em {position:absolute;top:5px;width:2px;height:8px;background:#8FA3D8;}
+html[data-ez-zad] .ez-juz-bar > input {position:absolute;inset:-13px 0;width:100%;height:44px;margin:0;padding:0;appearance:none;background:transparent;direction:rtl;cursor:pointer;}
+html[data-ez-zad] .ez-juz-bar > input::-webkit-slider-thumb {appearance:none;width:14px;height:14px;border-radius:7px;background:#F6D67E;}
+html[data-ez-zad] .ez-juz-time {display:flex;justify-content:space-between;font:400 12px var(--ezw-font);color:#C6D3F0;font-variant-numeric:tabular-nums;}
+html[data-ez-zad] .ez-juz-controls {display:flex;align-items:center;justify-content:space-between;min-height:56px;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-controls > button {min-width:44px;height:44px;padding:0;border:0;background:transparent;color:#DDE6FA;display:grid;place-items:center;font:600 12.5px var(--ezw-font);}
+html[data-ez-zad] .ez-juz-controls > button > span {display:flex;align-items:center;height:30px;padding:0 9px;border:1px solid #45578A;border-radius:12px;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-controls > button.is-play {width:54px;height:54px;border-radius:27px;background:#F6D67E;color:#0B1430;}
+html[data-ez-zad] .ez-juz-controls > button:disabled {opacity:.4;}
+html[data-ez-zad] .ez-juz-info {padding:14px;border:1px solid #33457A;border-radius:16px;background:#1C2C55;}
+html[data-ez-zad] .ez-juz-info h2 {margin:0 0 4px;font:700 17px/1.45 var(--ezw-font);color:#fff;}
+html[data-ez-zad] .ez-juz-info p {margin:0 0 2px;font:400 13px/1.7 var(--ezw-font);color:#D5DFF6;}
+html[data-ez-zad] .ez-juz-info a {display:inline-block;padding-block:8px;color:#F6D67E;font:400 12.5px/1.6 var(--ezw-font);text-decoration:underline;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-go {display:block;width:100%;min-height:46px;margin-block-start:8px;border:0;border-radius:14px;background:#F6D67E;color:#0B1430;font:700 15px var(--ezw-font);}
+html[data-ez-zad] .ez-juz-book > ol,.ez-juz-parts {list-style:none;margin:8px 0 0;padding:0;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-book li > button {width:100%;min-height:62px;padding:6px 4px;display:flex;align-items:center;gap:12px;border:0;border-block-end:1px solid #26376A;border-radius:0;background:transparent;color:#fff;text-align:start;}
+html[data-ez-zad] .ez-juz-book li > button > span:not(.ez-juz-mark) {flex:1;min-width:0;}
+html[data-ez-zad] .ez-juz-book li strong {display:block;font:600 15.5px/1.5 var(--ezw-font);}
+html[data-ez-zad] .ez-juz-book li small {font:400 12px/1.5 var(--ezw-font);color:#C6D3F0;}
+html[data-ez-zad] .ez-juz-mark {flex:none;width:34px;height:34px;display:grid;place-items:center;border:1.5px solid #5F77B8;border-radius:17px;font:600 13px var(--ezw-font);}
+html[data-ez-zad] .ez-juz-book [aria-current] .ez-juz-mark {border-color:#F6D67E;color:#F6D67E;}
+html[data-ez-zad] .ez-juz-book [data-heard="1"] .ez-juz-mark {border-color:#F6D67E;background:#F6D67E;color:#0B1430;}
+html[data-ez-zad] .ez-juz-book li em {flex:none;padding:2px 9px;border:1px solid #7A6A3A;border-radius:10px;font:400 11.5px/1.5 var(--ezw-font);color:#F6D67E;}
+html[data-ez-zad] .ez-zad-page.ez-zad-page.ez-zad-page .ez-juz-parts li > button {width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;}
+html[data-ez-zad] .ez-juz-note {font-size:15px;line-height:1.9;}
+html[data-ez-zad] .ez-juz-fail {margin:auto;padding:20px;text-align:center;}

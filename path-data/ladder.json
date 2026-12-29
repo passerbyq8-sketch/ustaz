@@ -1,0 +1,367 @@
+{
+ "v": 1,
+ "books": [
+  {
+   "n": 1,
+   "stage": 1,
+   "title": "تفسير جزء عمّ",
+   "open": true
+  },
+  {
+   "n": 2,
+   "stage": 1,
+   "title": "الأربعون النووية",
+   "author": "النووي"
+  },
+  {
+   "n": 3,
+   "stage": 1,
+   "title": "ثلاثة الأصول",
+   "author": "محمد بن عبد الوهاب"
+  },
+  {
+   "n": 4,
+   "stage": 1,
+   "title": "القواعد الأربع",
+   "author": "محمد بن عبد الوهاب"
+  },
+  {
+   "n": 5,
+   "stage": 1,
+   "title": "آداب المشي إلى الصلاة",
+   "author": "محمد بن عبد الوهاب"
+  },
+  {
+   "n": 6,
+   "stage": 1,
+   "title": "الآجرّومية",
+   "author": "ابن آجرّوم"
+  },
+  {
+   "n": 7,
+   "stage": 2,
+   "title": "أصول في التفسير",
+   "author": "ابن عثيمين"
+  },
+  {
+   "n": 8,
+   "stage": 2,
+   "title": "عمدة الأحكام",
+   "author": "عبد الغني المقدسي"
+  },
+  {
+   "n": 9,
+   "stage": 2,
+   "title": "كتاب التوحيد",
+   "author": "محمد بن عبد الوهاب"
+  },
+  {
+   "n": 10,
+   "stage": 2,
+   "title": "كشف الشبهات",
+   "author": "محمد بن عبد الوهاب"
+  },
+  {
+   "n": 11,
+   "stage": 2,
+   "title": "العقيدة الواسطية",
+   "author": "ابن تيمية"
+  },
+  {
+   "n": 12,
+   "stage": 2,
+   "title": "زاد المستقنع",
+   "author": "الحجّاوي"
+  },
+  {
+   "n": 13,
+   "stage": 2,
+   "title": "نظم الورقات",
+   "author": "العمريطي"
+  },
+  {
+   "n": 14,
+   "stage": 2,
+   "title": "نخبة الفكر",
+   "author": "ابن حجر"
+  },
+  {
+   "n": 15,
+   "stage": 3,
+   "title": "مقدمة التفسير",
+   "author": "ابن تيمية"
+  },
+  {
+   "n": 16,
+   "stage": 3,
+   "title": "القواعد الحسان",
+   "author": "السعدي"
+  },
+  {
+   "n": 17,
+   "stage": 3,
+   "title": "بلوغ المرام",
+   "author": "ابن حجر"
+  },
+  {
+   "n": 18,
+   "stage": 3,
+   "title": "الفتوى الحموية",
+   "author": "ابن تيمية"
+  },
+  {
+   "n": 19,
+   "stage": 3,
+   "title": "العقيدة التدمرية",
+   "author": "ابن تيمية"
+  },
+  {
+   "n": 20,
+   "stage": 3,
+   "title": "العقيدة الطحاوية",
+   "author": "أبو جعفر الطحاوي"
+  },
+  {
+   "n": 21,
+   "stage": 3,
+   "title": "الأصول من علم الأصول",
+   "author": "ابن عثيمين"
+  },
+  {
+   "n": 22,
+   "stage": 3,
+   "title": "القلائد البرهانية",
+   "author": "محمد البرهاني"
+  },
+  {
+   "n": 23,
+   "stage": 3,
+   "title": "ألفية ابن مالك",
+   "author": "ابن مالك"
+  }
+ ],
+ "lessons": [
+  {
+   "n": 78,
+   "key": "078",
+   "seconds": 2768,
+   "text": true
+  },
+  {
+   "n": 79,
+   "key": "079",
+   "seconds": 3810,
+   "text": true
+  },
+  {
+   "n": 80,
+   "key": "080",
+   "seconds": 1897,
+   "text": true
+  },
+  {
+   "n": 81,
+   "key": "081",
+   "seconds": 3190,
+   "text": true
+  },
+  {
+   "n": 82,
+   "key": "082",
+   "seconds": 735,
+   "text": true
+  },
+  {
+   "n": 83,
+   "key": "083",
+   "seconds": 2754,
+   "text": true
+  },
+  {
+   "n": 84,
+   "key": "084",
+   "seconds": 3350,
+   "text": true
+  },
+  {
+   "n": 85,
+   "key": "085",
+   "seconds": 4578,
+   "text": true
+  },
+  {
+   "n": 86,
+   "key": "086",
+   "seconds": 1743,
+   "text": true
+  },
+  {
+   "n": 87,
+   "key": "087",
+   "seconds": 2893,
+   "text": true
+  },
+  {
+   "n": 88,
+   "key": "088",
+   "seconds": 2488,
+   "text": true
+  },
+  {
+   "n": 89,
+   "key": "089",
+   "seconds": 4348,
+   "text": true
+  },
+  {
+   "n": 90,
+   "key": "090",
+   "seconds": 1832,
+   "text": true
+  },
+  {
+   "n": 91,
+   "key": "091",
+   "seconds": 976,
+   "text": true
+  },
+  {
+   "n": 92,
+   "key": "092",
+   "seconds": 1176,
+   "text": true
+  },
+  {
+   "n": 93,
+   "key": "093",
+   "seconds": 1138,
+   "text": false
+  },
+  {
+   "n": 94,
+   "key": "094",
+   "seconds": 2054,
+   "text": true
+  },
+  {
+   "n": 95,
+   "key": "095",
+   "seconds": 564,
+   "text": true
+  },
+  {
+   "n": 96,
+   "key": "096",
+   "seconds": 2497,
+   "text": true
+  },
+  {
+   "n": 97,
+   "key": "097",
+   "seconds": 1151,
+   "text": true
+  },
+  {
+   "n": 98,
+   "key": "098",
+   "seconds": 1551,
+   "text": true
+  },
+  {
+   "n": 99,
+   "key": "099",
+   "seconds": 1057,
+   "text": true
+  },
+  {
+   "n": 100,
+   "key": "100",
+   "seconds": 729,
+   "text": true
+  },
+  {
+   "n": 101,
+   "key": "101",
+   "seconds": 703,
+   "text": true
+  },
+  {
+   "n": 102,
+   "key": "102",
+   "seconds": 951,
+   "text": true
+  },
+  {
+   "n": 103,
+   "key": "103",
+   "seconds": 1158,
+   "text": true
+  },
+  {
+   "n": 104,
+   "key": "104",
+   "seconds": 786,
+   "text": true
+  },
+  {
+   "n": 105,
+   "key": "105",
+   "seconds": 301,
+   "text": true
+  },
+  {
+   "n": 106,
+   "key": "106",
+   "seconds": 802,
+   "text": true
+  },
+  {
+   "n": 107,
+   "key": "107",
+   "seconds": 613,
+   "text": true
+  },
+  {
+   "n": 108,
+   "key": "108",
+   "seconds": 554,
+   "text": true
+  },
+  {
+   "n": 109,
+   "key": "109",
+   "seconds": 563,
+   "text": true
+  },
+  {
+   "n": 110,
+   "key": "110",
+   "seconds": 680,
+   "text": true
+  },
+  {
+   "n": 111,
+   "key": "111",
+   "seconds": 839,
+   "text": true
+  },
+  {
+   "n": 112,
+   "key": "112",
+   "seconds": 470,
+   "text": true
+  },
+  {
+   "n": 113,
+   "key": "113",
+   "seconds": 499,
+   "text": true
+  },
+  {
+   "n": 114,
+   "key": "114",
+   "seconds": 215,
+   "text": true
+  }
+ ]
+}
