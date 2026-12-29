@@ -23964,7 +23964,7 @@ function EzZadDetail({view}) {
   const m=useZadAppointment(view.period),data=useZadSources(view.id==='juzBook'?['ladder']:view.id==='juzLesson'?['quran','ladder']:view.id==='doctorExam'?['exams']:view.id==='matnExam'?['mutun','exams']:view.id==='recordedMatn'?['mutun','recordings']:['pathScience','matn','localMatn','matnExam','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='doctorNamesRead')return <EzikAsmaaRules onBack={ezZadReturn}/>;
   if(view.id==='juzBook' && data.ladder)return <EzZadJuzBook ladder={data.ladder}/>;
-  if(view.id==='juzLesson')return <EzZadJuzLesson key={view.n} n={view.n} quran={data.quran} base={data.ladder?.base}/>;
+  if(view.id==='juzLesson')return <EzZadJuzLesson key={view.n} n={view.n} quran={data.quran} base={data.ladder?.base} texts={data.ladder?.texts}/>;
   if(view.id==='doctorExam')return <EzZadDoctorExam key={ezZadDoctorExamKey(view.year,view.track)} view={view} exams={data.exams}/>;
   if(view.id==='doctorCertificate') {
     const award = ezZadDoctorAward(view.year,view.track,view.graduation);
@@ -25297,31 +25297,48 @@ const EzJuzSurah = React.memo(function EzJuzSurah({verses}) {
     <React.Fragment key={i}>{i?' ':''}{ezJuzWord(x)?<i data-s={n++}>{x}</i>:x}</React.Fragment>)}</span> <b>{toArabicDigits(a+1)}</b> </React.Fragment>);
 });
 function EzZadJuzBook({ladder}) {
-  const saved = ezZadRead().matn?.[EZ_ZAD_BOOK_ID] || {}, heard = saved.heard || {}, lessons = ladder.lessons || [];
+  const saved = ezZadRead().matn?.[EZ_ZAD_BOOK_ID] || {}, heard = saved.heard || {}, lessons = ladder.lessons || [], count = lessons.filter(L => heard[L.n]).length;
   const now = lessons.find(L => L.n===saved.recording?.n), next = now || lessons.find(L => !heard[L.n]) || lessons[0];
   const open = n => ezZadPush('juzLesson',{n});
   return <EzZadPage id="juzBook" title={ezJuzT('book.title')} subtitle={ezJuzT('book.place')} dark><div className="ez-juz-book">
     <section className="ez-juz-info"><h2>{ezJuzT('book.by')}</h2>
       <p>{ezJuzT('book.count',{lessons:ez110PluralCount('lesson',lessons.length),hours:ezZadHours(lessons.reduce((s,L) => s+L.seconds,0))})}</p>
-      <p data-juz-heard="">{ezJuzT('book.heard',{n:ezNum(lessons.filter(L => heard[L.n]).length)})}</p>
+      {count>0 && <p data-juz-heard="">{ezJuzT('book.heard',{n:ezNum(count)})}</p>}
       <a href={EZ_JUZ_SITE} target="_blank" rel="noopener noreferrer">{ezJuzT('book.source')}</a>
       {next && <button type="button" className="ez-juz-go" onClick={() => open(next.n)}>{ezJuzT(now?'book.resume':'book.start',{name:ezJuzName(next.n)})}</button>}</section>
     <ol>{lessons.map((L,i) => <li key={L.n}><button type="button" data-juz-lesson={L.n} data-heard={heard[L.n]?'1':'0'} aria-current={now===L?'true':undefined} onClick={() => open(L.n)}>
       <span className="ez-juz-mark" aria-label={heard[L.n]?ezT('yahimmak.doneMark'):undefined}>{heard[L.n]?<EzwIcon n="check" size={16}/>:ezNum(i+1)}</span>
       <span><strong>{ezJuzT('lesson.name',{name:ezJuzName(L.n)})}</strong><small>{ezJuzMinutes(L.seconds)}</small></span>{!L.text && <em>{ezJuzT('lesson.textSoon')}</em>}</button></li>)}</ol></div></EzZadPage>;
 }
-function EzZadJuzLesson({n,quran,base}) {
+// What was really played of a lesson, sitting after sitting: merged spans of whole seconds beside its position. A part he
+// jumped over is in none. At nine tenths of the length the lesson is heard, and its spans give way to the mark.
+function ezJuzSpans(kept, played) {
+  const all = (Array.isArray(kept) ? kept : []).filter(x => Array.isArray(x) && x.every(Number.isFinite)).map(([a,b]) => [a,b]), out = [];
+  for (let i = 0; i < played.length; i++) all.push([Math.round(played.start(i)),Math.round(played.end(i))]);
+  all.filter(([a,b]) => b>a).sort((x,y) => x[0]-y[0]).forEach(([a,b]) => { const last = out[out.length-1]; if (last && a<=last[1]) last[1] = Math.max(last[1],b); else out.push([a,b]); });
+  return out;
+}
+function ezJuzSave(n, time, length, played) {
+  if (!Number.isFinite(time) || time<0) return;
+  ezZadWriteProfile(r => {
+    const shelf = r.matn || (r.matn={}), item = shelf[EZ_ZAD_BOOK_ID] || (shelf[EZ_ZAD_BOOK_ID]={}); item.recording = {n,time};
+    if (item.heard?.[n]) return;
+    const all = item.played || (item.played={}), spans = all[n] = ezJuzSpans(all[n],played);
+    if (length>0 && spans.reduce((sum,[a,b]) => sum+b-a,0)/length>=.9) { (item.heard || (item.heard={}))[n] = true; delete all[n]; }
+  });
+}
+function EzZadJuzLesson({n,quran,base,texts}) {
   const [data,setData] = useState(null), [failed,setFailed] = useState(false), [attempt,retry] = useState(0), [sheet,setSheet] = useState(null);
   const prefs = ezZadRead().juz || {}, [rate,setRate] = useState(EZ_JUZ_RATES.includes(prefs.rate)?prefs.rate:1), [size,setSize] = useState(EZ_JUZ_SIZES[prefs.size]?prefs.size:0);
   const [playing,setPlaying] = useState(false), [clock,setClock] = useState(0), [state,setState] = useState('explains'), [following,setFollowing] = useState(true), [bad,setBad] = useState(false);
-  const audio = useRef(null), talk = useRef(null), surah = useRef(null), live = useRef({token:-1}), follow = useRef(true), heard = useRef(false), saved = useRef(0);
+  const audio = useRef(null), talk = useRef(null), surah = useRef(null), live = useRef({token:-1}), follow = useRef(true), saved = useRef(0);
   useEffect(() => {
-    if (!base) return undefined;   // the library's address stands in ladder.json, as every recording's does in its own file
+    if (!base || !texts) return undefined;   // the library's two addresses stand in ladder.json: the recordings, and the lesson files of the present edition
     const c = new AbortController(); setFailed(false); setData(null);
-    fetch(base+String(n).padStart(3,'0')+'.lesson.json',{signal:c.signal}).then(r => { if (!r.ok) throw Error('Lesson'); return r.json(); })
+    fetch(texts+String(n).padStart(3,'0')+'.lesson.json',{signal:c.signal}).then(r => { if (!r.ok) throw Error('Lesson'); return r.json(); })
       .then(d => { if (d.v!==1 || d.n!==n) throw Error('Lesson'); if (!c.signal.aborted) setData(d); }).catch(() => { if (!c.signal.aborted) setFailed(true); });
     return () => c.abort();
-  }, [n,attempt,base]);
+  }, [n,attempt,base,texts]);
   // a sheet over the lesson owns one entry, so the phone's back closes the sheet and leaves the lesson open
   useEzikBackLayer(!!sheet, () => setSheet(null)); const shut = () => { if (!ezikGoBack()) setSheet(null); };
   const verses = React.useMemo(() => { const out = []; for (let a = 1; quran?.[n+':'+a]; a++) out.push(quran[n+':'+a]); return out; }, [quran,n]);
@@ -25357,8 +25374,9 @@ function EzZadJuzLesson({n,quran,base}) {
   };
   const painter = useRef(paint); painter.current = paint;
   useEffect(() => { if (!playing) return undefined; let f; const tick = () => { if (audio.current) painter.current(audio.current.currentTime); f = requestAnimationFrame(tick); }; f = requestAnimationFrame(tick); return () => cancelAnimationFrame(f); }, [playing]);
-  const store = done => { const el = audio.current; if (!el || el.readyState<1 || el.error) return; saved.current = Date.now(); ezZadSaveRecording(EZ_ZAD_BOOK_ID,n,el.ended || el.currentTime>=el.duration-.25?0:el.currentTime,!!done); };
-  useEffect(() => { const save = () => store(); window.addEventListener('pagehide',save); return () => { window.removeEventListener('pagehide',save); save(); }; }, [n]);
+  const store = (el = audio.current) => { if (!el || el.readyState<1 || el.error) return; saved.current = Date.now(); ezJuzSave(n,el.ended || el.currentTime>=el.duration-.25?0:el.currentTime,el.duration,el.played); };
+  // the player is held here, so leaving the page still saves where it stood and what was played
+  useEffect(() => { const el = audio.current; if (!el) return undefined; const save = () => store(el); window.addEventListener('pagehide',save); return () => { window.removeEventListener('pagehide',save); save(); }; }, [n,data,!verses.length]);
   useEffect(() => { if (!playing) return undefined; ezwPathAudio(1); return () => ezwPathAudio(-1); }, [playing]);
   const pace = el => { if (el) el.playbackRate = rate; };   // this lesson's own player, never the recitation's
   useEffect(() => { pace(audio.current); }, [rate,data]);
@@ -25394,15 +25412,14 @@ function EzZadJuzLesson({n,quran,base}) {
       <div className="ez-juz-time" dir="rtl"><bdi>{ezwClock(clock)}</bdi><bdi>{ezwClock(length)}</bdi></div>
       {bad && <p role="alert">{ezJuzT('failed')}</p>}
       <div className="ez-juz-controls" dir="rtl"><button type="button" aria-label={ezJuzT('speed')} data-juz-rate={rate} onClick={() => { const r = EZ_JUZ_RATES[(EZ_JUZ_RATES.indexOf(rate)+1)%EZ_JUZ_RATES.length]; setRate(r); prefer('rate',r); }}><span dir="ltr">{ezNum(rate)}{'\u00d7'}</span></button>
-        <button type="button" aria-label={ezJuzT('forward15')} onClick={() => seek(audio.current.currentTime+15)}><span dir="ltr">+{ezNum(15)}</span></button>
-        <button type="button" className="is-play" data-juz-play={playing?'1':'0'} aria-label={ezT(playing?'mem86.pause':'yahimmak.audio.play')} onClick={() => playing?audio.current.pause():play()}><EzwIcon n={playing?'pause':'play'} size={24}/></button>
         <button type="button" aria-label={ezJuzT('back15')} onClick={() => seek(audio.current.currentTime-15)}><span dir="ltr">{'\u2212'}{ezNum(15)}</span></button>
+        <button type="button" className="is-play" data-juz-play={playing?'1':'0'} aria-label={ezT(playing?'mem86.pause':'yahimmak.audio.play')} onClick={() => playing?audio.current.pause():play()}><EzwIcon n={playing?'pause':'play'} size={24}/></button>
+        <button type="button" aria-label={ezJuzT('forward15')} onClick={() => seek(audio.current.currentTime+15)}><span dir="ltr">+{ezNum(15)}</span></button>
         <button type="button" aria-label={ezJuzT('parts')} disabled={!parts.length} onClick={() => setSheet({parts:true})}><EzwIcon n="menu" size={22}/></button></div></div>
     <audio ref={audio} src={base+data.audio.file} preload="metadata"
       onLoadedMetadata={e => { const el = e.currentTarget; pace(el); if (resume?.n===n && resume.time>0 && resume.time<el.duration-1) el.currentTime = resume.time; setClock(el.currentTime); painter.current(el.currentTime,true); }}
       onPlaying={() => setPlaying(true)} onPause={() => { setPlaying(false); store(); }} onSeeked={() => store()} onEnded={() => { setPlaying(false); store(); }} onError={() => setBad(true)}
-      onTimeUpdate={e => { const el = e.currentTarget; setClock(el.currentTime); let sum = 0; for (let i = 0; i<el.played.length; i++) sum += el.played.end(i)-el.played.start(i);
-        if (!heard.current && el.duration>0 && sum/el.duration>=.9) { heard.current = true; store(true); } else if (!el.paused && Date.now()-saved.current>=5000) store(); }}/>
+      onTimeUpdate={e => { const el = e.currentTarget; setClock(el.currentTime); if (!el.paused && Date.now()-saved.current>=5000) store(); }}/>
     {sheet && <EzZadPage id="juzSheet" sheet close={shut} title={ezJuzT(sheet.parts?'parts':sheet.gap?'gap':'note')}>{sheet.parts
       ? <ol className="ez-juz-parts">{parts.map(([,at,name],i) => <li key={i}><button type="button" onClick={() => { shut(); goTo(at); }}>{name?<span dir="rtl" lang="ar" data-ez-keep="">{name}</span>:<span>{ezJuzT('partUntold')}</span>}<bdi>{ezwClock(at)}</bdi></button></li>)}</ol>
       : sheet.gap ? null : <p dir="rtl" lang="ar" data-ez-keep="" className="ez-juz-note">{text.notes[sheet.note][1]}</p>}</EzZadPage>}</>}

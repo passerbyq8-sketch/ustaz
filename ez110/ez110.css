@@ -3178,15 +3178,18 @@ html[data-ez-zad] .ez-juz-panel > header {flex:none;min-height:38px;padding:4px 
 html[data-ez-zad] .ez-juz-panel > header small {font-weight:400;font-size:12px;color:#5A678A;}
 html[data-ez-zad] .ez-juz-pill {padding:3px 11px;border-radius:12px;font-size:12px;background:#FFE6A8;color:#4A3500;}
 html[data-ez-zad] .ez-juz-pill.is-reads {background:#1F4BB8;color:#fff;}
-html[data-ez-zad] .ez-juz-mushaf {flex:1;min-height:0;overflow:auto;padding:8px 16px 10px;text-align:center;font:400 calc(23px*var(--ez-fs,1)*var(--juz-size,1))/2.02 'Amiri Quran','Amiri',serif;overscroll-behavior:contain;}
+html[data-ez-zad] .ez-juz-mushaf {flex:1;min-height:0;overflow:auto;padding:8px 16px max(10px,.55em);text-align:center;font:400 calc(23px*var(--ez-fs,1)*var(--juz-size,1))/2.02 'Amiri Quran','Amiri',serif;overscroll-behavior:contain;}
 html[data-ez-zad] .ez-juz-mushaf > span {border-radius:8px;padding:2px 1px;}
 html[data-ez-zad] .ez-juz-mushaf > span.is-now {background:linear-gradient(#E3EAFB,#E3EAFB) center/100% min(100%,1.5em) no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
 html[data-ez-zad] .ez-juz-mushaf > b {font:600 13px var(--ezw-font);color:#1F4BB8;margin:0 3px;}
 html[data-ez-zad] .ez-juz-lesson i {font-style:normal;border-radius:6px;padding:1px 2px;margin:0 -2px;}
-html[data-ez-zad] .ez-juz-lesson i.is-on {background:linear-gradient(#FFD84D,#FFD84D) center/100% min(100%,1.55em) no-repeat;color:#14213D;}
-html[data-ez-zad] .ez-juz-talk p > i.q.is-on {background-size:100% min(100%,1.35em);}
+/* the light is a layer under the text: it takes the word's full height and no line moves for it. The mushaf font's box is 1.826em over the baseline and .652em under it; its words reach 1.36em and .92em */
+html[data-ez-zad] .ez-juz-mushaf,html[data-ez-zad] .ez-juz-talk {isolation:isolate;}
+html[data-ez-zad] .ez-juz-lesson i.is-on {position:relative;color:#14213D;}
+html[data-ez-zad] .ez-juz-lesson i.is-on::before {content:'';position:absolute;z-index:-1;inset:0;border-radius:6px;background:#FFD84D;}
+html[data-ez-zad] .ez-juz-mushaf i.is-on::before,html[data-ez-zad] .ez-juz-talk i.q.is-on::before {inset-block:.466em -.268em;}
 html[data-ez-zad] .ez-juz-talk {flex:1;min-height:0;overflow:auto;padding:12px 16px 60px;font:400 calc(16px*var(--ez-fs,1)*var(--juz-size,1))/1.9 var(--ezw-font);overscroll-behavior:contain;}
-html[data-ez-zad] .ez-juz-talk p {margin:0 0 10px;color:#5A678A;content-visibility:auto;contain-intrinsic-size:auto 160px;}
+html[data-ez-zad] .ez-juz-talk p {margin:0 0 10px;color:#5A678A;content-visibility:auto;contain-intrinsic-size:auto 160px;overflow-clip-margin:12px;}
 html[data-ez-zad] .ez-juz-talk p.is-now,.ez-juz-talk p.ez-juz-none {color:#14213D;}
 html[data-ez-zad] .ez-juz-talk aside {margin:4px 0 14px;padding:12px 14px;border:1px dashed #A9B7DB;border-radius:14px;background:#F2F5FC;color:#43507A;font-size:14px;line-height:1.7;text-align:center;}
 html[data-ez-zad] .ez-juz-talk aside.is-now {border:1px solid #1F4BB8;color:#14213D;}

@@ -1709,7 +1709,8 @@ function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTe
 // byte; with JUZ1_DATA=<folder> the same checks run over every lesson file in that folder.
 const JUZ_LESSON_KEYS = ['audio','dur','key','n','record','section','text','untold','untoldAt','v'], JUZ_TEXT_KEYS = ['e','gaps','k','notes','para','parts','point','s','verses','w'];
 function checkLadder(data = JSON.parse(fs.readFileSync(path.join(root, 'path-data/ladder.json'), 'utf8')), road = top.get('EzZadSkyLadder'), put = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadChainPut'])) {
-  assert.equal(data.base, 'https://lib.ezik.app/audio/path/juz-amma/v1/', 'the lessons\' address stands in this file');
+  assert.equal(data.base, 'https://lib.ezik.app/audio/path/juz-amma/v1/', 'the recordings\' address stands in this file');
+  assert.equal(data.texts, 'https://lib.ezik.app/audio/path/juz-amma/v2/', 'and the address of the lesson files\' present edition');
   assert(!/lib\.ezik\.app/.test(source), 'and never in app.jsx');
   assert.deepEqual(data.books.map(b => b.n), Array.from({ length: 23 }, (_, i) => i + 1), 'twenty-three books, in order');
   assert.equal(createHash('sha256').update(JSON.stringify(data.books.map(b => [b.n, b.stage, b.title, b.author ?? null]))).digest('hex'), 'c67f1a57be2a60d81f5de0be22b6625f10ac2f7c39129929fc2c6bfd96e43424', 'the deck\'s titles, authors and stages, letter by letter');
@@ -1727,9 +1728,9 @@ function checkLadder(data = JSON.parse(fs.readFileSync(path.join(root, 'path-dat
     assert.deepEqual(js(env.view()), { id: 'structured', name: 'r', ladder: true }, 'a stored view of the earlier plan opens the ladder at its top');
   }
 }
-function juzLessonFiles() {
-  const dir = process.env.JUZ1_DATA, files = dir ? fs.readdirSync(dir).filter(f => /^\d{3}\.lesson\.json$/.test(f)).map(f => path.join(dir, f)) : [path.join(root, 'guards/fixtures-juz1-114.lesson.json')];
-  assert.equal(files.length, dir ? 37 : 1, 'the lesson files');
+function juzLessonFiles(dir = process.env.JUZ1_DATA) {
+  const files = dir ? fs.readdirSync(dir).filter(f => /^\d{3}\.lesson\.json$/.test(f)).map(f => path.join(dir, f)) : ['114', '084-part'].map(x => path.join(root, 'guards/fixtures-juz1-' + x + '.lesson.json'));
+  assert.equal(files.length, dir ? 37 : 2, 'the lesson files');
   return files.map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
 }
 function checkJuzWords(code = lift(['ezJuzWord', 'ezJuzNumber', 'ezJuzFlow']), lessons = juzLessonFiles()) {
@@ -1764,7 +1765,8 @@ function checkJuzWords(code = lift(['ezJuzWord', 'ezJuzNumber', 'ezJuzFlow']), l
   return words;
 }
 function checkJuzPage(lesson = top.get('EzZadJuzLesson'), text = top.get('EzJuzText'), detail = top.get('EzZadDetail'), all = source) {
-  assert(/fetch\(base\+String\(n\)\.padStart\(3,'0'\)\+'\.lesson\.json'/.test(lesson), 'the lesson\'s file is asked for by the lesson');
+  assert(/fetch\(texts\+String\(n\)\.padStart\(3,'0'\)\+'\.lesson\.json'/.test(lesson) && /<audio ref=\{audio\} src=\{base\+data\.audio\.file\}/.test(lesson), 'the lesson asks for its file and its recording, each at its own address');
+  assert(/base=\{data\.ladder\?\.base\} texts=\{data\.ladder\?\.texts\}/.test(detail), 'both addresses are the ladder\'s');
   assert.equal(all.split('.lesson.json').length - 1, 1, 'and by nothing else');
   assert(!/\bdoubts?\b|\.heard_text|\bsecond\b|\bwhisper\b/i.test(lesson + text), 'the page reads nothing a machine heard');
   assert(!fs.readdirSync(path.join(root, 'path-data')).some(f => /doubt|sweep|juz/i.test(f)), 'and no such file is in the app');
@@ -1775,6 +1777,92 @@ function checkJuzPage(lesson = top.get('EzZadJuzLesson'), text = top.get('EzJuzT
   assert(/requestAnimationFrame\(tick\)/.test(lesson) && /x-text\.e\[token\]>120\) token = -1/.test(lesson), 'the word follows the recording\'s clock and goes out after 1.2 s');
   assert(/if \(at!==null\) goTo\(at\/100\)/.test(lesson), 'a word without a time does nothing');
   assert(/view\.id==='juzLesson'/.test(detail) && /view\.id==='juzBook'/.test(detail), 'both pages are the Path\'s own');
+  const buttons = [...lesson.matchAll(/ezJuzT\('(speed|back15|forward15|parts)'\)\}|(data-juz-play)=/g)].map(m => m[1] || m[2]);
+  assert.deepEqual(buttons, ['speed', 'back15', 'data-juz-play', 'forward15', 'parts'], 'time runs to the left: from the right, back 15 stands before play and forward 15 after it');
+  assert(/<div className="ez-juz-controls" dir="rtl">/.test(lesson) && /<div className="ez-juz-bar" dir="rtl">/.test(lesson), 'and it runs so in every language');
+  assert(/\{count>0 && <p data-juz-heard="">/.test(top.get('EzZadJuzBook')), 'the heard line appears with the first heard lesson');
+  const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+  assert(/\.ez-juz-lesson i\.is-on::before \{[^}]*z-index:-1;[^}]*background:#FFD84D;\}/.test(css) && /\.ez-juz-mushaf i\.is-on::before,html\[data-ez-zad\] \.ez-juz-talk i\.q\.is-on::before \{inset-block:\.466em -\.268em;\}/.test(css), 'the light is a layer under the text and takes the mushaf word\'s full height');
+}
+// ADDENDUM-2 A: which words the mushaf's text may stand for, and which verse a phrase the surah says more than once lights.
+// Read here from the shown words alone, not from the maker's notes: every last vowel is compared, every place is looked up again.
+const JUZ_LETTER = /[\u0621-\u064a\u0671-\u06d3]/;
+const juzBones = w => w.replace(/[^\u0621-\u064a]/g, '').replace(/\u0629/g, '\u062a').replace(/[\u0621-\u0627\u0648-\u064a\u0640]/g, '').replace(/\u0644\u0644/g, '\u0644');
+function juzEnd(w) {
+  const m = /([\u0621-\u064a\u0671])([^\u0621-\u064a\u0671]*)$/.exec(w); if (!m) return '';
+  const name = { '\u064e': 'a', '\u064f': 'u', '\u0650': 'i', '\u0652': 'o', '\u06e1': 'o', '\u064b': 'an', '\u08f0': 'an', '\u064c': 'un', '\u08f1': 'un', '\u064d': 'in', '\u08f2': 'in' };
+  const at = [...m[2]].map(c => name[c]).filter(Boolean); if (at.length) return at.pop();
+  return /[\u0627\u0649]/.test(m[1]) && /[\u064b\u08f0]/.test(w) ? 'an' : '';
+}
+function juzEndsAgree(said, mushaf) {
+  let pairs = said.map((w, i) => [w, mushaf[i]]);
+  if (said.length !== mushaf.length) {   // two spellings with another number of words: compared where their letters meet
+    const meet = list => { let n = 0; const out = new Map(); for (const w of list) if (juzBones(w)) out.set(n += juzBones(w).length, w); return out; };
+    const a = meet(said), b = meet(mushaf); pairs = [...a].filter(([n]) => b.has(n)).map(([n, w]) => [w, b.get(n)]); assert(pairs.length, 'two spellings of one passage meet somewhere');
+  }
+  return pairs.every(([a, b]) => !juzEnd(a) || !juzEnd(b) || juzEnd(a) === juzEnd(b));
+}
+function juzNumbers(x) {
+  const out = new Set(), s = x.replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x660));
+  for (const [, a, b] of s.matchAll(/(\d+)(?:\s*[-\u2013\u2014]\s*(\d+))?/g)) for (let n = Number(a); n <= Number(b || a) && n <= Number(a) + 300; n++) out.add(n);
+  return out;
+}
+function checkJuzPlaces(lessons = juzLessonFiles()) {
+  const quran = JSON.parse(fs.readFileSync(path.join(root, 'quran-uthmani.json'), 'utf8'));
+  const plain = x => x.replace(/[^\u0621-\u064a]/g, '').replace(/[\u0622\u0623\u0625]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064a');
+  const names = new Map(Object.entries(vm.runInNewContext(lift(['SURAH_NUMBERS']) + '\nSURAH_NUMBERS;')).map(([k, n]) => [plain(k), n]));
+  let kept = 0, single = 0, repeated = 0;
+  for (const d of lessons.filter(x => x.text)) {
+    const t = d.text, own = [], where = 'lesson ' + d.n + ' word ';
+    for (let a = 1; quran[d.n + ':' + a]; a++) for (const w of quran[d.n + ':' + a].split(/\s+/)) if (JUZ_LETTER.test(w)) own.push([a, w]);
+    const point = new Map(t.point), inRow = new Set(), items = [];
+    for (const v of t.verses) {
+      const said = t.w.slice(v.from, v.to + 1).filter(w => JUZ_LETTER.test(w)); kept++;
+      assert(said.length > 1 || v.s === d.n, where + v.from + ': one word quoted from another surah stays as the foundation wrote it');
+      assert(juzEndsAgree(said, v.text.split(/\s+/).filter(w => JUZ_LETTER.test(w))), where + v.from + ': every word ends with the same vowel in both texts');
+      for (let i = v.from; i <= v.to; i++) inRow.add(i);
+      if (v.s === d.n) items.push([v.from, v.to, said, [v.a, v.b], false]);
+    }
+    for (const [i, w] of t.point) if (!inRow.has(i)) { single++; items.push([i, i, [t.w[i]], [own[w][0], own[w][0]], true]); }
+    for (const [from, to, said, lit, alone] of items) {
+      const bones = said.map(juzBones).join(''), places = [];
+      for (let a = 0; bones && a < own.length; a++) {
+        let s = '', b = a; if (!juzBones(own[a][1])) continue;
+        while (b < own.length && s.length < bones.length + (alone ? 3 : 0)) { s += juzBones(own[b][1]); if (s === bones || alone && s.endsWith(bones) && /^\u0641?[\u0628\u0644\u0643]?\u0644?$/.test(s.slice(0, s.length - bones.length))) { places.push([a, b]); break; } b++; if (alone) break; }
+      }
+      const good = places.filter(([a, b]) => juzEndsAgree(said, own.slice(a, b + 1).map(x => x[1]))).map(([a, b]) => [own[a][0], own[b][0]]);
+      if (good.length < 2) continue; repeated++;
+      let j = to + 1; while (j < t.w.length && t.k[j] === 'q') j++;
+      let x = ''; while (j < t.w.length && t.k[j] === 'r' && !x.includes(']')) x += ' ' + t.w[j++];
+      const m = /^\s*\[?([^:\d\u0660-\u0669]+):([^\]]*)/.exec(x), ref = m && names.get(plain(m[1])) === d.n ? juzNumbers(m[2]) : null; if (m && !ref) continue;
+      const part = t.parts.filter(p => p[0] <= from).pop(), range = part ? juzNumbers(part[2]) : new Set();
+      const holds = (set, [a, b]) => { for (let n = a; n <= b; n++) if (set.has(n)) return true; return false; };
+      const say = where + from + ' lights verse ' + lit;
+      if (ref && good.some(p => holds(ref, p))) assert(holds(ref, lit), say + ', its reference says ' + [...ref]);
+      else if (good.some(p => holds(range, p))) assert(holds(range, lit), say + ', its part explains ' + [...range]);
+    }
+  }
+  return { kept, single, repeated };
+}
+// ADDENDUM-2 B: a lesson is heard when the pieces really played, over all sittings, cover nine tenths of it.
+function checkJuzHeard(code = lift(['ezJuzSpans', 'ezJuzSave']), lesson = top.get('EzZadJuzLesson')) {
+  const record = { days: {} }, env = { EZ_ZAD_BOOK_ID: 'J30', ezZadWriteProfile: f => f(record) };
+  vm.runInNewContext(code + '\nthis.save = ezJuzSave;', env);
+  const ranges = (...r) => ({ length: r.length, start: i => r[i][0], end: i => r[i][1] }), item = () => js(record.matn.J30);
+  env.save(80, 40.3, 100, ranges([0, 40.3]));
+  assert.deepEqual(item(), { recording: { n: 80, time: 40.3 }, played: { 80: [[0, 40]] } }, 'the position and what was played, in one record');
+  env.save(80, 40.4, 100, ranges([0, 40.3]));
+  env.save(80, 98, 100, ranges([90, 98]));
+  assert.deepEqual(item().played, { 80: [[0, 40], [90, 98]] }, 'a part he jumped over is in no span, and one sitting saved twice counts once');
+  env.save(81, 5, 10, ranges([0, 5]));
+  env.save(80, 80, 100, ranges([38.6, 80.2]));
+  assert.deepEqual(item(), { recording: { n: 80, time: 80 }, played: { 80: [[0, 80], [90, 98]], 81: [[0, 5]] } }, 'pieces that meet become one; each lesson has its own');
+  env.save(80, 84, 100, ranges([80, 82.1]));
+  assert.deepEqual(item(), { recording: { n: 80, time: 84 }, played: { 81: [[0, 5]] }, heard: { 80: true } }, 'nine tenths over the sittings: heard, and the spans give way to the mark');
+  env.save(80, 3, 100, ranges([0, 3]));
+  assert.deepEqual(item(), { recording: { n: 80, time: 3 }, played: { 81: [[0, 5]] }, heard: { 80: true } }, 'the mark stays');
+  assert((lesson.match(/ezJuzSave\(/g) || []).length === 1 && !/ezZadSaveRecording/.test(lesson) && /window\.addEventListener\('pagehide',save\)/.test(lesson), 'the lesson saves in one place, and once more when it is left');
+  return true;
 }
 // JUZ1 checks end
 async function main() {
@@ -2269,9 +2357,28 @@ async function main() {
   await test('JUZ1 D: the ladder has the deck\'s 23 books in order with one open; an old view opens it at its top', () => checkLadder());
   await test('JUZ1 C: a lesson shows exactly its file\'s words, its verses are the mushaf\'s text, its times never go back', () => { assert(checkJuzWords() > 0); });
   await test('JUZ1 C: the lesson page reads its own file only, names the source, and shows nothing a machine heard', () => checkJuzPage());
+  await test('JUZ1 A2: the mushaf\'s words stand only where every last vowel agrees, and a phrase the surah repeats lights the verse its reference or its part names', () => {
+    const seen = checkJuzPlaces(); assert(seen.kept > 0 && seen.single > 0 && seen.repeated > 1);
+  });
+  await test('JUZ1 B: what was played adds up over the sittings', () => { assert(checkJuzHeard()); });
+  await test('mutant killed: a word with another surah\'s vowel, another verse\'s light, a jump counted as heard, the spans lost, the buttons turned', () => {
+    const cut = juzLessonFiles('').filter(x => x.n === 84), quran = JSON.parse(fs.readFileSync(path.join(root, 'quran-uthmani.json'), 'utf8')), code = lift(['ezJuzSpans', 'ezJuzSave']), lesson = top.get('EzZadJuzLesson');
+    const fault = (f, word) => { const d = js(cut); f(d[0].text); assert.throws(() => checkJuzPlaces(d), e => e.name === 'AssertionError' && e.message.includes(word)); };
+    assert.equal(cut.length, 1);
+    const other = quran['9:43'].split(' ')[4];   // the first edition put this word of 9:43 over the word of 84:2
+    fault(t => t.verses.push({ from: 5, to: 5, s: 9, a: 43, b: 43, text: other }), 'one word quoted from another surah');
+    fault(t => { t.w[4] = 'x'; t.verses.push({ from: 5, to: 6, s: 9, a: 43, b: 43, text: other + ' ' + t.w[6] }); }, 'ends with the same vowel');
+    fault(t => { const v = t.verses.find(x => x.a === 5); v.a = v.b = 2; }, 'its reference says 5');
+    fault(t => { const v = t.verses.find(x => x.a === 5); for (let i = v.to + 1; t.k[i] === 'r'; i++) t.k[i] = ''; }, 'its part explains 2');
+    assert.throws(() => checkJuzHeard(change(code, /a<=last\[1\]/, 'true')), { name: 'AssertionError' });
+    assert.throws(() => checkJuzHeard(change(code, /ezJuzSpans\(all\[n\],played\)/, 'ezJuzSpans([],played)')), { name: 'AssertionError' });
+    assert.throws(() => checkJuzHeard(change(code, />=\.9/, '>=.8')), { name: 'AssertionError' });
+    assert.throws(() => checkJuzPage(change(change(lesson, /ezJuzT\('back15'\)/, "ezJuzT('swap')"), /ezJuzT\('forward15'\)/, "ezJuzT('back15')")), { name: 'AssertionError' });
+  });
   await test('mutant killed: a second open book, a book out of order, a soon book that opens, an old view kept', () => {
     const data = JSON.parse(fs.readFileSync(path.join(root, 'path-data/ladder.json'), 'utf8')), road = top.get('EzZadSkyLadder'), books = data.books;
     assert.throws(() => checkLadder({ ...data, base: 'https://lib.ezik.app/audio/path/juz-amma/' }), { name: 'AssertionError' });
+    assert.throws(() => checkLadder({ ...data, texts: data.base }), { name: 'AssertionError' });
     assert.throws(() => checkLadder({ ...data, books: books.map(b => b.n === 2 ? { ...b, open: true } : b) }), { name: 'AssertionError' });
     assert.throws(() => checkLadder({ ...data, books: [books[1], books[0]].concat(books.slice(2)) }), { name: 'AssertionError' });
     assert.throws(() => checkLadder(data, change(road, /if \(book\.open\) ezZadPush\('juzBook', \{\}\); else tell\(/, "if (book) ezZadPush('juzBook', {}); else tell(")), { name: 'AssertionError' });
