@@ -1,16 +1,18 @@
 {
- "about": "The pictures of story s09 (the story of Yusuf, part two: the prison and the storehouses): one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints, no personal object standing for him. Neither the two young men nor the king is drawn. The marks on the wall of part 5 are plain short strokes, not letters. The cows of part 6 and the camels of part 10 are far flat shapes with no faces; the ears of grain are plain shapes drawn by a script. Seven heavy cows and seven green ears stand on one bank, seven lean cows and seven dry ears on the other: nothing eats anything. The reason for the prison is not shown.",
+ "about": "The pictures of story s09 (the story of Yusuf, part 2 of five): one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. Neither his father nor a brother is drawn. A shirt lies alone: it is never worn and never held.",
  "scenes": {
-  "1": {"pic":"v1","cam":[0.15,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":60,"y":24,"w":50}]},
-  "2": {"pic":"v2","amb":"deep-quiet","still":true,"cam":[0.2,0.5],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":29.5,"y":38.1,"w":12}]},
-  "3": {"pic":"v3","cam":[0.1,0.55],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":8,"w":56}]},
-  "4": {"pic":"y4","amb":"deep-quiet","cam":[0.15,0.8],"sec":15,"layers":[{"kind":"fx","cls":"winlight","x":43,"y":84.1,"w":14}]},
-  "5": {"pic":"y5","cam":[0.2,0.6],"sec":12},
-  "6": {"pic":"v4","amb":"deep-quiet","still":true,"cam":[0.3,0.55],"sec":20,"layers":[{"kind":"fx","cls":"tint","style":"--c:#2A2F5A;--o:.16;--o2:.16"},{"pic":"fat4","cls":"","x":5,"y":40,"w":36},{"pic":"fat3","cls":"","x":7,"y":51.5,"w":27},{"pic":"earsg","cls":"","x":6,"y":62,"w":30},{"pic":"thin4","cls":"","x":63,"y":41,"w":31},{"pic":"thin3","cls":"","x":67,"y":52,"w":23},{"pic":"earsd","cls":"","x":64,"y":62,"w":30}]},
-  "7": {"pic":"v5","cam":[0.1,0.5],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":42,"y":0,"w":50}]},
-  "8": {"pic":"y8","cam":[0.2,0.65],"sec":9},
-  "9": {"pic":"v6","cam":[0.3,0.6],"sec":9},
-  "10": {"pic":"y10","still":true,"cam":[0.15,0.65],"sec":19,"layers":[{"pic":"caravan","cls":"walk","x":62,"y":30.4,"w":22,"at":0.03,"dur":40,"style":"--to:-28%"},{"kind":"fx","cls":"sandwind s2"}]},
-  "end": {"pic":"y10","still":true,"cam":[0.45,0.45],"sec":3}
+  "1": {"pic":"u9","cam":[0.3,0.6],"sec":13},
+  "2": {"pic":"u9","still":true,"cam":[0.5,0.3],"sec":11,"layers":[{"pic":"camels","cls":"walk","flip":true,"x":50,"y":44.4,"w":26,"at":0.05,"dur":40,"style":"--to:60%"}]},
+  "3": {"pic":"yu1","cam":[0.4,0.92],"sec":10},
+  "4": {"pic":"u10","cam":[0.2,0.55],"sec":14},
+  "5": {"pic":"yu2","cam":[0.3,0.75],"sec":10},
+  "6": {"pic":"yu3","amb":"deep-quiet","cam":[0.85,0.6],"sec":12},
+  "7": {"pic":"yu3","amb":"deep-quiet","cam":[0.6,0.45],"sec":14},
+  "8": {"pic":"yu4","cam":[0.45,0.6],"sec":13},
+  "9": {"pic":"yu5","amb":"deep-quiet","cam":[0.6,0.93],"sec":12},
+  "10": {"pic":"yu5","amb":"deep-quiet","cam":[0.93,0.8],"sec":10},
+  "11": {"pic":"v2","amb":"deep-quiet","still":true,"cam":[0.2,0.5],"sec":17,"layers":[{"kind":"fx","cls":"winlight","x":29.5,"y":38.1,"w":12}]},
+  "12": {"pic":"v3","cam":[0.1,0.55],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":8,"w":56}]},
+  "end": {"pic":"v3","cam":[0.4,0.4],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":8,"w":56}]}
  }
 }

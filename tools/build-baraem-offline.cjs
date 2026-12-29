@@ -127,6 +127,7 @@ function story(id) {
     (function w(o) { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.keys(o).forEach(k => { if ((k === 'pic' || k === 'src' || k === 'img') && typeof o[k] === 'string') out.push(o[k].indexOf('img:') === 0 ? img(o[k].slice(4)) : own(dir + o[k] + '.webp')); else w(o[k]); }); })(art); }
   (pack.segments || []).forEach(seg => out.push(...clip((pack.clipIds && pack.clipIds[seg.id]) || ('st.' + id + '.' + seg.id))));
   if (clipIds.has('st.' + id + '.lesson')) out.push(...clip('st.' + id + '.lesson'));
+  (pack.hadithCards || []).forEach(m => out.push(...clip(m.clip)));   // a hadith card the companion reads (the story of Yusuf)
   // the recitation: the verses of its verse cards and of its end verse (a pack with no endVerse of its own ends with its first card's verses)
   const verses = m => { if (m && typeof m.surah === 'number' && typeof m.ayahFrom === 'number') for (let a = m.ayahFrom; a <= (typeof m.ayahTo === 'number' ? m.ayahTo : m.ayahFrom); a++) out.push(recite(m.surah, a)); };
   (pack.quranMoments || []).forEach(verses); if (pack.endVerse) verses(pack.endVerse);
