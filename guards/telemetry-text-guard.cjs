@@ -544,6 +544,9 @@ const KEEP_FIELDS = [
   // who answers it), briefGate (one word of the frozen list BRIEF_GATES, lib/cc55-brief.js: why the list was not gone down), briefKept and briefDirect (how many of the ten had a row the judge kept, and a direct one). Numbers and one
   // closed word: never a name, an id, a row or a word of the question. Rows CC55-Ea to Ec (speed-bw2).
   'briefPlace', 'briefGate', 'briefKept', 'briefDirect',
+  // CC55 R3 (addendum 1, 2026-12-29). [bw2] -- where the second look was asked (the rows CC55_BRIEF_ORDER and CC55_R3_CASE both on), and on no other turn: briefLook (for each question one word of the frozen list CASE_LOOKS,
+  // lib/cc55-case.js, or '-'), briefLookMs, briefLookIn, briefLookOut (its longest wait and its tokens). Never a word of the question, of a page or of the reply. Rows CC55-R3a to R3f (speed-bw2).
+  'briefLook', 'briefLookMs', 'briefLookIn', 'briefLookOut',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
   // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
   // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with

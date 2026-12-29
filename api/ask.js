@@ -166,6 +166,7 @@ import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's c
 import { cc45DepthText } from '../lib/cc45-depth.js'; // CC45 G: the two longer settings' texts, as the owner's addendum of 27 Dec writes them
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
 import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
+import { startCaseLook } from '../lib/cc55-case.js'; // CC55 R3: the second look at the pages of the first men of the owner's list
 import { startAbsenceCheck, ABSENCE_FINDINGS } from '../lib/absence-check.js'; // CC33 W: the one check of a reply, before the server says that no text answers a question
 import { bw2SearchedJoined, bw2AbsenceOpen, questionPartSentence as absenceLineOf } from '../lib/before-writing-v2.js'; // CC33 W: the server's line of a question, and where both roads searched
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
@@ -3556,6 +3557,7 @@ export default async function handler(req, res) {
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
           keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
           stretchRun: stretchGiven, // CC33 R
+          caseLook: cureOn('BO') && cureOn('R3') ? (given) => startCaseLook({ ...given, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null, // CC55 R3 (both switches off where they are not set)
           absenceCheck: absenceAsk, // CC33 W6 (Addendum 1): the check, for a turn of two parts or more this road answers itself whose release held the writer's own sentence of absence
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
@@ -3693,6 +3695,8 @@ export default async function handler(req, res) {
           // and how many of the ten had a row the judge kept, and one he called direct
           ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
           ...(Number.isInteger(t.briefKept) ? { briefKept: t.briefKept, briefDirect: t.briefDirect } : {}),
+          // CC55 R3 (where the second look was asked): one closed word a question (CASE_LOOKS), the longest wait, and the tokens in and out
+          ...(typeof t.briefLook === 'string' && t.briefLook !== '' ? { briefLook: t.briefLook, briefLookMs: t.briefLookMs, briefLookIn: t.briefLookIn, briefLookOut: t.briefLookOut } : {}),
           // N: a scholar asked for by name -- his saying is asked (0/1); with 1: the kept rows that are his, the server's line that his text is absent
           // was said (0/1), the units held because they name him, a hand-over to the older road stood down (0/1); 1 where he is one of two men of
           // one family name and the part did not act
