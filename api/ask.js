@@ -3693,7 +3693,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.marksLent) ? { marksLent: t.marksLent } : {}), ...(Number.isInteger(t.nobodysHeld) ? { nobodysHeld: t.nobodysHeld } : {}), // CC48 M
           ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
           // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
-          ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}),
+          ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}), ...(Number.isInteger(t.hadithRows) ? { hadithRows: t.hadithRows } : {}), ...(Number.isInteger(t.hadithsTold) ? { hadithsTold: t.hadithsTold } : {}),
           // CC55 E (an adult's written turn in the brief setting, the row CC55_BRIEF_ORDER on): the place in the owner's list of the man who answers each question (1 to 10; 11 outside it; 0 as it was), why the gate was open (one word of BRIEF_GATES),
           // and how many of the ten had a row the judge kept, and one he called direct
           ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(Number.isInteger(t.namesGiven) ? { namesGiven: t.namesGiven } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
