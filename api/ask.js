@@ -1871,6 +1871,7 @@ export default async function handler(req, res) {
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
         seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
+        brief: (readRequestedDepth(body.depth) || 'brief') === 'brief', // CC55 A: in the brief setting the men asked are the owner's list (lib/cc55-brief.js; its switch and the question's words decide)
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -3550,6 +3551,7 @@ export default async function handler(req, res) {
           // CC30 L3: beside them, what the reading wrote of each of those parts in its own closed words (kind, needs, sources): the shelves of the
           // library are decided by them. A turn of two halves hands none (the product's own classifiers decide there).
           understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
+          understoodFollows: !readingForPath && !!readingOutcome && readingOutcome.reason === 'followup_written_parts', // CC55: those questions lean on what stands before them in the thread
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
           keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
           stretchRun: stretchGiven, // CC33 R
