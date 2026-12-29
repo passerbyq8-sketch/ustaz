@@ -613,7 +613,7 @@ const user = (t) => [{ role: 'user', content: t }];
   // which shaykh it meant. The veto is a REPAIR, and a repair does not get staged. So the check is
   // not weakened and not dropped — it is tightened to the thing that must now be true.
   ok('...and the planner is told the policy is live UNCONDITIONALLY',
-    /planAsk\(body\.messages, \{ policyEnabled: true, namedMan \}\)/.test(ask)); // (CC52B W: `namedMan` is a word of its own beside it, and the policy is asked for with no condition, as before)
+    /planAsk\(body\.messages, \{ policyEnabled: true, namedMan, manRequest \}\)/.test(ask)); // (CC52B W: `namedMan` is a word of its own beside it, CC55 G: `manRequest` is another, and the policy is asked for with no condition, as before)
   ok('...so no rollout flag can make the entity veto inert',
     !/planAsk\(body\.messages, \{ policyEnabled: legacyPolicy\.enabled \}\)/.test(ask));
   // EVALUATED, NOT MATCHED. The shipped routing expression is lifted out of api/ask.js and run
