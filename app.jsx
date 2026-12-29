@@ -29455,7 +29455,7 @@ function App() {
     const mr = mediaRecRef.current;
     if (mr && VOICE3_CALL) {
       // C4: the recorder may have been stopped by the end of its track; its bytes are kept, and wait for its own last piece
-      try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {}
+      try { if (mr.state !== 'inactive') mr.stop(); } catch (e) { blob = null; }
       await Promise.race([mr.over || Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
       try { blob = new Blob(cloudChunksRef.current, { type: mr.mimeType || 'audio/webm' }); } catch (e) { blob = null; }
     } else if (mr && mr.state !== 'inactive') {
@@ -31500,14 +31500,15 @@ function App() {
   const startCloudDictation = async () => {
     if (dictAskRef.current || dictNowRef.current || dictWait) return;   // a tap while the permission is waited for opens no second microphone
     // No consent, no getUserMedia. startListening already refuses above this, so this is the second barrier.
-    if (!mayDictate()) { sayNoRight(); return; }
+    if (!hasValidAIConsent() || childVoiceBlocked()) { sayNoRight(); return; }
     const ask = dictAskRef.current = { off: false };
     let stream = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (ask.off || !mayDictate()) {
+      const may = hasValidAIConsent() && !childVoiceBlocked();   // read again: the permission can be waited for as long as he likes
+      if (ask.off || !may) {
         stream.getTracks().forEach((t) => t.stop());
-        if (!mayDictate()) sayNoRight();
+        if (!may) sayNoRight();
         return;
       }
       const mr = new MediaRecorder(stream, pickRecMime());

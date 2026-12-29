@@ -1,5 +1,5 @@
 {
- "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary. 2026-12-22 (ORDER KIDS1): the two lines of the door to the children's section (the content file's kids.door.title and kids.door.sub, copied by code); the section is Arabic only in this build and the door is drawn only in the Arabic interface, so they are named here and not given 24 dictionary rows.",
+ "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary. 2026-12-22 (ORDER KIDS1): the two lines of the door to the children's section (the content file's kids.door.title and kids.door.sub, copied by code); the section is Arabic only in this build and the door is drawn only in the Arabic interface, so they are named here and not given 24 dictionary rows. 2026-12-29 (ORDER VOICE3): the words and patterns of the text for the ear (ezEarText: collectors, grades, eulogies, numbers, years, page marks), never drawn on a screen; the six lines the reader can see are in the dictionary in every language.",
  "literals": [
   {
    "text": "(?:ا[ً-ْٰـ]*)?",
@@ -2290,6 +2290,354 @@
   {
    "text": "القائمة تحت لآخر الأجوبة، وعددها {n}",
    "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "$1عبد",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مسلم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مالك في الموطأ",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ابن خزيمة",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الضياء في المختارة",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ابن حبان",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "النسائي",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "أبو داود",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الدارمي",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "أحمد",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الترمذي",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ابن أبي شيبة",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عبد الرزاق",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "البيهقي",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ابن ماجه",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الحاكم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "أبو يعلى",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "البزار",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الدارقطني",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الطبراني في الكبير",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الطبراني في الأوسط",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الطبراني في الصغير",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "لم يوقف على حكم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "لا يثبت مرفوعا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "، وهو",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "صلى الله عليه وسلم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "جل جلاله",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "بسم الله الرحمن الرحيم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "الله",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "أكبر",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رسول",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليه",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "وسلم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "صلى",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رحمه الله",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رضي الله عنه",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رضي الله عنها",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رضي الله عنهم",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رضي الله عنهما",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رضي الله عنهن",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليه السلام",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليهم السلام",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليهما السلام",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليه الصلاة والسلام",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عليها السلام",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "تبارك وتعالى",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رحمهم الله",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "سبحانه وتعالى",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عز وجل",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مئتا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مليار",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ملياران",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مليارات",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مليون",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "مليونان",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ملايين",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "أولًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ثانيًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ثالثًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رابعًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "خامسًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "سادسًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "سابعًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ثامنًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "تاسعًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "عاشرًا",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "[0-9٠-٩]",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ريال",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "[ \\t]*[،,]?[ \\t]*\\([ \\t]*(?:ج[ \\t]*",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "+[ \\t]*[،,/]?[ \\t]*)?ص[ \\t]*",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "[ \\t]*[،,]?[ \\t]*(?<![ء-ْ])ج[ \\t]*",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "+[ \\t]*[،,/]?[ \\t]*ص[ \\t]*",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "[ \\t]*[،,]?[ \\t]*(?<![ء-ْ])ص[ \\t]*",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "(?<![0-9٠-٩/.])(",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{1,4})(?![0-9٠-٩/])",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{1,4})[ \\t]*ه(?:ـ)?(?![ء-ْـ])",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "$1 هجرية",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{4})([ \\t]*)م(?![ء-ْـ²³0-9٠-٩])",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ميلادية",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "$1،",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "(?<![0-9٠-٩.٫,٬+])(",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{1,3}(?:[,٬،]",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{5,})(?![0-9٠-٩]|[,٬،]",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": ")(?:[.٫](",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ذكرته",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "ذكره",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "رمز:",
+   "cat": "other"
   }
  ]
 }

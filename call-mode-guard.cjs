@@ -82,6 +82,21 @@ function evalConst(src, name) {
   try { return new Function('return (' + src.slice(from, end) + ');')(); } catch (e) { return undefined; }
 }
 
+// VOICE3 (2026-12-29): the voice's own block of the client, evaluated whole, so the executed checks below take its names as the
+// client's own code does. `over` turns one of its constants for a check of what the constant shuts. A client without it: {}.
+function voice3(src, over) {
+  const a = src.indexOf('\n// VOICE3-T (2026-12-29) -- WHAT THE EAR IS GIVEN'), b = src.indexOf("\n// ---- the end of VOICE3's own block");
+  if (a === -1 || b < a) return {};
+  let code = src.slice(a, b);
+  for (const k of Object.keys(over || {})) code = code.replace(new RegExp('\\nconst ' + k + ' = true;'), () => '\nconst ' + k + ' = ' + over[k] + ';');
+  const names = Array.from(code.matchAll(/^(?:const|let|function|async function) (\w+)/gm), (m) => m[1]);
+  const deps = {
+    EZIK_NOTICE_ALL: evalConst(src, 'EZIK_NOTICE_ALL') || /(?!)/g, EZ_TTS_SOURCE_LINE_SRC: evalConst(src, 'EZ_TTS_SOURCE_LINE_SRC'),
+    sttErrorMessage: (s) => 'stt ' + s, ezX: (t) => t, window: {}, document: {}, navigator: {}, localStorage: { getItem: () => null },
+  };
+  return new Function(...Object.keys(deps), code + '\nreturn { ' + names.join(', ') + ' };')(...Object.values(deps));
+}
+
 // Extract `<header> ... }` as runnable source, e.g. extract(src, 'const sttErrorMessage = (status) => ')
 function extractDecl(src, header) {
   const at = src.indexOf(header);
@@ -1180,7 +1195,9 @@ function checkStructure(html) {
     const body = braceSlice(html, stopAt);
     if (!body) fail('C4 stopCloudTurn body unreadable');
     else {
-      if (/sttError = sttErrorMessage\(r\.status\)/.test(body)) pass('C4 a non-OK /api/stt is turned into a message');
+      // VOICE3 (2026-12-29): the request lives in callWriteDown now (the same one writes a pause down early); the turn takes its message
+      const wrote = extractDecl(html, 'const callWriteDown = async (blob, ctl, ms) => ') || body;
+      if (/sttErrorMessage\(r\.status\)/.test(wrote) && /sttError = (?:wrote\.error|sttErrorMessage\(r\.status\))/.test(body)) pass('C4 a non-OK /api/stt is turned into a message');
       else fail('C4 a non-OK /api/stt is still discarded');
       // Read the failure branch as a BLOCK, not by regex distance. index.html is CRLF-pinned,
       // so any lookahead written against a bare \n silently scans past the closing brace and
@@ -1197,7 +1214,7 @@ function checkStructure(html) {
         if (/setCallState\('idle'\)/.test(errBranch)) pass('C4 the STT-failure branch returns the call to idle');
         else fail('C4 the STT-failure branch leaves the call stuck mid-state');
       }
-      if (/if \(!text\) \{ startCloudListening\(\); return; \}/.test(body)) pass('C4 genuine silence (OK + empty text) still keeps listening');
+      if (/if \(!text\) \{ (?:if \(VOICE3_CALL\) showCallError\(FAINT_TURN_LINE\); )?startCloudListening\(\); return; \}/.test(body)) pass('C4 genuine silence (OK + empty text) still keeps listening');
       else fail('C4 the genuine-silence path no longer keeps listening');
       // An empty catch on this path is exactly the regression. Reject it by shape.
       if (/catch \(e\) \{\s*\}/.test(body)) fail('C4 stopCloudTurn contains an empty catch block');
@@ -1242,8 +1259,8 @@ function checkSpeechPump(html) {
   let lastSentenceCut, split;
   try {
     // formatForTTS is the identity here: E1 is about WHERE the stream cuts, not what TTS hears.
-    ({ lastSentenceCut, split } = new Function('formatForTTS',
-      cutSrc + ';\n' + splitSrc + ';\nreturn { lastSentenceCut, split: splitSpeechIntoSentences };')((t) => String(t)));
+    ({ lastSentenceCut, split } = new Function('formatForTTS', 'VOICE3_EAR_TEXT',
+      cutSrc + ';\n' + splitSrc + ';\nreturn { lastSentenceCut, split: splitSpeechIntoSentences };')((t) => String(t), true));
   } catch (e) { fail('E1 extracted speech code does not evaluate: ' + e.message); return; }
 
   const cases = [
@@ -1305,13 +1322,14 @@ async function simulatePump(html, opts) {
       if (!rec.pending) return;
       rec.pending = false;
       if (myId !== sequenceIdRef.current) return resolve(null);
-      resolve(opts.fail && opts.fail(text) ? null : { kind: 'blob', url: text, consumed: false });
+      resolve(opts.fail && opts.fail(text) ? { kind: 'failed', line: 'line' } : { kind: 'blob', url: text, consumed: false });
     });
   });
   const playPreparedSpeech = async (pr, myId) => {
     if (!pr) return;
     const r = await pr;
     if (!r || myId !== sequenceIdRef.current) return;
+    if (r.kind === 'failed') return 'failed';
     r.consumed = true;
     takeAudioFocus();
     const rec = { text: r.url, start: now, end: null }; log.plays.push(rec);
@@ -1324,7 +1342,7 @@ async function simulatePump(html, opts) {
   const split = (t) => String(t).split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
   const deps = {
     sequenceIdRef, takeAudioFocus, setIsSpeaking: () => {}, fetchSpeechAudio, playPreparedSpeech,
-    splitSpeechIntoSentences: split, stripIncompleteTags: (t) => t,
+    splitSpeechIntoSentences: split, speechPieces: split, ezEarText: (t) => t, ezEarNames: () => ({}), VOICE3_EAR_TEXT: true, stripIncompleteTags: (t) => t,
     resolveWorshipTags: async (t) => t, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
     buildAudioSequence: (t) => split(t).map((s) => ({ kind: 'speak', text: s })),
     playSurahRecitation: async () => {}, playDhikrRecitation: async () => {}, playRecitation: async () => {},
@@ -1368,8 +1386,10 @@ async function checkPrefetch(html) {
   const ahead = a.log.fetches.filter((x) => a.log.plays.some((p) => p.start <= x.t && x.t < p.end)).length;
   if (a.log.fetches.length === 4 && ahead === 3) pass('E2 exactly one fetch ahead: each later fetch starts while the previous sentence plays');
   else fail('E2 fetch pattern wrong: fetches=' + a.log.fetches.length + ' started-during-playback=' + ahead);
-  if (f.log.plays.map((p) => p.text).join('|') === [a.text[0], a.text[2], a.text[3]].join('|') && f.settled) pass('E2 a failed segment is skipped and the rest still play in order');
-  else fail('E2 a failed segment breaks the pump: played ' + f.log.plays.length);
+  // VOICE3-G5 (2026-12-29, the owner's order): this row used to want the failed sentence SKIPPED and the rest played, so a reader lost
+  // the middle of an answer without a word. A sentence that failed ends the reading: nothing after it is said or asked for.
+  if (f.log.plays.map((p) => p.text).join('|') === a.text[0] && f.log.fetches.length === 2 && f.settled) pass('E2 a failed segment ends the reading: nothing after it is said or asked for, and the stream settles');
+  else fail('E2 after a failed segment the reading goes on: played ' + f.log.plays.length + ', asked for ' + f.log.fetches.length + ', settled=' + f.settled);
   const hangAt = TTS_MS + PLAY_MS + 500;
   const late = h.log.plays.filter((p) => p.start >= hangAt).length;
   if (late === 0 && h.settled) pass('E2 hang-up mid-sentence: nothing plays afterwards and the stream settles');
@@ -1384,28 +1404,36 @@ async function checkPrefetch(html) {
 // formatForTTS, splitSpeechIntoSentences, buildAudioSequence and createCallSpeechStream are
 // EXECUTED: once as the listen button speaks a whole reply, once as the call streams it in two
 // deltas whose boundary falls INSIDE the source line, after a full stop.
-async function checkSpokenAttribution(html) {
+// VOICE3: the client's own path from an answer to the pieces that are asked for, evaluated in one scope: the text for the ear, the
+// sentences, the cuts, the sequence. On a client before VOICE3 the ear's text is the text itself.
+function speechOf(html) {
   const get = (h) => extractDecl(html, h);
-  const srcs = {
-    formatForTTS: get('const formatForTTS = (text) => '),
-    splitSpeechIntoSentences: get('const splitSpeechIntoSentences = (prose) => '),
-    buildAudioSequence: get('const buildAudioSequence = (text) => '),
-  };
-  const missing = Object.keys(srcs).filter((k) => !srcs[k]);
-  if (missing.length) { fail('E3 client speech code not found: ' + missing.join(', ')); return; }
-  const env = {
-    stripIncompleteTags: (t) => String(t == null ? '' : t), ezikStripIncomplete: (t) => String(t == null ? '' : t),
-    resolveHadithAttribution: (narrator, ruling) => ({ narrator, ruling }), readStepsTitle: () => '',
-    resolveSurahNumber: () => 0,
-    EZIK_NOTICE_ALL: evalConst(html, 'EZIK_NOTICE_ALL') || /(?!)/g,
-    EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
-  };
-  let fx;
+  const seq = get('const buildAudioSequence = (text, started) => ') || get('const buildAudioSequence = (text) => ');
+  const srcs = [get('const formatForTTS = (text) => '), get('const splitSpeechIntoSentences = (prose) => '), seq];
+  if (srcs.some((x) => !x)) return { missing: 'the client speech code was not found' };
+  const pieces = (/\n\s*(const speechPieces = [^\n]*;)/.exec(html) || [])[1] || 'const speechPieces = (prose) => splitSpeechIntoSentences(prose);';
   try {
+    const env = Object.assign({
+      stripIncompleteTags: (t) => String(t == null ? '' : t), ezikStripIncomplete: (t) => String(t == null ? '' : t),
+      resolveHadithAttribution: (narrator, ruling) => ({ narrator, ruling }), readStepsTitle: () => '',
+      resolveSurahNumber: (n, m) => parseInt(m, 10) || 0,
+      EZIK_NOTICE_ALL: evalConst(html, 'EZIK_NOTICE_ALL') || /(?!)/g, EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
+    }, voice3(html));
     const names = Object.keys(env);
-    fx = new Function(...names, srcs.formatForTTS + ';\n' + srcs.splitSpeechIntoSentences + ';\n' + srcs.buildAudioSequence
-      + ';\nreturn { formatForTTS, splitSpeechIntoSentences, buildAudioSequence };')(...names.map((k) => env[k]));
-  } catch (e) { fail('E3 extracted speech code does not evaluate: ' + e.message); return; }
+    const fx = new Function(...names, srcs[0] + ';\n' + srcs[1] + ';\n' + pieces + '\n' + srcs[2]
+      + ';\nreturn { formatForTTS, splitSpeechIntoSentences, speechPieces, buildAudioSequence };')(...names.map((k) => env[k]));
+    fx.ear = env.ezEarText || ((t) => t);
+    fx.names = env.ezEarNames || (() => ({}));
+    fx.on = !!env.VOICE3_EAR_TEXT;
+    // what the listen button asks for, in one string: speakReply -> ezEarText -> buildAudioSequence -> formatForTTS
+    fx.said = (t) => fx.buildAudioSequence(fx.ear(t)).filter((p) => p.kind === 'speak').map((p) => fx.formatForTTS(p.text)).join(' ');
+    return fx;
+  } catch (e) { return { missing: 'the client speech code does not evaluate: ' + e.message }; }
+}
+async function checkSpokenAttribution(html) {
+  const fx = speechOf(html);
+  if (fx.missing) { fail('E3 ' + fx.missing); return; }
+  const env = { EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC') };
   const lead = 'الصلاة في وقتها واجبة على كل مسلم بالغ عاقل.';
   // The call bans tags, so its reply is tag-free prose (a tag would stop the stream at once and
   // hand everything to finish()); the listen button's reply also carries a <hadith> card.
@@ -1419,7 +1447,8 @@ async function checkSpokenAttribution(html) {
   const card = lead + '\n' + HADITH + body;
   const replyBefore = require('crypto').createHash('sha256').update(reply).digest('hex');
   const cardBefore = require('crypto').createHash('sha256').update(card).digest('hex');
-  const KEEP = ['(مسلم)', 'رواه مسلم', 'حديث صحيح', 'والله أعلم'];
+  // VOICE3-T2 (2026-12-29): "(مسلم)" stood here. A collector alone in brackets is no longer said bare: it is told as "رواه مسلم".
+  const KEEP = [fx.on ? 'بالنيات، رواه مسلم' : '(مسلم)', 'رواه مسلم', 'حديث صحيح', 'والله أعلم'];
   const DROP = ['binothaimeen', 'islamqa', 'dorar', 'binbaz', 'http', 'المصادر', 'نور على الدرب', 'الجزء الثالث', '( )', '()'];
   const judge = (label, spoken, extra) => {
     const want = KEEP.concat(extra || []);
@@ -1432,15 +1461,15 @@ async function checkSpokenAttribution(html) {
   };
   // (a) the listen button: speakReply -> buildAudioSequence -> fetchSpeechAudio(formatForTTS)
   // the card's collector and grading become prose: "rawa Muslim: <matn>. sahih."
-  judge('listen button', fx.buildAudioSequence(card).filter((p) => p.kind === 'speak').map((p) => fx.formatForTTS(p.text)).join(' '), ['مسلم:', 'بالنيات. صحيح.']);
+  judge('listen button', fx.said(card), ['مسلم:', 'بالنيات. صحيح.']);
   // (b) the call: two deltas; the boundary sits after the full stop INSIDE the source line
   const split = reply.indexOf('الجزء الثالث');
   let r;
   try {
     r = await simulatePump(html, {
       full: reply, deltas: [reply.slice(0, split), reply.slice(split)],
-      deps: { splitSpeechIntoSentences: fx.splitSpeechIntoSentences, buildAudioSequence: fx.buildAudioSequence,
-        EZ_TTS_SOURCE_LINE_SRC: env.EZ_TTS_SOURCE_LINE_SRC },
+      deps: Object.assign({}, voice3(html), { splitSpeechIntoSentences: fx.splitSpeechIntoSentences, speechPieces: fx.speechPieces,
+        buildAudioSequence: fx.buildAudioSequence, EZ_TTS_SOURCE_LINE_SRC: env.EZ_TTS_SOURCE_LINE_SRC }),
     });
   } catch (e) { fail('E3 the call pump does not run on the fixture: ' + e.message); return; }
   judge('call, streamed', r.log.fetches.map((f) => fx.formatForTTS(f.text)).join(' '));
@@ -1560,6 +1589,7 @@ function simulateDictation(html, sessions) {
     setVoiceError: () => {}, setTimeout: () => 0,
     dictationOpenRef: { current: true }, dictationEndWaiterRef: { current: null },
   };
+  Object.assign(deps, voice3(html));
   const names = Object.keys(deps);
   new Function(...names, html.slice(from, to))(...names.map((k) => deps[k]));
   const result = (t, isFinal) => { const r = [{ transcript: t }]; r.isFinal = isFinal; return r; };
@@ -1597,7 +1627,8 @@ async function simulateCapture(html, mode, tapAt) {
   const startSrc = extractDecl(html, 'const startCloudListening = async () => ');
   if (!startSrc) throw new Error('startCloudListening not found');
   const helpers = ['const clearCaptureTap = () => ', 'const resumeCapture = (ctx) => ',
-    'const askTapForCapture = (ctx) => ', 'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => ']
+    'const askTapForCapture = (ctx) => ', 'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => ', 'const callWriteDown = async (blob, ctl, ms) => ', 'const writeDownSoFar = (mr) => ', 'const captureAlive = (stream) => ',
+    'const letGoOfCapture = () => ', 'const watchCapture = (stream) => ']
     .map((h) => extractDecl(html, h)).filter(Boolean);
   const consts = ['CAPTURE_TAP_LINE', 'CAPTURE_RESUME_WAIT_MS'].map((n) => {
     const m = new RegExp('\\n\\s*(const ' + n + ' = [^\\n]*;)').exec(html);
@@ -1653,8 +1684,10 @@ async function simulateCapture(html, mode, tapAt) {
     armInactivityTimer: () => { if (heardAt === null) heardAt = now; }, stopCloudTurn: () => {},
     setTimeout: (fn, ms) => at(ms, fn), setCallHeard: () => {}, showCallError: (m) => setVoiceError(m),
     micErrorMessage: () => 'mic error', setVoiceError, captureTapOffRef: { current: null }, turnPeakRef: { current: 0 },
-    Date: { now: () => now }, console: { error: () => {} },
+    Date: { now: () => now }, console: { error: () => {} }, faintTurn: () => false, callTurnExemptRef: { current: false },
+    earlyTextRef: { current: null }, tinyTurnsRef: { current: 0 }, callClosingLineRef: { current: '' }, micTakenAtRef: { current: [] }, micTakenRef: { current: null },
   };
+  Object.assign(deps, voice3(html));
   const names = Object.keys(deps);
   const startCloudListening = new Function(...names,
     consts + '\n' + helpers.join(';\n') + ';\n' + startSrc + ';\nreturn startCloudListening;')(...names.map((k) => deps[k]));
@@ -1750,6 +1783,7 @@ async function simulateHandOver(html, mode) {
     MediaRecorder: FakeRecorder, setTimeout: (fn, ms) => at(ms, fn), clearTimeout: () => {},
     Date: { now: () => now }, console: { error: () => {} }, CALL_RESTART_GRACE_MS: grace,
   };
+  Object.assign(ov, voice3(html));
   const stubs = {};
   const stub = () => { const f = function () {}; f.current = null; return f; };
   const scope = new Proxy(ov, {
@@ -1764,6 +1798,7 @@ async function simulateHandOver(html, mode) {
     set: (t, k, v) => { t[k] = v; return true; },
   });
   for (const k of ['callGenRef', 'shouldListenRef', 'recognitionRef', 'callMutedRef', 'callActiveRef', 'dictationOpenRef']) ov[k] = { current: k === 'callGenRef' ? 0 : null };
+  ov.micTakenAtRef = { current: [] };
   ov.callMutedRef.current = false;
   ov.dictationOpenRef.current = false;
   // eslint-disable-next-line no-new-func
@@ -1986,25 +2021,43 @@ async function simulateLevelGate(html, amps, opts) {
   const talkSrc = get('const onCallTalk = () => ');
   if (!startSrc || !stopSrc || !talkSrc) throw new Error('startCloudListening / stopCloudTurn / onCallTalk not found');
   const helpers = ['const clearCaptureTap = () => ', 'const resumeCapture = (ctx) => ', 'const askTapForCapture = (ctx) => ',
-    'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => ', 'const faintTurn = (peak) => ']
+    'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => ', 'const faintTurn = (peak) => ', 'const callWriteDown = async (blob, ctl, ms) => ', 'const writeDownSoFar = (mr) => ', 'const captureAlive = (stream) => ',
+    'const letGoOfCapture = () => ', 'const watchCapture = (stream) => ']
     .map(get).filter(Boolean);
   const constLine = (n) => { const m = new RegExp('\\n\\s*(const ' + n + ' = [^\\n]*;)').exec(html); return m ? m[1] : ''; };
   const consts = ['CAPTURE_TAP_LINE', 'CAPTURE_RESUME_WAIT_MS', 'FAINT_TURN_RATIO', 'FAINT_TURN_LINE'].map(constLine).join('\n');
   let now = 0, seqn = 0; const timers = [];
   const at = (ms, fn) => { timers.push({ t: now + Math.max(0, ms || 0), n: seqn++, fn }); return seqn; };
   let turn = -1, turnStart = 0;
-  const log = { stt: [], answered: [], shown: [], opens: 0 };
+  const log = { stt: [], answered: [], shown: [], opens: 0, gum: 0, streams: [], states: [] };
   const ctx = {
     state: 'running', onstatechange: null, outputLatency: 0, resume: async () => {}, close() {},
     createAnalyser: () => ({ fftSize: 0, getByteTimeDomainData(buf) {
       const dt = now - turnStart;
-      const a = (turn >= 0 && turn < amps.length && dt >= 300 && dt < 1100) ? Math.round(amps[turn]) : 0;
+      const a = o.level ? Math.round(o.level(turn, dt)) : (turn >= 0 && turn < amps.length && dt >= 300 && dt < 1100) ? Math.round(amps[turn]) : 0;
       for (let i = 0; i < buf.length; i++) buf[i] = 128 + (i % 2 ? a : -a);
     } }),
     createMediaStreamSource: () => ({ connect() {} }),
   };
-  function FakeRecorder() { this.state = 'inactive'; this.mimeType = 'audio/webm'; }
-  FakeRecorder.prototype.start = function () { this.state = 'recording'; turn++; turnStart = now; log.opens++; };
+  // the microphone: one stream with one track; a track that has ended stops the recorder on it, as in a browser, and starts no other
+  const openStream = () => {
+    log.gum++;
+    const subs = {}; const track = { readyState: 'live', muted: false, stop() { this.readyState = 'ended'; }, addEventListener(ev, fn) { (subs[ev] = subs[ev] || []).push(fn); } };
+    const stream = { track, recs: [], getTracks: () => [track] };
+    stream.end = () => { track.readyState = 'ended'; stream.recs.forEach((r) => r.stop()); (subs.ended || []).forEach((fn) => fn({ type: 'ended' })); };
+    log.streams.push(stream);
+    return stream;
+  };
+  function FakeRecorder(stream) { this.state = 'inactive'; this.mimeType = 'audio/webm'; this.stream = stream; }
+  FakeRecorder.prototype.start = function () {
+    if (this.stream && this.stream.track && this.stream.track.readyState === 'ended') { const e = new Error('ended'); e.name = 'NotSupportedError'; throw e; }
+    this.state = 'recording'; turn++; turnStart = now; log.opens++;
+    if (this.stream && this.stream.recs) this.stream.recs.push(this);
+    const self = this, my = turn;
+    const piece = () => { if (self.state !== 'recording') return; if (self.ondataavailable) self.ondataavailable({ data: { size: 1000 } }); at(250, piece); };
+    at(250, piece);
+    if (o.trackEnds && o.trackEnds[my] !== undefined) at(o.trackEnds[my], () => { if (self.stream) self.stream.end(); });
+  };
   FakeRecorder.prototype.stop = function () {
     if (this.state === 'inactive') return;
     this.state = 'inactive';
@@ -2013,22 +2066,24 @@ async function simulateLevelGate(html, amps, opts) {
   };
   function FakeBlob(chunks, opt) { this.size = chunks.reduce((n, c) => n + (c.size || 0), 0); this.type = (opt && opt.type) || ''; }
   const callActiveRef = { current: false };
-  let callState = 'idle';
+  let callState = 'idle', sending = 0;
   const deps = {
-    hasValidAIConsent: () => true, setCallState: (v) => { callState = v; }, callGenRef: { current: 1 },
-    cloudStreamRef: { current: null }, navigator: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } },
+    hasValidAIConsent: () => true, setCallState: (v) => { callState = v; log.states.push({ t: now, turn, v }); }, callGenRef: { current: 1 },
+    cloudStreamRef: { current: null }, navigator: { mediaDevices: { getUserMedia: async () => openStream() } },
     mediaRecRef: { current: null }, cloudChunksRef: { current: [] }, MediaRecorder: FakeRecorder, pickRecMime: () => ({}),
     callActiveRef, vadCtxRef: { current: null }, window: { AudioContext: function () { return ctx; }, addEventListener() {}, removeEventListener() {} },
     vadAnalyserRef: { current: null }, vadLastVoiceRef: { current: 0 }, VAD_RMS_ON: 0.02, VAD_SILENCE_MS: 1200, CLOUD_MAX_TURN_MS: 60000,
     armInactivityTimer: () => {}, setTimeout: (fn, ms) => at(ms, fn), setCallHeard: () => {},
     showCallError: (m) => { log.shown.push({ t: now, turn, m }); }, micErrorMessage: () => 'mic error', setVoiceError: () => {},
     captureTapOffRef: { current: null }, Date: { now: () => now }, console: { error: () => {} }, Blob: FakeBlob,
-    blobToBase64: async () => 'b64', deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
-    aiFetch: async (url) => { if (url === '/api/stt') log.stt.push({ t: now, turn }); return { ok: true, json: async () => ({ text: 'words ' + turn }) }; },
+    blobToBase64: async (b) => { sending = b.size; return 'b64'; }, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
+    aiFetch: async (url) => { if (url === '/api/stt') log.stt.push({ t: now, turn, bytes: sending }); const my = turn; if (o.sttMs) await new Promise((r) => at(o.sttMs, r)); return { ok: true, json: async () => ({ text: 'words ' + my }) }; },
+    earlyTextRef: { current: null }, tinyTurnsRef: { current: 0 }, callClosingLineRef: { current: '' }, micTakenAtRef: { current: [] }, micTakenRef: { current: null },
     sttErrorMessage: () => 'stt error', callTurnRef: { current: null },
     turnPeakRef: { current: 0 }, callPeaksRef: { current: [] }, callTurnExemptRef: { current: false },
     callMutedRef: { current: false }, abortRef: { current: null }, cancelAudio: () => {},
   };
+  Object.assign(deps, voice3(html));
   let fns;
   deps.startCallListening = () => fns.startCloudListening();
   const names = Object.keys(deps).concat(['callState']);
@@ -2040,7 +2095,7 @@ async function simulateLevelGate(html, amps, opts) {
   void names;
   fns = make(...Object.keys(deps).map((k) => deps[k]), () => callState);
   deps.callTurnRef.current = (text) => {
-    log.answered.push({ t: now, turn });
+    log.answered.push({ t: now, turn, text });
     const t = turn;
     callState = 'speaking';
     if (o.bargeInAfter === t) at(500, () => fns.onCallTalk());          // the reader taps mid-answer
@@ -2093,20 +2148,11 @@ async function checkLevelGate(html) {
 // lastSentenceCut, formatForTTS, splitSpeechIntoSentences and createCallSpeechStream are EXECUTED.
 async function checkDomainDot(html) {
   const cutSrc = extractDecl(html, 'const lastSentenceCut = (s) => ');
-  const get = (h) => extractDecl(html, h);
-  const srcs = [get('const formatForTTS = (text) => '), get('const splitSpeechIntoSentences = (prose) => '), get('const buildAudioSequence = (text) => ')];
-  if (!cutSrc || srcs.some((x) => !x)) { fail('E10 the client speech code was not found'); return; }
-  let lastSentenceCut, fx;
-  try {
-    lastSentenceCut = new Function(cutSrc + ';\nreturn lastSentenceCut;')();
-    const env = {
-      stripIncompleteTags: (t) => String(t == null ? '' : t), ezikStripIncomplete: (t) => String(t == null ? '' : t),
-      resolveHadithAttribution: (narrator, ruling) => ({ narrator, ruling }), readStepsTitle: () => '', resolveSurahNumber: () => 0,
-      EZIK_NOTICE_ALL: evalConst(html, 'EZIK_NOTICE_ALL') || /(?!)/g, EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
-    };
-    const names = Object.keys(env);
-    fx = new Function(...names, srcs.join(';\n') + ';\nreturn { formatForTTS, splitSpeechIntoSentences, buildAudioSequence };')(...names.map((k) => env[k]));
-  } catch (e) { fail('E10 extracted speech code does not evaluate: ' + e.message); return; }
+  const fx = speechOf(html);
+  if (!cutSrc || fx.missing) { fail('E10 the client speech code was not found'); return; }
+  let lastSentenceCut;
+  try { lastSentenceCut = new Function('VOICE3_EAR_TEXT', cutSrc + ';\nreturn lastSentenceCut;')(true); }
+  catch (e) { fail('E10 extracted speech code does not evaluate: ' + e.message); return; }
   const AR = U(0x0631) + U(0x0627) + U(0x062C) + U(0x0639);            // an Arabic word, never printed
   const lead = U(0x0627) + U(0x0644) + U(0x0635) + U(0x0644) + U(0x0627) + U(0x0629) + ' ' + U(0x0648) + U(0x0627) + U(0x062C) + U(0x0628) + U(0x0629) + '.';
   const d1 = lead + '\n' + AR + ' binothaimeen.';
@@ -2128,6 +2174,7 @@ async function checkDomainDot(html) {
   try {
     r = await simulatePump(html, { full, deltas: [d1, d2],
       deps: { splitSpeechIntoSentences: (t) => { texts.push(String(t)); return fx.splitSpeechIntoSentences(t); },
+        speechPieces: (t, first) => { texts.push(String(t)); return fx.speechPieces(t, first); },
         buildAudioSequence: (t) => { texts.push(String(t)); return fx.buildAudioSequence(t); },
         EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC') } });
   } catch (e) { fail('E10 the call pump does not run: ' + e.message); return; }
@@ -2192,7 +2239,7 @@ async function simulateExternalPause(html, opts) {
   const ov = {
     Audio: FakeAudio, URL: { revokeObjectURL: () => {} }, setTimeout: (fn, ms) => at(ms, fn), clearTimeout: () => {},
     fetchSpeechAudio: (text) => new Promise((r) => at(TTS_MS, () => r({ kind: 'blob', url: text }))),
-    splitSpeechIntoSentences: split, stripIncompleteTags: (t) => t, resolveWorshipTags: async (t) => t,
+    splitSpeechIntoSentences: split, speechPieces: split, ezEarText: (t) => t, ezEarNames: () => ({}), stripIncompleteTags: (t) => t, resolveWorshipTags: async (t) => t,
     buildAudioSequence: (t) => split(t).map((x) => ({ kind: 'speak', text: x })),
     deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} }, EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
     CALL_STREAM_SPEECH: true, messages: [], profile: {}, sliceHistoryForAPI: (m) => m, getFriendlyError: () => 'err',
@@ -2204,6 +2251,7 @@ async function simulateExternalPause(html, opts) {
     callTalkRef: { current: null }, callTurnExemptRef: { current: false }, screen: 'call', useEffect: (fn) => fn(),
     startCallListening: () => { mic.push({ t: now, viaBargeIn: inTalk, audioPaused: el ? el.paused : true }); ov.callActiveRef.current = true; },
   };
+  for (const k of ['VOICE3_SOUND', 'VOICE3_CALL', 'VOICE3_EAR_TEXT']) ov[k] = true;
   Object.defineProperty(ov, 'callState', { get: () => callState });
   const stubs = {};
   const scope = new Proxy(ov, {
@@ -2274,7 +2322,7 @@ async function checkExternalPause(html) {
 // call"). Until that day three seats held the call shut without the owner's token -- a line of the screen chain that
 // drew UnlockSheet in place of CallScreen, a test in startCallListening and a test in the call's entry effect -- and the
 // PIN sheet had one door, the call button. The three seats are gone; the door moved to the chat's dictation button,
-// pressed with no live token; the dictation itself stays the owner's.
+// pressed with no live token; the dictation itself stayed the owner's until VOICE3-M6 of 29 Dec 2026 (the rows on the button below).
 // EXECUTED, with no token anywhere: the call's entry effect, startCallListening and startCloudListening run in one scope
 // against a counting microphone; the lines of the screen chain from the child barrier to CallScreen, and the dictation
 // button, are compiled from app.jsx and run against a fake React. The token handed to them is a function that answers
@@ -2307,6 +2355,7 @@ async function simulateOpenCall(html, who) {
     Date: { now: () => now }, console: { error: () => {} },
     CALL_RESTART_GRACE_MS: Number((/\n\s*const CALL_RESTART_GRACE_MS = (\d+);/.exec(html) || [])[1]),
   };
+  Object.assign(ov, voice3(html));
   const stubs = {};
   const stub = () => { const f = function () {}; f.current = null; return f; };
   const scope = new Proxy(ov, {
@@ -2321,6 +2370,7 @@ async function simulateOpenCall(html, who) {
     set: (t, k, v) => { t[k] = v; return true; },
   });
   for (const k of ['callGenRef', 'shouldListenRef', 'recognitionRef', 'callMutedRef', 'callActiveRef', 'dictationOpenRef']) ov[k] = { current: k === 'callGenRef' ? 0 : null };
+  ov.micTakenAtRef = { current: [] };
   ov.callMutedRef.current = false;
   ov.dictationOpenRef.current = false;
   // eslint-disable-next-line no-new-func
@@ -2383,32 +2433,18 @@ function pressDictationButton(html, who) {
   const at = html.indexOf('<button\n            onClick={isListening ? stopListening : startListening}');
   const end = at === -1 ? -1 : html.indexOf('</button>', at);
   if (at === -1 || end === -1 || end - at > 1500) throw new Error('the dictation button is not found');
-  const calls = [];
+  const calls = []; let tokenReads = 0;
   const el = runCompiledSlice('function slice() {\n  return (\n' + html.slice(at, end + '</button>'.length) + '\n  );\n}', {
-    isListening: !!who.listening, isLoading: !!who.loading, uiLang: 'ar', ezT: (k) => k,
-    hasFounderToken: () => !!who.token, childVoiceBlocked: () => !!who.child,
+    isListening: !!who.listening, isLoading: !!who.loading, dictWait: !!who.waiting, uiLang: 'ar', ezT: (k) => k, VOICE3_DICTATE: voice3(html).VOICE3_DICTATE === true,
+    hasFounderToken: () => { tokenReads++; return !!who.token; }, childVoiceBlocked: () => !!who.child,
     startListening: () => calls.push('startListening'), stopListening: () => calls.push('stopListening'),
     setPinDoorOpen: (v) => calls.push('door:' + v), setScreen: (v) => calls.push('screen:' + v),
     s: new Proxy({}, { get: () => ({}) }), MicIcon: 'MicIcon', MicOffIcon: 'MicOffIcon',
   });
   const disabled = !!el.props.disabled;
   if (!disabled && typeof el.props.onClick === 'function') el.props.onClick();   // a disabled button takes no press
-  return { disabled, opacity: el.props.style ? el.props.style.opacity : undefined, calls };
-}
-// Every seat of the dictation and the number of times it asks for the token (comments are not counted).
-function dictationTokenSeats(html) {
-  const code = (src) => (src || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
-  const n = (src) => (code(src).match(/hasFounderToken\(\)/g) || []).length;
-  const at = html.indexOf('<button\n            onClick={isListening ? stopListening : startListening}');
-  const end = at === -1 ? -1 : html.indexOf('</button>', at);
-  return [
-    n(extractDecl(html, 'const ezStartRecognition = (rec) => ')),
-    n(extractDecl(html, 'const startCloudDictation = async () => ')),
-    n(extractDecl(html, 'const stopCloudDictation = async () => ')),
-    n(extractDecl(html, 'const startListening = async () => ')),
-    at === -1 || end === -1 ? 0 : n(html.slice(at, end)),
-    (code(html).match(/recognition\.ezikFounderOnly = true;/g) || []).length,
-  ];
+  const st = el.props.style || {};
+  return { disabled, opacity: st.opacity, calls, tokenReads, pulse: st.animation, colour: st.background };
 }
 async function checkOpenCall(html) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -2471,27 +2507,150 @@ async function checkOpenCall(html) {
     btn = {
       none: pressDictationButton(html, { token: false, child: false }),
       busy: pressDictationButton(html, { token: false, child: false, loading: true }),
+      heard: pressDictationButton(html, { token: false, child: false, listening: true }),
+      waiting: pressDictationButton(html, { token: false, child: false, waiting: true }),
       tok: pressDictationButton(html, { token: true, child: false }),
-      tokHeard: pressDictationButton(html, { token: true, child: false, listening: true }),
       child: pressDictationButton(html, { token: false, child: true }),
       childTok: pressDictationButton(html, { token: true, child: true }),
     };
   } catch (e) { fail('E12 the dictation button does not run: ' + e.message); return; }
   info('E12 dictation button: no token -> ' + JSON.stringify(btn.none) + ' | token -> ' + JSON.stringify(btn.tok) + ' | child, no token -> ' + JSON.stringify(btn.child));
-  if (!btn.none.disabled && btn.none.opacity === 0.4 && same(btn.none.calls, ['door:true']) && btn.busy.disabled && same(btn.busy.calls, []))
-    pass('E12 the dictation button without a token is dimmed and takes a press: the press opens the PIN door and starts no dictation');
-  else fail('E12 the dictation button without a token: ' + JSON.stringify([btn.none, btn.busy]));
-  if (!btn.tok.disabled && btn.tok.opacity === 1 && same(btn.tok.calls, ['startListening']) && same(btn.tokHeard.calls, ['stopListening'])
-      && same(btn.childTok.calls, ['startListening']))
-    pass('E12 ...with a live token it is the dictation button as it was: the press starts the dictation (or stops it) and the door stays shut');
-  else fail('E12 the dictation button with a token: ' + JSON.stringify([btn.tok, btn.tokHeard, btn.childTok]));
-  if (btn.child.disabled && btn.child.opacity === 0.4 && same(btn.child.calls, []))
-    pass('E12 ...and a child profile without a token keeps the dead button: a child is never offered the PIN sheet');
-  else fail('E12 the dictation button of a child profile without a token: ' + JSON.stringify(btn.child));
-  const seats = dictationTokenSeats(html);
-  info('E12 token tests of the dictation [recognizer, cloud start, cloud stop, startListening, button, the mark] = ' + JSON.stringify(seats) + ' (before CC39: [1,2,2,2,2,1])');
-  if (same(seats, [1, 2, 2, 2, 3, 1])) pass('E12 no seat of the dictation lost its token test: 1 + 2 + 2 + 2 in its four functions, the button\'s two and the one of the door, the recognizer\'s mark');
-  else fail('E12 the token tests of the dictation changed: ' + JSON.stringify(seats) + ', expected [1,2,2,2,3,1]');
+  // VOICE3-M6 (2026-12-29, the owner's order): the button was the owner's, and without a token its press opened the PIN door. It is every
+  // adult's now, by the call's own rights, and the PIN has a door of its own (E13, M7).
+  if (!btn.none.disabled && btn.none.opacity === 1 && same(btn.none.calls, ['startListening']) && same(btn.heard.calls, ['stopListening']) && btn.busy.disabled && same(btn.busy.calls, []))
+    pass('E12 the dictation button without a token is lit and takes a press: it starts the dictation, or ends it, and opens no PIN door');
+  else fail('E12 the dictation button without a token: ' + JSON.stringify([btn.none, btn.heard, btn.busy]));
+  if (Object.values(btn).every((b) => b.tokenReads === 0) && same(btn.tok, btn.none)) pass('E12 ...and it never asks for the token: with one it is the same button');
+  else fail('E12 the dictation button still asks for the token: ' + JSON.stringify(btn));
+  if (btn.child.disabled && btn.child.opacity === 0.4 && same(btn.child.calls, []) && btn.childTok.disabled && same(btn.childTok.calls, []))
+    pass('E12 ...and for a child profile it is dead and dimmed, with a token or without');
+  else fail('E12 the dictation button of a child profile: ' + JSON.stringify([btn.child, btn.childTok]));
+  // VOICE3-M3: while the text is on its way it takes no press, keeps the listening colour and does not pulse
+  if (btn.waiting.disabled && same(btn.waiting.calls, []) && btn.waiting.colour === btn.heard.colour && btn.waiting.colour !== btn.none.colour && btn.waiting.pulse === 'none' && btn.heard.pulse !== 'none')
+    pass('E12 ...and while the text is on its way it takes no press and keeps the listening colour without the pulse');
+  else fail('E12 the dictation button while the text is on its way: ' + JSON.stringify(btn.waiting));
+}
+
+// E13 (order VOICE3, 29 Dec 2026: the voice repaired). What the ear is given (T1, T2), the listen button after a failure and after a
+// stop (G5, G6), a pause inside a question (C3), a microphone taken away (C4) and the PIN's own door (M7). The client's own
+// functions are EXECUTED; the dictation's rows (M1, M2, M6) are in guards/c1-dictation-owner-guard.cjs.
+async function simulateListenButton(html, presses, o) {
+  const src = extractDecl(html, 'const speakReply = async (text, goOn) => ') || extractDecl(html, 'const speakReply = async (text) => ');
+  if (!src) throw new Error('speakReply not found');
+  const log = { asked: [], played: [] }, split = (t) => String(t).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  const sequenceIdRef = { current: 0 };
+  let failing = o.fail || (() => false);
+  const deps = Object.assign({}, voice3(html), {
+    sequenceIdRef, takeAudioFocus: () => {}, setIsSpeaking: () => {}, resolveWorshipTags: async (t) => t, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
+    stripIncompleteTags: (t) => t, ezEarText: (t) => t, buildAudioSequence: (t) => split(t).map((x) => ({ kind: 'speak', text: x })),
+    fetchSpeechAudio: async (t) => { log.asked.push(t); return failing(t) ? { kind: 'failed', line: 'line' } : { kind: 'blob', url: '', text: t }; },
+    playPreparedSpeech: async (pr, my) => {
+      const r = await pr;
+      if (!r || my !== sequenceIdRef.current) return undefined;
+      if (r.kind === 'failed') return 'failed';
+      log.played.push(r.text);
+      if (o.stopAt && r.text === o.stopAt && !o.stopped) { o.stopped = true; sequenceIdRef.current++; }   // the reader stops it there
+      return undefined;
+    },
+    voicePlacesRef: { current: new Map() }, preloadRecitation: () => {}, playSurahRecitation: async () => {}, playDhikrRecitation: async () => {}, playRecitation: async () => {},
+    URL: { revokeObjectURL: () => {} },
+  });
+  const names = Object.keys(deps), speak = new Function(...names, src + ';\nreturn speakReply;')(...names.map((k) => deps[k]));
+  const out = [];
+  for (const text of presses) {
+    log.asked.length = 0; log.played.length = 0;
+    await speak(text, true);
+    for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
+    out.push({ asked: log.asked.slice(), played: log.played.slice() });
+    failing = () => false;                                   // the service is back before the next press
+  }
+  return out;
+}
+// One request for a sentence, as fetchSpeechAudio makes it, against a service that answers what the case says.
+async function askOneSentence(html, answers) {
+  const src = extractDecl(html, 'const fetchSpeechAudio = async (rawText, myId, signal) => ');
+  if (!src) throw new Error('fetchSpeechAudio not found');
+  let asked = 0; const lines = [];
+  const deps = Object.assign({}, voice3(html), {
+    spendGateRef: { current: true }, hasValidAIConsent: () => true, childVoiceBlocked: () => false, showChildVoiceNotice: () => {}, setVoiceError: (v) => { if (typeof v === 'string' && v) lines.push(v); },
+    sequenceIdRef: { current: 1 }, formatForTTS: (t) => t, SPEAK_EMOJI_RE: /(?!)/g, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} }, TTS_TASHKEEL_ENABLED: false,
+    STRIP_TASHKEEL_FOR_TTS: false, stripAllTashkeel: (t) => t, setTimeout: () => 0, clearTimeout: () => {}, console: { log: () => {}, warn: () => {} }, URL: { createObjectURL: () => 'blob:', revokeObjectURL: () => {} },
+    aiFetch: async () => { const a = answers[Math.min(asked, answers.length - 1)]; asked++; if (a === 'drop') throw new Error('dropped'); return { ok: a === 200, status: a, blob: async () => ({ size: 10 }) }; },
+  });
+  const names = Object.keys(deps), r = await new Function(...names, src + ';\nreturn fetchSpeechAudio;')(...names.map((k) => deps[k]))('A sentence.', 1);
+  return { asked, kind: r && r.kind, line: (r && r.line) || lines[0] || '' };
+}
+async function checkVoice3(html) {
+  const row = (ok, name, why) => { if (ok) pass('E13 ' + name); else fail('E13 ' + name + ' -- NOT SO: ' + why); };
+  const V = voice3(html), fx = speechOf(html);
+  if (fx.missing) { fail('E13 ' + fx.missing); return; }
+  // ---- T1: the source after a dash
+  const CARD = '\n\n<source author="محمد بن صالح العثيمين" url="https://binothaimeen.net/content/1">فتوى</source>';
+  const T1 = 'الهجر فوق ثلاث ليال حرام على المسلم — ابن عثيمين.\n\nولا تسافر المرأة وحدها — إلا مع زوج أو محرم.';
+  const with1 = fx.said(T1 + CARD), without = fx.said(T1);
+  row(with1.includes('ذكره ابن عثيمين') && !/[—–-] ?ابن عثيمين/.test(with1), 'T1 a name after a dash that is a name on this reply\'s own card is told as "he mentioned it", not said bare after a silence', with1);
+  row(/[—–،-] ?إلا مع زوج أو محرم/.test(with1) && !with1.includes('ذكره إلا'), 'T1 ...a dash of the writer\'s own is not taken for a source', with1);
+  row(!without.includes('ذكره') && without.includes('ابن عثيمين'), 'T1 ...and a name that stands on no card of the reply is left as it is written: no saying is put in a man\'s mouth', without);
+  // ---- T2: the hadith's bracket
+  const T2 = [['(مسلم)', 'رواه مسلم'], ['(ابن ماجه · حسن)', 'رواه ابن ماجه، وهو حسن'], ['(الترمذي · ضعيف جدا)', 'رواه الترمذي، وهو ضعيف جدا'], ['(أبو داود · صحيح)', 'رواه أبو داود، وهو صحيح'],
+    ['(البيهقي · موضوع)', 'رواه البيهقي، وهو موضوع'], ['(متفق عليه)', 'متفق عليه'], ['(أحمد · لم يوقف على حكم)', 'رواه أحمد']];
+  const wrong = T2.map(([b, want]) => [b, want, fx.said('قال النبي: الدين النصيحة لكل مسلم ' + b + '.')]).filter(([b, want, got]) => !got.includes(want) || /[()·]/.test(got) || got.includes('لم يوقف'));
+  row(!wrong.length, 'T2 the bracket after a hadith is told in words with its grade whole (' + T2.length + ' forms), and "no ruling was found" is silent', JSON.stringify(wrong));
+  const other = fx.said('وهذا باب واسع (انظر شرح الباب كله) عند أهل العلم.');
+  row(other.includes('انظر شرح الباب كله') && !other.includes('رواه'), 'T2 ...and a bracket that is not a hadith\'s stays as it was written', other);
+  // ---- G5, G6: the listen button
+  const ANSWER = 'One is here. Two is here. Three is here. Four is here.', S = ANSWER.split(/(?<=\.)\s/);
+  let g, h, one;
+  try {
+    g = await simulateListenButton(html, [ANSWER, ANSWER, ANSWER], { fail: (t) => t === S[2] });
+    h = await simulateListenButton(html, [ANSWER, ANSWER, 'Another text. Two is here. Three is here. Four is here.'], { stopAt: S[1] });
+    one = { back: await askOneSentence(html, [502, 200]), dead: await askOneSentence(html, [502]), late: await askOneSentence(html, ['drop']), limit: await askOneSentence(html, [429]), no: await askOneSentence(html, [401]) };
+  } catch (e) { fail('E13 the listen button does not run: ' + e.message); return; }
+  row(g[0].played.join() === S.slice(0, 2).join() && g[0].asked.length === 3, 'G5 the third sentence fails: the reading stops there and the fourth is neither said nor asked for', JSON.stringify(g[0]));
+  row(one.back.asked === 2 && one.back.kind === 'blob' && one.dead.asked === 2 && one.dead.kind === 'failed' && one.limit.asked === 1 && one.no.asked === 1,
+    'G5 ...it is asked for twice before it fails; a used-up allowance or a refusal is not asked twice', JSON.stringify(one));
+  row(one.dead.line === V.VOICE_DEAD_LINE && one.late.line === V.VOICE_NET_LINE && one.limit.line === V.VOICE_LIMIT_LINE && new Set([one.dead.line, one.late.line, one.limit.line]).size === 3,
+    'G5 ...and the line tells the truth: the service, his connection, the day\'s limit', JSON.stringify([one.dead.line, one.late.line, one.limit.line]));
+  row(g[1].played.join() === S.slice(2).join() && g[2].played.join() === S.join(), 'G6 the next press goes on from the sentence that failed, and after the last sentence the press begins the answer again', JSON.stringify([g[1].played, g[2].played]));
+  row(h[0].played.join() === S.slice(0, 2).join() && h[1].played.join() === S.slice(1).join() && h[2].played.length === 4, 'G6 ...after a stop it goes on from the sentence where the sound ended; another text begins at its beginning', JSON.stringify(h.map((x) => x.played)));
+  // ---- C3: a pause does not end his question
+  const talk = (p) => (turn, dt) => (turn === 0 && ((dt >= 300 && dt < 1100) || (dt >= 1100 + p && dt < 1900 + p)) ? NORMAL_AMP : 0);
+  const pauses = []; let far;
+  try {
+    for (const p of [800, 1000, 1300, 1600, 1800]) pauses.push([p, await simulateLevelGate(html, [], { level: talk(p), sttMs: 500 })]);
+    far = await simulateLevelGate(html, [], { level: talk(2600), sttMs: 500 });
+  } catch (e) { fail('E13 the capture path does not run: ' + e.message); return; }
+  const cut = pauses.filter(([p, r]) => { const mine = r.log.stt.filter((x) => x.turn === 0), last = mine[mine.length - 1]; return r.log.answered.filter((x) => x.turn === 0).length !== 1 || r.log.answered[0].t < 1900 + p || !last || last.bytes < Math.floor((1900 + p) / 250) * 1000; });
+  info('E13 pauses: ' + pauses.map(([p, r]) => p + ' ms -> answered at ' + (r.log.answered[0] || {}).t + ', written down ' + r.log.stt.filter((x) => x.turn === 0).length + 'x').join(' | '));
+  row(!cut.length, 'C3 a pause of 0.8, 1.0, 1.3, 1.6 or 1.8 s in the middle of his question does not end it: one question, from the whole recording', 'cut at ' + cut.map(([p]) => p).join(', '));
+  row(far.log.answered.length && far.log.answered[0].t >= 1100 + 1800 && far.log.answered[0].t < 1100 + 2600, 'C3 ...and a silence of 1.9 s does', JSON.stringify(far.log.answered));
+  // ---- C4: the microphone taken away
+  let mid, gap;
+  try {
+    mid = await simulateLevelGate(html, [NORMAL_AMP, NORMAL_AMP], { trackEnds: { 0: 1000 } });
+    gap = await simulateLevelGate(html, [NORMAL_AMP, NORMAL_AMP], { trackEnds: { 0: 4500 } });
+  } catch (e) { fail('E13 the capture path does not run with a microphone taken away: ' + e.message); return; }
+  const oneLive = (r) => r.log.streams.filter((x) => x.track.readyState === 'live').length === 1;
+  row(mid.sttTurns[0] === 0 && mid.answered[0] === 0 && mid.log.stt[0].bytes >= 1500, 'C4 the track ends in the middle of his words: what was recorded is sent and answered', JSON.stringify([mid.sttTurns, mid.answered]));
+  row(mid.log.gum === 2 && mid.answered.includes(1) && oneLive(mid) && !mid.log.shown.some((x) => x.m === 'mic error'), 'C4 ...and the next turn asks for a new microphone, with no line about a permission, and holds one', JSON.stringify([mid.log.gum, mid.answered, mid.log.shown]));
+  row(gap.log.gum === 2 && gap.answered.join() === '0,1' && oneLive(gap) && !gap.log.shown.some((x) => x.m === 'mic error'), 'C4 a track that ends between two turns: a new microphone before the next one, and no line', JSON.stringify([gap.log.gum, gap.answered, gap.log.shown]));
+  // ---- M7: the PIN's own door
+  const holdSrc = extractDecl(html, 'function useEzHold(onHold) '), openSrc = (/\n\s*(const openPinDoor = \(\) => \{[^\n]*\};)/.exec(html) || [])[1];
+  if (!holdSrc || !openSrc) { fail('E13 M7 a press of two seconds on the version line: not found in the client'); return; }
+  const press = (act) => {
+    let fired = 0, id = 0; const live = new Map();
+    const p = new Function('useRef', 'useEffect', 'VOICE3_PIN_DOOR', 'PIN_DOOR_HOLD_MS', 'setTimeout', 'clearTimeout', holdSrc + '\nreturn useEzHold;')((v) => ({ current: v }), () => {}, true, V.PIN_DOOR_HOLD_MS,
+      (fn, ms) => { live.set(++id, { fn, ms }); return id; }, (k) => live.delete(k))(() => { fired++; });
+    p.onPointerDown({ clientX: 5, clientY: 5 }); if (act) act(p);
+    const ms = [...live.values()].map((x) => x.ms); live.forEach((x) => x.fn());
+    return { fired, ms: ms[0] };
+  };
+  const full = press(null), lifted = press((p) => p.onPointerUp()), slid = press((p) => p.onPointerMove({ clientX: 40, clientY: 5 }));
+  row(full.fired === 1 && full.ms === 2000 && lifted.fired === 0 && slid.fired === 0, 'M7 a press of two seconds opens the door; a finger that lifts or slides before it does not', JSON.stringify([full, lifted, slid]));
+  const opens = (child, token) => { let n = 0; new Function('VOICE3_PIN_DOOR', 'childVoiceBlocked', 'hasFounderToken', 'setPinDoorOpen', openSrc + '\nopenPinDoor();')(true, () => child, () => token, () => { n++; }); return n; };
+  row(opens(false, false) === 1 && opens(true, false) === 0 && opens(true, true) === 0 && opens(false, true) === 0, 'M7 ...for an adult without a token alone: never for a child\'s profile', JSON.stringify([opens(false, false), opens(true, false), opens(true, true), opens(false, true)]));
+  row(/<p className="ez110-mark" \{\.\.\.hold\}/.test(html) && /<p className="ez110-version" \{\.\.\.hold\}/.test(html) && /<Ez110Mark onHold=\{onPinDoor\} \/>/.test(html) && /<SettingsSheet [^\n]*onPinDoor=\{openPinDoor\}/.test(html) && /<EzikAboutSheet [^\n]*onPinDoor=\{openPinDoor\}/.test(html),
+    'M7 ...on the version line of the settings and of the about page', 'a seat is missing');
 }
 
 // ===========================================================================
@@ -2525,6 +2684,7 @@ async function checkOpenCall(html) {
   await checkLevelGate(html);
   await checkHeardWords(html);
   await checkOpenCall(html);
+  await checkVoice3(html);
 
   console.log('  SUMMARY   PASS=' + P + '   FAIL=' + F);
   if (F > 0) {

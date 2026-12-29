@@ -175,6 +175,16 @@ const ATTACH_SKY3 = [
     "onClick={() => setAttachMenuOpen(v => !v)}"
   ]
 ];
+// VOICE3-M3 and M6 (29 Dec 2026, the owner's order): the microphone button is every adult's by the call's own rights, and waits for its text
+// in the listening colour without the pulse. Its five changed spots are named here with what stood there, so the seal still holds the rest.
+const MIC_VOICE3 = [
+  ["            disabled={isLoading || (VOICE3_DICTATE ? dictWait || childVoiceBlocked() : !hasFounderToken())}\n", "            disabled={isLoading || !hasFounderToken()}\n"],
+  ["{...(VOICE3_DICTATE || hasFounderToken() || childVoiceBlocked()", "{...(hasFounderToken() || childVoiceBlocked()"],
+  ["background: isListening || dictWait ? 'var(--red-deep)'", "background: isListening ? 'var(--red-deep)'"],
+  ["opacity: isLoading || (VOICE3_DICTATE ? childVoiceBlocked() : !hasFounderToken()) ? 0.4 : 1", "opacity: isLoading || !hasFounderToken() ? 0.4 : 1"],
+  ["{isListening || dictWait ? <MicOffIcon", "{isListening ? <MicOffIcon"]
+];
+ok('B0: the microphone button carries its five changes of VOICE3, each once', MIC_VOICE3.every(([current]) => ROW.split(current).length === 2));
 ok('B0: attachment dismissal owns the shared back layer',
   ATTACH_SKY3.every(([current]) => ROW.split(current).length === 2)
   && SRC.includes('useEzikBackLayer(EZ_WORLDS && EZ_ZAD && attachMenuOpen, () => setAttachMenuOpen(false));')
@@ -184,9 +194,9 @@ const modeWrapper = ['          <ComposerMeta {...composerMetaProps}>\n', '     
 const noticeGuard = '{!useZadComposer && ';
 ok('B0: the depth control keeps a single layout wrapper', modeWrapper.every(line => ROW.split(line).length === 2) && ROW.endsWith(noticeGuard));
 const unwrappedRow = modeWrapper.reduce((source, line) => source.replace(line, ''), ROW).replace(/\{!useZadComposer && $/, '');
-const originalRow = ATTACH_SKY3.reduce((source, [current, original]) => source.replace(current, original), unwrappedRow);
+const originalRow = [...ATTACH_SKY3, ...MIC_VOICE3].reduce((source, [current, original]) => source.replace(current, () => original), unwrappedRow);
 const rowSha = crypto.createHash('sha256').update(Buffer.from(originalRow, 'utf8')).digest('hex');
-ok('B0: the composer control row matches its seal outside the four attachment handlers',
+ok('B0: the composer control row matches its seal outside the four attachment handlers and the microphone button\'s five changes',
   rowSha === ROW_DIGEST,
   'expected ' + ROW_DIGEST + '\n        got      ' + rowSha + '  (' + Buffer.byteLength(ROW, 'utf8') + ' bytes)');
 // `ROW.length > 400 &&` is not decoration: three absence checks over a slice that comes back ''

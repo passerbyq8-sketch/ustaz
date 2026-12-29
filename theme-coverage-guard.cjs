@@ -3421,8 +3421,9 @@ ok('O11: ...on the shipped body, unchanged',
   html.indexOf("const __mkBody = (msgs) => ({ max_tokens: 4096, stream: true, name: p.name, age: p.age, gender: p.gender, mode, messages: msgs, ...__extra });") !== -1);
 // Same endpoints, now reached only through the AI-consent choke point (see N24 above).
 ok('O12: speech OUT still goes to the shipped endpoint', /await aiFetch\('\/api\/tts'/.test(html));
+// VOICE3-G3 (29 Dec 2026): the same request, body letter for letter, with a time limit's signal after it
 ok('O12: ...and speech IN still goes to the shipped one',
-  /await aiFetch\('\/api\/stt', \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(\{ audio: b64, mime: blob\.type, band \}\) \}\)/.test(html));
+  /await aiFetch\('\/api\/stt', \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(\{ audio: b64, mime: blob\.type, band \}\)(?:, \.\.\.\(ctl \? \{ signal: ctl\.signal \} : \{\}\))? \}\)/.test(html));
 ok('O12: ...with the cloud path still the live one', /const CALL_STT_CLOUD = true;/.test(html));
 // STRICTLY ADDED, not a rename: the two lines above pin WHERE the voice goes; these pin that
 // there is no OTHER way to get there. A bare fetch to either endpoint would bypass the
@@ -4082,11 +4083,15 @@ ok('Q5: the old key is read as a migration seed and never written again',
   // dictation button, pressed with no live token; the sheet is a layer of the chat and closes as a layer closes.
   const consentAt2 = html.indexOf("if ((screen === 'chat' || screen === 'call') && aiConsent !== EZ_AI_CONSENT_GRANTED) return (");
   const doorAt = html.indexOf("if (screen === 'chat' && pinDoorOpen && !childVoiceBlocked() && !hasFounderToken()) return <UnlockSheet onUnlocked={() => { setFounderUnlocked(true); closePinDoor(); }} onBack={closePinDoor} />;");
-  ok('Q6: the unlock sheet has ONE door, the PIN door of the chat, behind the spend gate, the AI consent, the child barrier and the token test',
-    doorAt !== -1 && (html.match(/<UnlockSheet /g) || []).length === 1 && spendAt !== -1 && spendAt < consentAt2 && consentAt2 < doorAt && doorAt < callAt2);
-  ok('Q6: ...the dictation button opens that door only with no live token, no child barrier and nothing being heard, and nothing else opens it',
-    html.indexOf("            disabled={isLoading || !hasFounderToken()}\n            {...(hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}\n") !== -1
-    && (html.match(/setPinDoorOpen\(true\)/g) || []).length === 1);
+  // CUT AGAIN BY VOICE3-M7 (29 Dec 2026, the owner's order): the PIN has a door of its own, a press of two seconds on the version line of the
+  // settings and of the about page. The sheet is drawn at two seats now, and both stand behind the child barrier and the token test.
+  const doorOwn = "if (VOICE3_PIN_DOOR && pinDoorOpen && (aboutOpen || screen === 'settings') && !childVoiceBlocked() && !hasFounderToken()) return <UnlockSheet onUnlocked={() => { setFounderUnlocked(true); closePinDoor(); }} onBack={closePinDoor} />;";
+  ok('Q6: the unlock sheet has two seats, over the settings and the about page and over the chat, each behind the child barrier and the token test (the chat\'s behind the spend gate and the AI consent too)',
+    doorAt !== -1 && html.indexOf(doorOwn) !== -1 && (html.match(/<UnlockSheet /g) || []).length === 2 && spendAt !== -1 && spendAt < consentAt2 && consentAt2 < doorAt && doorAt < callAt2);
+  ok('Q6: ...openPinDoor opens it, for no child and with no live token; the dictation button opens it only where VOICE3-M is shut; nothing else does',
+    html.indexOf("  const openPinDoor = () => { if (VOICE3_PIN_DOOR && !childVoiceBlocked() && !hasFounderToken()) setPinDoorOpen(true); };") !== -1
+    && html.indexOf("            {...(VOICE3_DICTATE || hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}\n") !== -1
+    && (html.match(/setPinDoorOpen\(true\)/g) || []).length === 2);
   ok('Q6: ...and the device back, the sheet\'s own back, a successful PIN and a widget\'s press all close it',
     html.indexOf('  useEzikBackLayer(pinDoorOpen, () => setPinDoorOpen(false));\n  const closePinDoor = () => { if (ezikHistBack()) return; setPinDoorOpen(false); };\n') !== -1
     && /\n    setInboxOpen\(false\);\n    setPinDoorOpen\(false\);\n/.test(html));
