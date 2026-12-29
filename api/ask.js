@@ -3710,6 +3710,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.encycMoved) ? { encycMoved: t.encycMoved, encycOwn: t.encycOwn } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
+          ...(Number.isInteger(t.namedOthersOut) ? { namedOthersOut: t.namedOthersOut } : {}), // CC55 R5: the rows of others a named man's direct page left out
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
           // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
           tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,

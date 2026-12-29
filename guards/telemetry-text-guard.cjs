@@ -554,6 +554,8 @@ const KEEP_FIELDS = [
   // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
   // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
   'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
+  // CC55 R5: a number -- the rows of others that were kept, not direct, and not handed to the writer because the one man asked for by name has a direct page (brief setting alone). Row CC55-R5a (speed-bw2).
+  'namedOthersOut',
   // CC49 A (order of 2026-12-28). [bw2] -- seven numbers of the searches of the fatwa store made for each senior scholar beside the general one, printed on an
   // adult's written turn of one question of the before-writing road that made them, and on no other: seniorsAsked (the searches), seniorsLate (those that had
   // not answered at the gather's deadline), seniorsFailed, seniorsMs (their time together), seniorsFound (the pages they brought), seniorsShown (those shown
