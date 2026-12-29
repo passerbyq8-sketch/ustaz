@@ -105,6 +105,16 @@ export default async function handler(req, res) {
   if (gender === 'female') useVoiceId = FEMALE_VOICE_ID;
   else if (gender === 'male') useVoiceId = MALE_VOICE_ID;
 
+  // TRIAL BRANCH ONLY (side/voice-samples-20261229): never merged into main. The body may name one of two
+  // settings so that the owner's ear can compare them; without the field the request is the shipped one.
+  // Eleven v4 takes stability and similarity alone, so its settings carry no speed, style or speaker boost.
+  const TRIAL = {
+    s10: { model: MODEL_ID, settings: { stability: 0.75, similarity_boost: 0.75, style: 0.0, speed: 1.0, use_speaker_boost: true } },
+    v4t: { model: 'eleven_v4_turbo', settings: { stability: 0.75, similarity_boost: 0.75 } },
+  };
+  const trial = typeof body.trial === 'string' && Object.prototype.hasOwnProperty.call(TRIAL, body.trial) ? TRIAL[body.trial] : null;
+  if (body.trial !== undefined && !trial) return res.status(400).json({ error: 'unknown trial' });
+
   try {
     const response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${useVoiceId}`,
@@ -117,9 +127,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           text: text,
-          model_id: MODEL_ID,
+          model_id: trial ? trial.model : MODEL_ID,
           language_code: LANGUAGE_CODE,
-          voice_settings: {
+          voice_settings: trial ? trial.settings : {
             // 0.75 بدل 0.50: الاستقرار المنخفض يُسبّب تأتأة على عناقيد الشدّة
             // (التَّشْرِيك = تّ+شْ). رفعه يقلّل هذا الأثر.
             stability: 0.75,
@@ -135,6 +145,13 @@ export default async function handler(req, res) {
     if (!response.ok) {
       // Provider bodies can contain account data, HTML, JSON and identifiers. None is client data.
       console.error('[tts] upstream failed with status ' + response.status);
+      if (trial) {
+        // the trial alone: the vendor's status and its own short error word, never its text
+        const j = await response.json().catch(() => null);
+        const d = j && j.detail;
+        const word = d && typeof d === 'object' ? String(d.status || d.code || '') : '';
+        return res.status(502).json({ error: 'trial upstream', upstream: response.status, word: /^[a-z0-9_]{1,60}$/i.test(word) ? word : '' });
+      }
       return res.status(502).json({ error: TTS_FAILED_MESSAGE });
     }
 
