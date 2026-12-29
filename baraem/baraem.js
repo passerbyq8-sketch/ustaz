@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2y';
+  B.V = 'k3a';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
@@ -86,7 +86,7 @@
     if (!prog) {
       prog = LS.get(B.KEY.prog, null);
       if (!prog || prog.v !== 2) prog = { v: 2 };
-      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got', 'lessons', 'asma', 'yawmi'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
+      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got', 'lessons', 'asma', 'yawmi', 'seerah'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
       if (!Array.isArray(prog.trees)) prog.trees = []; if (typeof prog.stars !== 'number') prog.stars = 0;
       var old = LS.get('baraem_story_yunus_v1', null); if (old && old.at && !prog.story.s17) prog.story.s17 = { at: old.at };
       B.OLD_KEYS.forEach(function (k) { LS.del(k); });
@@ -176,6 +176,7 @@
   var OF_PART = { juz: function (p) { return Number(p.n); }, learn: function (p) { return Number(p.juz); }, test: function (p) { return Number(p.juz) + 1; } };
   B.pieceOf = function (name, params) {
     if (name === 'story') return 'st.' + (params && params.id);
+    if (name === 'sira') return 'sr.ch' + B.srChapter(Number(String((params && params.id) || '').slice(3)));   // ORDER KIDS18: a story of the seerah belongs to its chapter's piece
     if (name === 'lesson') { var d = B.DOOR_OF && B.DOOR_OF[params && params.k]; return d === 'salah' ? 'sec.prayer' : d === 'durus' ? 'sec.durus' : null; }
     if (OF_PART[name]) return 'hz.' + OF_PART[name](params || {});
     return PIECE[name] || null;
@@ -185,7 +186,7 @@
   B.shutWords = function (name) { return B.t(OF_PART[name] ? 'hafiz.offline.juz.needNet' : 'offline.needNet'); };
   // a screen that cannot be finished now: the network is down and its piece is not kept whole
   // ORDER KIDS15, O1: a Name's lesson is judged by its own files when its group is not whole (a landing brought lessons this device has not taken yet)
-  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)); };
+  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)) && !(name === 'sira' && B.off && B.off.itemKept(B.pieceOf(name, params), Number(String((params && params.id) || '').slice(3)))); };
   // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
   var noteEl = null, noteTm = 0;
   B.note = function (text) {
@@ -308,6 +309,7 @@
     trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.800 12a1.500 1.500 0 001.500 1.400h5.400a1.500 1.500 0 001.500-1.400L17 7" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>',
     tree: '<path d="M12 21v-6" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M12 3c3.600 0 6.500 2.700 6.500 6.200 0 3.300-2.900 6-6.500 6s-6.500-2.700-6.500-6C5.500 5.700 8.400 3 12 3z" fill="currentColor"/>',
     brush: '<path d="M14.500 4l5.500 5.500-8 8-5.500-5.500z" fill="currentColor"/><path d="M5.500 13.500c-2 1-2.500 3.500-2 6.500 3 .500 5.500 0 6.500-2z" fill="currentColor"/>',
+    path: '<path d="M7 21c-3.500-5 9-6.500 9-11.500C16 6 11.500 6.500 11 3" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round"/><path d="M7 21c-3.500-5 9-6.500 9-11.500C16 6 11.500 6.500 11 3" fill="none" style="stroke:var(--ic2,#fff)" stroke-width="1.200" stroke-linecap="round" stroke-dasharray="1.800 2.600"/>',
     info: '<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 11v6M12 7.300h.010" style="stroke:var(--ic2,#fff)" stroke-width="2.600" stroke-linecap="round"/>',
     hand: '<path d="M8 12V6.500a1.500 1.500 0 013 0V11m0 0V5a1.500 1.500 0 013 0v6m0 0V6.500a1.500 1.500 0 013 0V14c0 4-2.500 7-6.500 7-3 0-4.600-1.400-6-4l-2-3.800a1.500 1.500 0 012.500-1.600L8 14" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>'
   };
@@ -344,6 +346,14 @@
   var alP = null;
   B.AL = null;
   B.alessons = function () { if (!alP) alP = getJSON(B.BASE + 'asma-lessons.json?v=' + B.V).then(function (x) { var by = {}, ns = []; (x.lessons || []).forEach(function (l) { by[l.n] = l; ns.push(l.n); }); x.by = by; x.ns = ns.sort(function (a, b) { return a - b; }); B.AL = x; return x; }).catch(function (e) { alP = null; throw e; }); return alP; };
+  // ---------- the seerah (ORDER KIDS18) ----------
+  // seerah/index.json holds the road: eight chapters and 63 stories in their order, and for each whether it is whole (open: 1). It is read when
+  // the road or one of its stories is opened, never for the first screen. B.SR_ENDS: the last story of each chapter (the build of the
+  // offline index checks it against the file), so that a story's piece is known before the file is read.
+  B.SR = null; B.SR_ENDS = [7, 21, 27, 37, 47, 55, 60, 63];
+  B.srChapter = function (n) { var c = 0; while (c < B.SR_ENDS.length - 1 && n > B.SR_ENDS[c]) c++; return c + 1; };
+  var srP = null;
+  B.seerah = function () { if (!srP) srP = Promise.all([getJSON(B.BASE + 'seerah/index.json?v=' + B.V), getJSON(B.BASE + 'seerah/audio.json?v=' + B.V)]).then(function (r) { var x = r[0]; srRows = r[1]; addClips(srRows.clips); addMarks(); x.by = {}; x.stories.forEach(function (s) { x.by[s.id] = s; }); B.SR = x; return x; }).catch(function (e) { srP = null; throw e; }); return srP; };
   B.alessonOf = function (n) { return (B.AL && B.AL.by[n]) || null; };
   B.DOORS = { salah: ['wudu', 'nawaqid', 'shurut', 'sifa', 'mubtilat'], durus: ['birr', 'ramadan', 'nima', 'libas'] };
   B.DOOR_OF = {}; Object.keys(B.DOORS).forEach(function (d) { B.DOORS[d].forEach(function (k) { if (k !== 'sifa') B.DOOR_OF[k] = d; }); });
@@ -430,7 +440,10 @@
   B.packIn = false;
   function readManifest(m) {
     var rows = Array.isArray(m) ? m : (m && (m.clips || m.files || m.items)) || [];
-    B.clips = {}; B.packIn = false;
+    B.clips = {}; B.packIn = false; addClips(rows); addClips(srRows.clips);
+  }
+  var srRows = { clips: [], marks: {} };   // ORDER KIDS18: the seerah's clips and their pauses are a file of its own (seerah/audio.json), read with the road
+  function addClips(rows) {
     rows.forEach(function (r) {
       if (!r || !r.id || !r.file) return;
       var f = String(r.file).replace(/\\/g, '/').replace(/^\.?\//, '').replace(/^audio\//, '');
@@ -442,7 +455,8 @@
   }
   // the real pauses of each clip (audio/marks.json, made from the files themselves); used only while a clip's sha256 still matches
   B.marks = {};
-  function readMarks(m) { B.marks = (m && m.clips) || {}; }
+  function readMarks(m) { B.marks = (m && m.clips) || {}; addMarks(); }
+  function addMarks() { for (var k in srRows.marks) B.marks[k] = srRows.marks[k]; }
   B.clipMarks = function (id) { var c = B.clip(id), m = c && B.marks[c.key]; return m && c.sha && m.sha === c.sha ? m : null; };
   B.clip = function (id) {
     // the companion's own voice, or nothing: a clip the manifest does not list for this voice is a missing clip
@@ -960,7 +974,7 @@
   B.screens = {};
   // a section opens from its fruit and closes back into it: the home screen says where each fruit hangs (px inside #app)
   B.fruitAt = {};
-  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1 };
+  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1, seerah: 1 };
   var OPENING = { asma: 'sec.asma', adhkar: 'sec.adhkar', salah: 'sec.prayer', durus: 'sec.durus', games: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi' };   // KIDS11: a section's opening screen, and its piece
   function mount(name, params, inst) {
     if (!B.screens[name]) name = 'home';
@@ -977,6 +991,7 @@
     void s.el.offsetWidth; s.el.classList.add('on');
     if (inst) setTimeout(function () { s.el.classList.remove('inst'); }, 60);
     if (s.enter) s.enter();
+    B.wakeCheck();
   }
   // the circle that grows out of a fruit (open) or closes into it (close); with reduced motion the screens only fade
   function irisRun(at, open, swap) {
@@ -997,6 +1012,7 @@
   B.FILES = { prayer: ['rig', 'prayer'], hafiz: ['quiz', 'hafiz'], juz: ['quiz', 'hafiz'], learn: ['quiz', 'hafiz'], test: ['quiz', 'hafiz'], adhkar: ['adhkar'], daily: ['adhkar'], chapter: ['adhkar'], door: ['adhkar'],
     stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'],
     salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'], alesson: ['agames', 'alesson'],
+    seerah: ['seerah'], sira: ['story', 'seerah'],   // ORDER KIDS18: the road, and a story of it in the stories' own player
     offline: ['offline'] };   // KIDS11: the keeper of what is kept on the device; fetched only when it is needed
   var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1, alesson: 1 };
   var loaded = {};
@@ -1004,7 +1020,7 @@
     return Promise.all((B.FILES[name] || []).map(function (f) {
       if (!loaded[f]) loaded[f] = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = B.BASE + f + '.js?v=' + B.V; s.onload = function () { res(); }; s.onerror = function () { loaded[f] = null; rej(new Error('script ' + f)); }; document.head.appendChild(s); });
       return loaded[f];
-    }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
+    }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : name === 'seerah' || name === 'sira' || (name === 'sources' && B.has('seerah')) ? [B.seerah().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
   };
   function show(name, params, fromPop, opt) {
     B.stir(OPENS);   // ORDER KIDS14, H4
@@ -1209,13 +1225,127 @@
     function over() { var lim = B.settings().limit; return lim > 0 && used() >= lim * 60; }
     function check() { if (over() && liveName && liveName !== 'timeup' && liveName !== 'parents' && liveName !== 'entry' && liveName !== 'sources') { flush(); B.go('timeup', null, { replace: true }); } }
     function tick() { if (!counts()) return; pend++; if (pend >= 5) flush(); check(); }
-    return { start: function () { if (!tm) tm = setInterval(tick, 1000); }, flush: flush, used: used, over: over, check: check,
+    return { start: function () { if (!tm) tm = setInterval(function () { tick(); B.wakeCheck(); }, 1000); }, flush: flush, used: used, over: over, check: check,
       add: function (sec) { pend += sec; flush(); check(); } };   // add(): the hook of the checks; no control of the section calls it
   })();
-  var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
+  // ---------- story after story (ORDER KIDS18, N1) ----------
+  // The stories of the shelves, of the Names and of the seerah's road play one after another by themselves. Each kind gives its list once (B.lists):
+  // scr, the screen it plays in; all(part), its stories in the order of play, [{ id, title, done, p }], p being what B.go is given; ahead(x), what to
+  // ask for a little before x opens. The switch is on unless a child or a parent turned it off (chain: false, kept with the other settings). Off, a last
+  // card is what it was before this order, with the small switch under it.
+  B.lists = {};
+  B.chainOn = function () { return B.settings().chain !== false; };
+  B.setChain = function (on) { var s = B.settings(); if (on) delete s.chain; else s.chain = false; B.setSettings(s); };
+  function canPlay(L, x) { return !(B.netDown && (!B.keepKnown() || B.shut(L.scr, x.p))); }
+  // what follows a story: first, the one after it in its list; to, the first after it that can be played now (with no network: one that is kept). null: it is the last
+  B.chainNext = function (kind, id) {
+    var L = B.lists[kind], all = L.all(), i = 0; while (i < all.length && String(all[i].id) !== String(id)) i++;
+    var rest = all.slice(i + 1); return rest.length ? { first: rest[0], to: rest.filter(function (x) { return canPlay(L, x); })[0] || null } : null;
+  };
+  // "play all" of a list, or of one part of it (a shelf): the first story not finished yet, else the first; with no network, of those that are kept
+  B.chainStart = function (kind, part) {
+    var L = B.lists[kind], all = L.all(part), can = all.filter(function (x) { return canPlay(L, x); }), x = can.filter(function (y) { return !y.done; })[0] || can[0] || all[0];
+    B.setChain(true); if (x) B.go(L.scr, x.p);   // none is kept: B.go gives the line placed and opens nothing
+  };
+  B.chainBtn = function (kind, part, before) {
+    return h('button', { class: 'btn leaf ch-all', type: 'button', 'data-act': 'chain-all', 'data-list': part || kind, onclick: function () { if (before) before().then(function () { B.chainStart(kind, part); }).catch(function () {}); else B.chainStart(kind, part); } }, B.icon('play'), h('span', { text: B.t('chain.all') }));
+  };
+  // a little before a story ends: the next one's first picture and first clip, once; nothing of it on "save data", with no network, or when the day's time is over
+  B.chainAhead = function (kind, id) {
+    var c = navigator.connection, q = !B.chainOn() || B.netDown || (c && c.saveData === true) || B.clock.over() ? null : B.chainNext(kind, id);
+    if (q && q.to) B.lists[kind].ahead(q.to);
+  };
+  B.warm = function (id) { var c = B.clip(id); if (c && c.url) try { fetch(c.url, { priority: 'low' }).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () {}); } catch (e) {} };
+  B.lists.alesson = { scr: 'alesson',
+    all: function () { var S = (B.ADD || {}).asma, done = B.P().asma.lessons || {}; return S && B.AL ? (B.AL.ns || []).map(function (n) { return { id: n, title: S.lines[n - 1].name, done: !!done[n], p: { n: n, from: 'asma' } }; }) : []; },
+    ahead: function (x) { var L = B.alessonOf(x.id), s = L && L.segs && L.segs[0]; if (s) { B.preload([s.pic]); B.warm(s.id); } } };
+  // the seven seconds. They stand still while the page is hidden or a sheet is over it. tick(the part left, the whole seconds left); zero(): they are over
+  B.CHAIN_MS = 7000;
+  B.sevens = function (tick, zero) {
+    var left = B.CHAIN_MS, last = now(), on = true, tm = setInterval(function () {
+      var n = now(), d = Math.min(400, n - last); last = n; if (document.visibilityState !== 'visible' || sheetOpen) return;
+      left -= d; if (left > 0) { tick(left / B.CHAIN_MS, Math.ceil(left / 1000)); return; }
+      on = false; clearInterval(tm); zero();
+    }, 100);
+    tick(1, Math.ceil(left / 1000));
+    return { on: function () { return on; }, stop: function () { on = false; clearInterval(tm); } };
+  };
+  // the ring that empties, with the seconds left in its middle (num) or none (around a button)
+  B.ring = function (num) {
+    var NS = 'http://www.w3.org/2000/svg', R = 10.2, C = 2 * Math.PI * R, svg = document.createElementNS(NS, 'svg'), arc, b = num ? h('b') : null;
+    svg.setAttribute('viewBox', '0 0 24 24');
+    ['t', 'a'].forEach(function (k) { arc = document.createElementNS(NS, 'circle'); arc.setAttribute('cx', 12); arc.setAttribute('cy', 12); arc.setAttribute('r', R); arc.setAttribute('class', k); svg.appendChild(arc); });
+    arc.setAttribute('stroke-dasharray', C.toFixed(2)); arc.setAttribute('stroke-dashoffset', '0');
+    return { el: h('i', { class: 'ch-r', 'aria-hidden': 'true' }, svg, b), set: function (f, sec) { arc.setAttribute('stroke-dashoffset', (C * (1 - f)).toFixed(2)); if (b && b.textContent !== B.num(sec)) b.textContent = B.num(sec); } };
+  };
+  // The last card's way on. o: kind and id (whose last card), host (the card's layer), acts (the card's own row of buttons), plain() (the way on as it is with
+  // the switch off, or null) and before (the button it stands before), act and attr (the names the way on carries), go(x) (what a tap on it does), tail
+  // { el, run } (the button that counts when nothing follows: the road), fit(), stopped() (the child ended the count here). begin() is called when the card's own
+  // voice is over: it starts the count and says whether it runs. Any touch of the card that is not the way on, the stop or the switch ends the count.
+  B.chainCard = function (o) {
+    var L = B.lists[o.kind], st = 'wait', asked = false, dead = false, c7 = null, sig = '', nextEl = null, stopEl = null, ring = null, late = 0;
+    var row = h('div', { class: 'ch-row' }), sw = h('button', { class: 'ch-sw', type: 'button', role: 'switch', 'data-act': 'chain-switch', onclick: flip }, h('span', { text: B.t('chain.title') }), h('i', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i')));
+    var box = h('div', { class: 'ch' }, row, sw), C = { el: box };
+    function out(e) { if (e && e.parentNode) e.parentNode.removeChild(e); }
+    function mark() { var q = B.chainNext(o.kind, o.id), x = q && (q.to || q.first); return [B.chainOn(), st === 'stopped', x ? x.id : '', !!(q && q.to), B.netDown && B.keepKnown()].join('|'); }
+    function paint() {
+      if (dead) return; var on = B.chainOn(), q = B.chainNext(o.kind, o.id), x = q && (q.to || q.first), runs = on && st !== 'stopped' && (q ? !!q.to : !!o.tail), shutId;
+      sig = mark(); out(nextEl); out(stopEl); out(ring && ring.el); nextEl = stopEl = ring = null;
+      sw.setAttribute('aria-checked', String(on));
+      if (runs) { ring = B.ring(true); ring.set(1, Math.ceil(B.CHAIN_MS / 1000)); }
+      if (!on) { nextEl = o.plain(); if (nextEl) o.acts.insertBefore(nextEl, o.before || null); }
+      else if (x) { nextEl = h('button', { class: 'btn s ch-next', type: 'button', 'data-act': o.act, onclick: function () { o.go(x); } }, ring && ring.el, h('span', { class: 'ch-t', text: x.title }), B.icon('next')); nextEl.setAttribute(o.attr, String(x.id)); row.appendChild(nextEl); }
+      else if (runs) o.tail.el.insertBefore(ring.el, o.tail.el.firstChild);
+      if (runs) { stopEl = h('button', { class: 'btn quiet s ch-stop', type: 'button', 'data-act': 'chain-stop', text: B.t('chain.stop'), onclick: function () { halt(); if (o.stopped) o.stopped(); } }); row.appendChild(stopEl); }
+      // KIDS11's sign: with no network, a way on that is not kept carries it; a tap then gives the line placed and opens nothing
+      shutId = nextEl && nextEl.getAttribute(o.attr); if (nextEl && B.keepKnown() && L.all().some(function (y) { return String(y.id) === shutId && B.shut(L.scr, y.p); })) { nextEl.classList.add('need'); nextEl.appendChild(B.needSign()); }
+      row.hidden = !row.firstChild; box.setAttribute('data-count', c7 && c7.on() ? 'run' : runs ? 'wait' : 'none'); o.fit();
+    }
+    function halt() { if (c7) c7.stop(); st = 'stopped'; clearTimeout(late); paint(); }
+    function flip() { var on = !B.chainOn(); B.setChain(on); if (c7) c7.stop(); c7 = null; clearTimeout(late); st = on ? 'wait' : 'stopped'; paint(); if (on) { if (asked) C.begin(); } else if (o.stopped) o.stopped(); }
+    function zero() {
+      if (dead) return; var q = B.chainNext(o.kind, o.id);
+      if (q && q.to) o.go(q.to); else if (!q && o.tail) o.tail.run(); else { halt(); none(); }
+    }
+    function none() { B.note(B.shutWords(L.scr)); }   // nothing that follows is kept on the device: the usual line, and the card stays
+    C.begin = function () {
+      asked = true; if (dead || st !== 'wait' || !B.chainOn() || B.clock.over()) return false;
+      var q = B.chainNext(o.kind, o.id); if (B.netDown && !B.keepKnown()) return false;   // what is kept is not read yet: the keeper's word starts it
+      if (q && !q.to) { st = 'stopped'; paint(); none(); return false; }
+      if (!q && !o.tail) return false;
+      st = 'run'; c7 = B.sevens(function (f, s) { if (ring) ring.set(f, s); }, zero); box.setAttribute('data-count', 'run'); B.wakeCheck(); return true;
+    };
+    C.busy = function () { return !!(c7 && c7.on()); };
+    C.show = paint;
+    C.leave = function () { dead = true; if (c7) c7.stop(); clearTimeout(late); un(); o.host.removeEventListener('pointerdown', touch, true); };
+    function touch(e) {
+      var t = e.target, b = t && t.closest && t.closest('button'); if (st === 'stopped' || !B.chainOn()) return;
+      if (b && (b === nextEl || b === stopEl || b === sw || (o.tail && b === o.tail.el))) return;
+      if (st === 'run' || b) { if (c7) c7.stop(); st = 'stopped'; late = setTimeout(paint, 420); }   // drawn anew a moment later, so that nothing moves under the finger
+    }
+    o.host.addEventListener('pointerdown', touch, true);
+    var un = B.onKeep(function () { if (dead) return; if (mark() !== sig) paint(); if (asked && st === 'wait') C.begin(); });
+    return C;
+  };
+  // the screen stays awake while a story plays and while the seven seconds run, where the browser can hold it (Wake Lock). A live screen says so by awake();
+  // it is asked every second and at each change. The browser lets go by itself when the page is hidden; a refusal is not asked again for half a minute.
+  (function () {
+    var lock = null, asking = false, no = 0;
+    function want() { var on = false; try { on = document.visibilityState === 'visible' && !!(live && live.awake && live.awake()); } catch (e) {} return on; }
+    B.wakeCheck = function () {
+      var w = want(), l;
+      if (!w) { if (lock) { l = lock; lock = null; try { l.release().catch(function () {}); } catch (e) {} } return; }
+      if (lock || asking || !navigator.wakeLock || Date.now() - no < 30000) return; asking = true;
+      try { navigator.wakeLock.request('screen').then(function (x) { asking = false; lock = x; try { x.addEventListener('release', function () { if (lock === x) lock = null; }); } catch (e) {} if (!want()) B.wakeCheck(); }, function () { asking = false; no = Date.now(); }); }
+      catch (e) { asking = false; no = Date.now(); }
+    };
+    B.wakeHeld = function () { return !!lock; };
+  })();
+  var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', seerah: 'seerah', sira: 'seerah', games: 'games', game: 'games', garden: 'garden' };
   B.gate = function (name, params) {
     if (name === 'offline') return B.offOpen ? null : 'parents';
-    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : OF_PART[name] && !B.shut('hafiz') ? 'hafiz' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
+    if (SEC_OF[name] && !B.has(SEC_OF[name])) return 'home';   // ORDER KIDS18, N1: a section the build holds back (content.json, sectionsHeld) is not there by any way
+    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : name === 'sira' ? 'seerah' : OF_PART[name] && !B.shut('hafiz') ? 'hafiz' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
     if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && name !== 'sources' && B.child() && B.clock.over()) return 'timeup';   // the sources page is the parents' reading: outside the limit
     var hid = B.settings().hidden;
     if (name === 'salah') return hid.prayer ? 'home' : null;
@@ -1275,6 +1405,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') { B.clock.flush(); B.sfx.hush(true); B.lineStop(); if (live && live.hide) live.hide(); else B.stopVoice(); }
       else { B.sfx.hush(false); if (live && live.unhide) live.unhide(); B.lineResume(); }
+      B.wakeCheck();
     });
     window.addEventListener('pagehide', function () { B.clock.flush(); B.stopVoice(); B.sfx.stop(); });
     var first = B.child() ? 'welcome' : 'entry';

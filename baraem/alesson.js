@@ -19,7 +19,7 @@
      4. the lines after the verse, if any;
      5. the line that opens the game, then the game (agames.js); when the child finishes it, the game's win words and their clip;
      6. the closing line, if any;
-     7. the last card, with no voice: the parents' line, the source lines, and three buttons.
+     7. the last card, with no voice: the parents' line, the source lines, the buttons, and the way on to the next Name (ORDER KIDS18, N1).
    Every sentence comes from asma-lessons.json (built from the lead's lessons file); the Name and its meaning line are the live
    Names' own (add.json). The children's voices read a hadith and say no verse. No Arabic literal in this file. */
 (function () {
@@ -89,8 +89,20 @@
     var el = h('section', null, B.bar(t('asma.title')), main, h('div', { class: 'story-ctl' }, dots, h('div', { class: 'ctl-row' }, bPrev, bReplay, bMain, bNext)), vcard);
     el.setAttribute('data-lesson', L.id); el.setAttribute('data-n', String(n)); el.setAttribute('data-steps', String(steps.length)); el.setAttribute('data-game', L.game.type);
 
-    var gone = false, token = 0, ctl = null, timer = null, nar = null, paused = false, ended = false, gm = null, cardFit = null;
-    function clear() { token++; clearTimeout(timer); if (ctl) { ctl.stop(); ctl = null; } }
+    var gone = false, token = 0, ctl = null, timer = null, nar = null, paused = false, ended = false, gm = null, cardFit = null, chain = null, wait7 = null, askedOn = false;
+    function clear() { token++; clearTimeout(timer); if (ctl) { ctl.stop(); ctl = null; } gameKept(); }
+    // ORDER KIDS18, N1: a game nobody touches is passed over after seven seconds (they are drawn as a ring round the "next" control); a finger on it, and it waits for the child as before
+    function gameKept() { if (!wait7) return; wait7.c.stop(); if (wait7.r.el.parentNode) wait7.r.el.parentNode.removeChild(wait7.r.el); wait7 = null; }
+    function gameWaits(my) {
+      if (!B.chainOn() || B.clock.over()) return; var r = B.ring(false); bMain.appendChild(r.el);
+      wait7 = { r: r, c: B.sevens(function (f) { r.set(f); }, function () { if (my !== token || gone) return; var q = B.chainNext('alesson', n); gameKept(); if (q && q.to) { finished(); onTo(q.to); } else go(steps.length - 1); }) };
+      B.wakeCheck();
+    }
+    main.addEventListener('pointerdown', gameKept, true);
+    function onTo(x) { B.go('alesson', { n: x.id, from: p && p.from }, { replace: true }); }
+    function finished() { var st = P.asma.lessons || (P.asma.lessons = {}); st[n] = (st[n] || 0) + 1; B.save(); }   // kept on the device only
+    // near the end, a little after the line's own voice, what follows is asked for, once
+    function askOn(my) { if (!askedOn && steps[idx].id === 'g') setTimeout(function () { if (gone || askedOn || my !== token || paused) return; askedOn = true; B.chainAhead('alesson', n); }, 2500); }
     function setMain(mode) {   // pause | resume | next
       bMain.textContent = ''; bMain.appendChild(icon(mode === 'pause' ? 'pause' : mode === 'resume' ? 'play' : 'next'));
       bMain.setAttribute('data-act', mode); bMain.setAttribute('aria-label', t(mode === 'pause' ? 'player.pause' : mode === 'resume' ? 'player.resume' : 'player.next')); bMain.title = bMain.getAttribute('aria-label');
@@ -101,7 +113,7 @@
     pager.onpage = function () { pages(); };
     function closeCard() { vcard.classList.remove('on'); vcard.removeAttribute('data-card'); cardFit = null; }
     function closeGame() { main.classList.remove('game'); if (gm) { gameBox.textContent = ''; gm = null; } }
-    function setPaused(on) { paused = on; setMain(on ? 'resume' : 'pause'); }
+    function setPaused(on) { paused = on; setMain(on ? 'resume' : 'pause'); B.wakeCheck(); }
     function after(my, ms) { timer = setTimeout(function () { if (my === token && !paused && !gone) go(idx + 1); }, ms); }
     // the companion's clip of a line; a clip whose loading fails is asked for again as a story's part is (KIDS10)
     function say(id, my, onEnd) {
@@ -193,27 +205,29 @@
         nar = new B.Narration(); nar.speak(nar.block(gm.said, winClip.text)); nar.seal(); nar.none(); setMain('pause');
         timer = setTimeout(function () { if (my !== token) return; say(winClip.id, my, function () { setMain('next'); after(my, 1500); }); bReplay.hidden = true; }, 500);   // no 'again' here: it would begin the game anew
       } });
-      gameBox.appendChild(gm.el); main.classList.add('game');
+      gameBox.appendChild(gm.el); main.classList.add('game'); gameWaits(my);
     }
     // ----- the last card, with no voice: the parents' line, the source lines, and the three buttons -----
     function end(s, my) {
       closeGame(); ended = true; setMain('next'); bMain.classList.remove('pulse'); bMain.disabled = true; bReplay.hidden = true; showPic(s.pic, false);
-      var st = P.asma.lessons || (P.asma.lessons = {}); st[n] = (st[n] || 0) + 1; B.save();   // kept on the device only
-      el.setAttribute('data-done', '1');
+      finished(); el.setAttribute('data-done', '1');
       vcard.textContent = ''; vcard.setAttribute('data-card', 'end');
-      var srcs = h('div', { class: 'an-srcs' }); L.source.forEach(function (x) { srcs.appendChild(h('p', { class: 'an-src', text: x })); });
+      var all, srcs = h('div', { class: 'an-srcs' }); L.source.forEach(function (x) { srcs.appendChild(h('p', { class: 'an-src', text: x })); });
       var pn = h('div', { class: 'panel orn an-end', 'data-card': 'end' },
         h('h3', { class: 'an-h', text: t('asma.lesson.home') }), h('p', { class: 'an-home', text: L.home }),
         h('h3', { class: 'an-h an-h2', text: t('asma.lesson.sources') }), srcs,
         h('div', { class: 'acts' },
           h('button', { class: 'btn quiet s', type: 'button', 'data-act': 'alesson-again', onclick: function () { go(0); } }, icon('restart'), h('span', { text: t('asma.lesson.again') })),
-          nextN ? h('button', { class: 'btn s', type: 'button', 'data-act': 'alesson-next', 'data-n': String(nextN), onclick: function () { B.go('alesson', { n: nextN, from: p && p.from }, { replace: true }); } }, h('span', { text: t('asma.lesson.next') }), icon('next')) : null,
-          h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'alesson-all', onclick: function () { if (fromCard) B.backBy(2); else B.go('asma', null, { replace: true }); } }, h('span', { text: t('asma.lesson.all') }))));
-      vcard.appendChild(pn); void vcard.offsetWidth; vcard.classList.add('on'); fitCard(pn, my);
+          all = h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'alesson-all', onclick: function () { if (fromCard) B.backBy(2); else if (p && p.from === 'asma') B.back(); else B.go('asma', null, { replace: true }); } }, h('span', { text: t('asma.lesson.all') }))));
+      // the next Name and its story: by the child's tap, or by itself after seven seconds while the switch of "story after story" is on
+      chain = B.chainCard({ kind: 'alesson', id: n, host: vcard, acts: pn.querySelector('.acts'), before: all, act: 'alesson-next', attr: 'data-n', go: onTo, fit: function () { if (cardFit) cardFit(); },
+        plain: function () { var b = nextN && h('button', { class: 'btn s', type: 'button', 'data-act': 'alesson-next', onclick: function () { onTo({ id: nextN }); } }, h('span', { text: t('asma.lesson.next') }), icon('next')); if (b) b.setAttribute('data-n', String(nextN)); return b || null; } });
+      pn.appendChild(chain.el); vcard.appendChild(pn); void vcard.offsetWidth; vcard.classList.add('on'); fitCard(pn, my); chain.show(); chain.begin();
     }
+    function chainOff() { if (chain) chain.leave(); chain = null; }
     function go(k) {
-      if (gone) return; clear(); B.lineStop();
-      idx = Math.max(0, Math.min(steps.length - 1, k)); var s = steps[idx], my = token;
+      if (gone) return; clear(); chainOff(); B.lineStop();
+      idx = Math.max(0, Math.min(steps.length - 1, k)); var s = steps[idx], my = token; askOn(my);
       ended = false; paused = false; bMain.disabled = false; el.removeAttribute('data-done'); el.removeAttribute('data-won'); el.classList.remove('silent'); main.classList.remove('solo');
       el.setAttribute('data-step', s.id); el.setAttribute('data-kind', s.kind);
       paintDots(); bPrev.disabled = idx === 0; bNext.disabled = idx === steps.length - 1;
@@ -244,7 +258,10 @@
         B.preload(Object.keys(names)); B.data('quran').catch(function () {});
         B.packReady.then(function () { if (!gone) go(0); });
       },
-      leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); },
+      leave: function () { gone = true; clear(); chainOff(); window.removeEventListener('resize', onResize); },
+      // the screen stays awake while the story plays and while a count runs; a game the child is at does not hold it, as before
+      awake: function () { return !gone && (ended ? !!(chain && chain.busy()) : steps[idx].kind === 'game' ? !!wait7 || !!(ctl && !ctl.done) : !paused); },
+      get chain() { return chain; },
       hide: function () {
         if (ended || paused) { B.stopVoice(); return; }
         var playing = !!(ctl && !ctl.done);

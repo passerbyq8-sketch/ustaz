@@ -260,7 +260,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
    words can be read. The name stands on the middle of the fruit's body, one word a line, in the page's ink with a soft paper edge, at
    one size for every fruit: the largest every name's fruit holds (16.7% of a fruit's own width, said in the stage's units, as the
    world's width is), and never under 14 px on a stage 360 wide. No letter-spacing, no clipping box, a real 800 weight of the font. */
-.fruit { position: absolute; width: 23%; aspect-ratio: 200 / 214; transform: translate(-50%, -50%); display: block; z-index: 2; }
+/* ORDER KIDS18, F1: --x is where a fruit's middle hangs, in % of the world; on a stage narrower than the world (a tablet) it keeps inside the stage, so no fruit is cut */
+.fruit { left: calc(var(--x) * 1%); left: clamp(calc(50% - 50cqw + 11.5%), calc(var(--x) * 1%), calc(50% + 50cqw - 11.5%)); position: absolute; width: 23%; aspect-ratio: 200 / 214; transform: translate(-50%, -50%); display: block; z-index: 2; }
 .fruit .fr { position: absolute; inset: 0; display: block; transform-origin: 50% 4%; animation: fsway var(--d, 5s) ease-in-out var(--dl, 0s) infinite; }
 .fruit img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(-3px 6px 4px rgba(20, 50, 30, .38)); transition: filter .16s; }
 .fruit:active .fr { animation-play-state: paused; }
@@ -842,7 +843,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
   .scr { transform: none !important; transition: opacity .25s ease !important; }
   .sheet-card { transition: opacity .25s ease !important; transform: none !important; opacity: 0; } #sheet.on .sheet-card { opacity: 1; }
   .sw, .away, .sail, .warm, .grow, .shade, .shadepatch { transition-duration: .01s !important; }
-  .fruit .fr, .cmp, .cmp > div, .ys-in { animation: none !important; }
+  .fruit .fr, .cmp, .cmp > div, .ys-in, .sr-here, .sr-stop[data-state="here"] .sr-disc { animation: none !important; }
   .burst { display: none; }
 }
 
@@ -1172,3 +1173,87 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .scr-welcome.has-deed .cmp { z-index: 1; }
 @media (max-height: 640px) { .scr-welcome.has-deed .bubble { min-height: calc(84 * var(--u)); padding-block: calc(18 * var(--u)) calc(12 * var(--u)); } .scr-welcome.has-deed .bubble .said { line-height: 1.75; font-size: calc(20 * var(--u)); } .yn { margin-top: calc(17 * var(--u)); padding-bottom: calc(11 * var(--u)); } .yn .ys-head { min-height: calc(34 * var(--u)); } .yn-line { font-size: calc(19 * var(--u)); line-height: 1.75; padding-block: calc(4 * var(--u)); } }
 /* ================= end of ORDER KIDS14, Y ================= */
+
+/* ================= KIDS18: the seerah ================= */
+/* F1B, nine fruits: the tree's own leaves, cut from its painting, reach down behind the third row */
+.world .leaves9 { position: absolute; z-index: 1; left: 0; top: 41.667%; width: 100%; height: auto; pointer-events: none; }
+/* the road: one tall land in eight pieces; a piece's ground is its picture's own ground, and the picture melts into it above and below */
+.scr-seerah { background: var(--paper-2) var(--grain); }
+.sr-map { display: block !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: calc(26 * var(--u)) calc(26 * var(--u)) 0 0; box-shadow: 0 0 0 calc(4 * var(--u)) var(--paper); }
+.sr-map::-webkit-scrollbar { display: none; }
+.sr-road { position: relative; width: 100%; overflow: hidden; }
+.sr-land { position: absolute; left: 0; width: 100%; background-color: var(--g); background-image: var(--grain); }
+.sr-tiles { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 calc(90 * var(--u))); mask-image: linear-gradient(transparent, #000 calc(90 * var(--u))); }
+.sr-tiles img { position: absolute; left: 0; width: 100%; height: calc(693.3 * var(--u)); -webkit-mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent); mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent); }
+.sr-tiles img.fl { transform: scaleX(-1); }
+.sr-hill { position: absolute; left: 0; bottom: calc(100% - 2px); width: 100%; height: calc(46 * var(--u)); filter: drop-shadow(0 -3px 4px rgba(60, 40, 20, .2)); clip-path: inset(-20px 0 2px 0); }
+.sr-hill i { position: absolute; inset: 0; background-color: var(--g); background-image: var(--grain); -webkit-mask: var(--hill) center / 100% 100% no-repeat; mask: var(--hill) center / 100% 100% no-repeat; --hill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46V26C46 6 92 2 146 15C196 27 226 32 274 18C318 5 356 6 390 19V46Z'/%3E%3C/svg%3E"); }
+.sr-way { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.sr-way path { fill: none; stroke-linecap: round; }
+.sr-way .e { stroke: #C89F68; stroke-width: 46; } .sr-way .w { stroke: #FBEFD2; stroke-width: 38; } .sr-way .m { stroke: #E3C48F; stroke-width: 4; stroke-dasharray: .1 17; }
+/* a chapter's sign: a small board of wood on its post */
+.sr-sign { position: absolute; z-index: 2; max-width: calc(222 * var(--u)); padding-bottom: calc(34 * var(--u)); }
+.sr-sign.l { left: calc(12 * var(--u)); } .sr-sign.r { right: calc(12 * var(--u)); }
+.sr-sign i { position: absolute; left: 50%; bottom: 0; width: calc(13 * var(--u)); height: calc(46 * var(--u)); margin-left: calc(-6.5 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--grain), linear-gradient(90deg, #A87443, #8A5A30 70%, #7A4D27); box-shadow: -3px 5px 6px rgba(42, 40, 80, .25); }
+.sr-sign h2 { position: relative; margin: 0; padding: calc(7 * var(--u)) calc(18 * var(--u)) calc(6 * var(--u)); border-radius: calc(12 * var(--u)); background-color: #C08A55; background-image: var(--grain), var(--fibre), linear-gradient(#CB9762, #B27C48); box-shadow: 0 0 0 calc(2.5 * var(--u)) #8F6034, 0 calc(5 * var(--u)) 0 calc(1 * var(--u)) #7A4D27, -4px 11px 14px rgba(42, 40, 80, .3); font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1.6; color: #2E1A08; text-align: center; text-shadow: 0 1px 0 rgba(255, 235, 200, .5); }
+/* a stop */
+.sr-stop { position: absolute; z-index: 3; width: calc(172 * var(--u)); margin-left: calc(-86 * var(--u)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.sr-stop > * { pointer-events: auto; }
+.sr-disc { position: relative; width: calc(80 * var(--u)); height: calc(80 * var(--u)); border-radius: 50%; display: grid; place-items: center; background-color: var(--paper); background-image: var(--grain); box-shadow: inset 0 0 0 calc(6 * var(--u)) var(--r), inset 0 0 0 calc(8.5 * var(--u)) rgba(255, 255, 255, .75), 0 calc(5 * var(--u)) 0 rgba(90, 62, 30, .55), -4px 11px 12px rgba(42, 40, 80, .28); transition: transform .16s var(--in); }
+.sr-stop:active .sr-disc { transform: translateY(3px); transition-duration: .09s; }
+.sr-disc b { font-size: calc(31 * var(--u)); font-weight: 800; line-height: 1; padding-top: .14em; color: var(--ink); }
+.sr-t { position: relative; margin-top: calc(-5 * var(--u)); min-height: calc(31 * var(--u)); max-width: 100%; padding: calc(1 * var(--u)) calc(12 * var(--u)) 0; font-size: calc(16.5 * var(--u)); font-weight: 800; line-height: 1.6; white-space: nowrap; color: var(--ink); }
+.sr-stop[data-done] .sr-disc { background-color: var(--honey); }
+.sr-star { position: absolute; width: calc(44 * var(--u)); height: auto; right: calc(-12 * var(--u)); top: calc(-12 * var(--u)); filter: drop-shadow(-1px 3px 2px rgba(60, 40, 10, .45)); }
+.sr-stop[data-state="here"] .sr-disc { animation: sr-soft 2.8s ease-in-out infinite; }
+@keyframes sr-soft { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(-5 * var(--u))) scale(1.05); } }
+.sr-here { position: relative; margin-bottom: calc(9 * var(--u)); min-height: calc(33 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 800; white-space: nowrap; animation: sr-soft 2.8s ease-in-out infinite; }
+.sr-here::after { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: calc(14 * var(--u)); height: calc(14 * var(--u)); margin-left: calc(-7 * var(--u)); background: var(--honey); transform: rotate(45deg); border-radius: 0 0 calc(3 * var(--u)) 0; box-shadow: 2px 2px 0 var(--honey-deep); z-index: -1; }
+.sr-stop[data-state="soon"] { cursor: default; }
+.sr-stop[data-state="soon"] .sr-disc { background-color: #E7DFD0; box-shadow: inset 0 0 0 calc(6 * var(--u)) #B9AE9C, 0 calc(3 * var(--u)) 0 rgba(90, 62, 30, .35); }
+.sr-stop[data-state="soon"] .sr-disc b { color: #6B6357; }
+.sr-stop[data-state="soon"] .sr-t { color: #5C554A; background-color: #EFE8DA; }
+.sr-soon { position: absolute; top: calc(-11 * var(--u)); left: 50%; transform: translateX(-50%); min-height: calc(25 * var(--u)); padding: calc(1 * var(--u)) calc(11 * var(--u)) 0; font-size: calc(14.5 * var(--u)); font-weight: 800; white-space: nowrap; color: #5C554A; }
+.sr-disc .kneed { inset-block-start: calc(-7 * var(--u)); inset-inline-start: calc(-9 * var(--u)); }
+.sr-stop.need .sr-disc { filter: grayscale(.75) brightness(.95); }
+/* the cards of the seerah's player: a lit word's soft edge stays inside the card, and the last card's lines */
+.scr-sira .vcard .read, .scr-sira .vcard .quran { padding-inline: calc(6 * var(--u)); }
+.scr-sira .vcard .panel.tight3 { gap: calc(5 * var(--u)); padding-top: calc(20 * var(--u)); padding-bottom: calc(12 * var(--u)); }
+.scr-sira .vcard .panel.tight3 .quran { font-size: calc(21 * var(--u)); line-height: 1.95; }
+.sr-src { flex-direction: column; gap: calc(3 * var(--u)); text-align: center; }
+.scr-sira .acts .btn { max-width: 100%; }
+/* ================= end of KIDS18 ================= */
+
+/* ---------- story after story (ORDER KIDS18, N1) ---------- */
+/* "play all": on a shelf's line, beside the Names' count, on a strip of its own above the seerah's road */
+.shelf-h { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); margin: 0 calc(4 * var(--u)) calc(4 * var(--u)); }
+.shelf-h .shelf-t { margin: 0; min-width: 0; }
+.btn.ch-all { flex: 0 0 auto; min-height: max(44px, calc(44 * var(--u))); padding: 0 calc(16 * var(--u)) 0 calc(18 * var(--u)); gap: calc(5 * var(--u)); font-size: calc(16 * var(--u)); border-radius: 999px; box-shadow: 0 3px 0 var(--leaf-deep), -2px 6px 10px rgba(46, 125, 91, .28); }
+.btn.ch-all svg { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
+.btn.ch-all:active { box-shadow: 0 1px 0 var(--leaf-deep); }
+.as-bar { flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)) calc(10 * var(--u)); }
+.sr-all { flex: 0 0 auto; display: flex; justify-content: center; padding: 0 calc(14 * var(--u)) calc(10 * var(--u)); }
+/* a last card's way on: the next one's title with the ring that empties, the stop beside it, and the small switch */
+.ch { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); }
+.ch-row { display: flex; align-items: stretch; justify-content: center; gap: calc(8 * var(--u)); max-width: 100%; }
+.ch-row[hidden] { display: none; }
+.ch .btn { padding-inline: calc(14 * var(--u)); }
+.ch-next { position: relative; min-width: 0; flex: 0 1 auto; }
+.ch-t { min-width: 0; text-wrap: balance; line-height: 1.35; padding-block: calc(5 * var(--u)); }
+.ch-stop { flex: 0 0 auto; }
+.ch-r { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); font-style: normal; }
+.ch-r svg, .btn .ch-r svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ch-r circle { fill: none; stroke: currentColor; stroke-width: 2.6; }
+.ch-r .t { opacity: .3; }
+.ch-r .a { stroke-linecap: round; transition: stroke-dashoffset .12s linear; }
+.ch-r b { position: relative; font-size: calc(16 * var(--u)); font-weight: 800; line-height: 1; }
+.scr-alesson .cb.main { position: relative; }
+.cb .ch-r { position: absolute; inset: calc(-5 * var(--u)); width: auto; height: auto; color: var(--leaf); pointer-events: none; }
+.cb .ch-r circle { stroke-width: 1.7; }
+.ch-sw { display: inline-flex; align-items: center; gap: calc(9 * var(--u)); min-height: max(44px, calc(44 * var(--u))); padding: 0 calc(12 * var(--u)); font-size: calc(15.5 * var(--u)); font-weight: 700; color: var(--ink-soft); }
+.ch-sw .pr-sw { width: calc(44 * var(--u)); height: calc(26 * var(--u)); }
+.ch-sw .pr-sw i { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.ch-sw[aria-checked="true"] .pr-sw { background: var(--leaf); }
+.ch-sw[aria-checked="true"] .pr-sw i { transform: translateX(calc(-18 * var(--u))); }
+.pr-chain .pr-swrow { border-top: 0; }
+.pr-chl { margin: calc(2 * var(--u)) 0 0; }

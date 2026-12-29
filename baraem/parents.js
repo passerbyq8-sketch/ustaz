@@ -73,6 +73,12 @@
       });
       box.appendChild(row); el.setAttribute('data-limit', String(s.limit || 0));
     }
+    // ORDER KIDS18, N1: story after story, the same switch as on a last card, with the line that says what it does
+    function chainCard() {
+      var box = h('div', { class: 'panel pr-card pr-chain' }), sw = h('button', { class: 'pr-line pr-swrow', type: 'button', role: 'switch', 'data-act': 'chain-switch', onclick: function () { B.setChain(!B.chainOn()); paint(); } }, h('b', { text: t('chain.title') }), h('span', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i')));
+      function paint() { sw.setAttribute('aria-checked', String(B.chainOn())); }
+      box.appendChild(sw); box.appendChild(h('p', { class: 'read small pr-chl', text: t('chain.line') })); body.appendChild(box); paint();
+    }
     // The apples of the tree, each with its switch; under the prayer's apple the four lessons of its door, each by its card's
     // title; the lessons' apple has no switch of its own (it hangs while one of its lessons is shown), its lessons stand under
     // its name; the dress lesson is on for a girl and off for a boy until the parents say otherwise; last, the deed of the day.
@@ -169,7 +175,7 @@
     var vbox = null;
     function open() {
       opened = true; el.setAttribute('data-open', '1'); body.textContent = '';
-      childCard(); timeCard(); sectionsCard(); offlineCard(); reportCard(); vbox = voiceCard() || null; sourcesCard(); resetCard();
+      childCard(); timeCard(); chainCard(); sectionsCard(); offlineCard(); reportCard(); vbox = voiceCard() || null; sourcesCard(); resetCard();
       body.appendChild(h('p', { class: 'src-line pr-privacy' }, icon('shield'), h('span', { text: t('parents.privacy') })));
     }
     if (opened) open(); else gate(el, body, open);

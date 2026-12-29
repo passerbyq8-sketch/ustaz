@@ -16974,7 +16974,7 @@
    "id": "w.greet.b125",
    "voice": "hamza",
    "file": "hamza/w.greet.b125.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "BDD8D534E3EDDB1B6520F95ADB8D1BFABF0CF90360D30C9354CA3C8E570203CF",
    "text": "السَّلَامُ عَلَيْكُمْ يَا سُهَيْلْ!"
   },
@@ -18966,7 +18966,7 @@
    "id": "w.greet.g052",
    "voice": "hind",
    "file": "hind/w.greet.g052.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "EB9A08C6FC8E4B83790FD13E9546EBEE0C810D8FC1220DBBC023917FA1A1BACB",
    "text": "السَّلَامُ عَلَيْكُمْ يَا حَبِيبَةْ!"
   },
@@ -19214,7 +19214,7 @@
    "id": "w.greet.g085",
    "voice": "hind",
    "file": "hind/w.greet.g085.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "2D55F39F835ADC34B40FE980C306C46002C4EACE9E4AC94C321BFF42A569683C",
    "text": "السَّلَامُ عَلَيْكُمْ يَا رُبَى!"
   },
@@ -19230,7 +19230,7 @@
    "id": "w.greet.g087",
    "voice": "hind",
    "file": "hind/w.greet.g087.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "168A9C704A1902A1C6EA24FF33E1B0018B9D03CDF62F49E4913145E0EAC2F964",
    "text": "السَّلَامُ عَلَيْكُمْ يَا رَحْمَةْ!"
   },
@@ -19622,7 +19622,7 @@
    "id": "w.greet.g139",
    "voice": "hind",
    "file": "hind/w.greet.g139.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "1D597A2F11FC807FBF7DD7E14F8EEE14DAD6A7DB1BBD37418D0749F749E830C5",
    "text": "السَّلَامُ عَلَيْكُمْ يَا صَبَا!"
   },
@@ -19734,7 +19734,7 @@
    "id": "w.greet.g154",
    "voice": "hind",
    "file": "hind/w.greet.g154.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "76B77AA81B05B26F005058A82E9CCD899FB9B1228B5945EBA65893889B02104D",
    "text": "السَّلَامُ عَلَيْكُمْ يَا عَفْرَاءْ!"
   },
@@ -20006,7 +20006,7 @@
    "id": "w.greet.g189",
    "voice": "hind",
    "file": "hind/w.greet.g189.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "C8E556D8705AE695A92B1A9DDFD6853432D6B1AD8A71C661E7CF6E6D2E9841A1",
    "text": "السَّلَامُ عَلَيْكُمْ يَا لُبْنَى!"
   },
@@ -20086,7 +20086,7 @@
    "id": "w.greet.g200",
    "voice": "hind",
    "file": "hind/w.greet.g200.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "B6A9D56664FB834B7E516AB82AF29EF7D628823FDE9BE6C91695CF2CEE52752A",
    "text": "السَّلَامُ عَلَيْكُمْ يَا مَرَامْ!"
   },
@@ -20214,7 +20214,7 @@
    "id": "w.greet.g217",
    "voice": "hind",
    "file": "hind/w.greet.g217.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "060FE795D11CE0D6FD26010F3CEBF7C40E1EEC90293AF76352041B126D3444B0",
    "text": "السَّلَامُ عَلَيْكُمْ يَا مَيّْ!"
   },
@@ -20310,7 +20310,7 @@
    "id": "w.greet.g229",
    "voice": "hind",
    "file": "hind/w.greet.g229.m4a",
-   "seconds": 2.0,
+   "seconds": 2,
    "sha256": "9F5EF8540B7E89DAF2CFBA97D09FF28C77DFC5EE0534FEA183874FFABD9912FE",
    "text": "السَّلَامُ عَلَيْكُمْ يَا نَجْوَى!"
   },
@@ -20938,7 +20938,7 @@
    "id": "an.003.5",
    "voice": "hamza",
    "file": "hamza/an.003.5.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "8F89B28FA3906287B71685A0A9FCF9CEDDADE9E1B9390FA628AD8D3AAE51A796"
   },
   {
@@ -21379,7 +21379,7 @@
    "id": "an.007.2",
    "voice": "hind",
    "file": "hind/an.007.2.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "C0716E4FC6D6EFBA628E03655EBD77BE06AE4DBC09EB46382F29C27D054795B7"
   },
   {
@@ -21456,14 +21456,14 @@
    "id": "an.007.8",
    "voice": "hamza",
    "file": "hamza/an.007.8.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "51E80D592BA3B3B41A20D41FCA21080F6ADECC679B1E99A8CE330FED987B7DA4"
   },
   {
    "id": "an.007.8",
    "voice": "hind",
    "file": "hind/an.007.8.m4a",
-   "seconds": 9.0,
+   "seconds": 9,
    "sha256": "FFA0B70625C756F3CB1086BEFD718BC2EC69A21A6497DE09E86AABB08BB26074"
   },
   {
@@ -23612,8 +23612,8 @@
    "id": "an.025.2",
    "voice": "hamza",
    "file": "hamza/an.025.2.m4a",
-   "seconds": 10.26,
-   "sha256": "48CCDA447F116E9322F6B0C567F4D22B717F6132085ECCB5F030E9725A2709BD"
+   "seconds": 5.96,
+   "sha256": "23BBB7F12AD814F1B9D617D7785F7318AD5195A7EFA0232867E70AA6878D33C8"
   },
   {
    "id": "an.025.2",
@@ -24263,7 +24263,7 @@
    "id": "an.030.6",
    "voice": "hind",
    "file": "hind/an.030.6.m4a",
-   "seconds": 11.0,
+   "seconds": 11,
    "sha256": "48C41BD8A466515B227A32EDCDD5923FB706220AE4A80DD75298B6793DA3A615"
   },
   {
@@ -24571,7 +24571,7 @@
    "id": "an.033.2",
    "voice": "hind",
    "file": "hind/an.033.2.m4a",
-   "seconds": 9.0,
+   "seconds": 9,
    "sha256": "43497799ED5D69A40C59C1308AA8F4807D0F478C6D34534E7E7F500C5CD479BC"
   },
   {
@@ -25579,7 +25579,7 @@
    "id": "an.041.3",
    "voice": "hamza",
    "file": "hamza/an.041.3.m4a",
-   "seconds": 6.0,
+   "seconds": 6,
    "sha256": "F34CD23F00DA404FC0E67C91612E85A4D04084091D2843DBB7C318F859F9916A"
   },
   {
@@ -26118,7 +26118,7 @@
    "id": "an.045.7",
    "voice": "hind",
    "file": "hind/an.045.7.m4a",
-   "seconds": 6.0,
+   "seconds": 6,
    "sha256": "F194DD3F48D30936D7248D6EBF93F62A245163D9AAE43678FE4F2926E79E04FF"
   },
   {
@@ -26223,7 +26223,7 @@
    "id": "an.046.4",
    "voice": "hamza",
    "file": "hamza/an.046.4.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "6E972C019AB2E402C97EB0B32611CD2A3C8D1DD77EA25F88B648257CF8FF3DAF"
   },
   {
@@ -26377,7 +26377,7 @@
    "id": "an.047.7",
    "voice": "hind",
    "file": "hind/an.047.7.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "7A399AE4FF36A3BEAB0776121C09C366092BA6DB572798D1929BD545E8C36376"
   },
   {
@@ -26643,7 +26643,7 @@
    "id": "an.050.3",
    "voice": "hamza",
    "file": "hamza/an.050.3.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "B6FFE4C5CA59C9463D4F60344239835882BDBC4689B39A86622454992DE9F3CA"
   },
   {
@@ -26657,7 +26657,7 @@
    "id": "an.050.4",
    "voice": "hamza",
    "file": "hamza/an.050.4.m4a",
-   "seconds": 8.0,
+   "seconds": 8,
    "sha256": "2F48EFBF07201A76C7711A7F437B0392DC6C5DA6B2E488263F83365B96B87FCC"
   },
   {
@@ -27364,7 +27364,7 @@
    "id": "an.056.3",
    "voice": "hamza",
    "file": "hamza/an.056.3.m4a",
-   "seconds": 5.0,
+   "seconds": 5,
    "sha256": "289F495B36073228DF776D9977EFA53ED8BFB66A33902C6A5733AFD702B752D6"
   },
   {
@@ -27574,7 +27574,7 @@
    "id": "an.058.2",
    "voice": "hind",
    "file": "hind/an.058.2.m4a",
-   "seconds": 6.0,
+   "seconds": 6,
    "sha256": "566391245CECBB401DEA335C03ABD976958107791203E9C68B6509527F07FEB3"
   },
   {
@@ -27931,7 +27931,7 @@
    "id": "an.061.4",
    "voice": "hamza",
    "file": "hamza/an.061.4.m4a",
-   "seconds": 8.0,
+   "seconds": 8,
    "sha256": "F962D8258C4A6DD0B39A66B2A05E9AD23D0436C563C911D44D42A8DDA565C9BC"
   },
   {
@@ -28078,7 +28078,7 @@
    "id": "an.062.4",
    "voice": "hind",
    "file": "hind/an.062.4.m4a",
-   "seconds": 8.0,
+   "seconds": 8,
    "sha256": "AB27FAC045788E52D7B491E21ABBAC053E2845C7AC9E7FEBEF78BA52A2573CEF"
   },
   {
@@ -30374,7 +30374,7 @@
    "id": "an.081.6",
    "voice": "hamza",
    "file": "hamza/an.081.6.m4a",
-   "seconds": 9.0,
+   "seconds": 9,
    "sha256": "E512BC381AE6DC97B6BDB8B59C461CA9FB7756B2A3C4456189EC940C1FC1DF54"
   },
   {
@@ -30962,7 +30962,7 @@
    "id": "an.087.2",
    "voice": "hind",
    "file": "hind/an.087.2.m4a",
-   "seconds": 7.0,
+   "seconds": 7,
    "sha256": "15A00276799FEE66CAA2301F8E866BC80C4FC7D0C80D2CBF809F7930070F0656"
   },
   {
