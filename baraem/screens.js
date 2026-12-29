@@ -191,10 +191,9 @@
   // ORDER KIDS12, F1: a fruit now carries its name on itself and is 23% of the world wide and 13.84% of it high (its picture's own
   // shape), so the spots are a fruit's width and height apart or more: no two boxes meet, for any count of shown fruits.
   var SPOTS = {
-    // ORDER KIDS18, F1: nine. Under the child's chip and off the trunk the crown holds eight; the ninth, the seerah's, hangs at the lower left on
-    // a small bough of its own (BOUGH, drawn only with nine). It is clear of the trunk, of the board, of the flowers and of the child's head,
-    // so the rows hang 0.3% higher than with eight; the other eight keep their places.
-    9: [[26, 25.5], [74, 25.5], [75.5, 39.5], [50, 39.5], [24.5, 39.5], [27.5, 53.5], [22, 67.45], [50, 25.5], [76, 53.5]],
+    // ORDER KIDS18, F1B: nine hang three by three, each column straight; the seerah's is the middle of the lowest row, before the trunk. With nine the crown
+    // reaches further down behind that row (leaves9, cut from the painting's own leaves), so that it hangs from the tree.
+    9: [[25, 25.5], [75, 25.5], [75, 39.5], [50, 39.5], [25, 39.5], [25, 53.5], [50, 53.5], [50, 25.5], [75, 53.5]],
     // ORDER KIDS14, C3: eight fruits hang 3, 3 and 2 (the lowest row's middle stood on the trunk, off the crown's green), and with seven or
     // eight the rows hang 1.5% lower, so that on a 320x568 stage the top row stands under the child's chip. Every centre is on the green.
     8: [[26, 25.8], [74, 25.8], [75.5, 39.8], [50, 39.8], [24.5, 39.8], [27.5, 53.8], [50, 25.8], [76, 53.8]],
@@ -300,7 +299,7 @@
     var world = h('div', { class: 'world', style: 'background-image:' + B.url('home') });
     var shown = B.sections(); if (!shown.length) shown = [FRUITS[0]];
     var spots = SPOTS[shown.length], btns = {};
-    if (shown.length === 9) world.appendChild(B.img('bough', 'bough'));
+    if (shown.length === 9) world.appendChild(B.img('leaves9', 'leaves9'));
     function place() {   // where each fruit hangs, in px inside #app, for the opening and closing circle
       var app = document.getElementById('app').getBoundingClientRect();
       shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = B.fruitAt[B.fruitTo(f.k).n] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });

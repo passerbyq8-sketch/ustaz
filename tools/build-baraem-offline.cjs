@@ -141,7 +141,7 @@ fs.readdirSync(BR).filter(f => /\.js$/.test(f) && !heldFile(f)).sort().forEach(f
 (css.match(/url\('(\/[^')]+)'\)/g) || []).forEach(m => { const u = /'([^']+)'/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 (html.match(/href="(\/[^"]+\.(?:png|woff2)[^"]*)"/g) || []).forEach(m => { const u = /"([^"]+)"/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 ['/adhkar.json', '/adhkar-split-27.json', '/quran-uthmani.json', '/mushaf-lab/data/tables.json'].forEach(u => core.push(file(u, u.slice(1))));
-const CORE_PICS = [/^entry$/, /^home$/, /^comp-/, /^face-/, SR_OFF ? /^fruit-[1-8]$/ : /^fruit-\d+$/, /^timeup$/, /^stories$/, /^tree-\d+$/, /^star(-pale)?$/].concat(SR_OFF ? [] : [/^bough$/, /^sr-land\d$/]);
+const CORE_PICS = [/^entry$/, /^home$/, /^comp-/, /^face-/, SR_OFF ? /^fruit-[1-8]$/ : /^fruit-\d+$/, /^timeup$/, /^stories$/, /^tree-\d+$/, /^star(-pale)?$/].concat(SR_OFF ? [] : [/^leaves9$/, /^sr-land\d$/]);
 CORE_PICS.forEach(re => { const got = imgs(re); if (!got.length) fail('a core picture rule matches nothing: ' + re); core.push(...got); });
 shown.forEach(id => core.push(own('stories/' + id + '/cover.webp')));
 const NAME_CLIP = /^w\.greet\.(?!generic$)/;   // ORDER KIDS16, N1: a greeting that says a name. It is in no piece (the page keeps the block of its own child beside the pieces, offline.js keepBlock)

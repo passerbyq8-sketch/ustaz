@@ -1175,8 +1175,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 /* ================= end of ORDER KIDS14, Y ================= */
 
 /* ================= KIDS18: the seerah ================= */
-/* the bough of the ninth fruit: from the trunk to the left, behind every fruit */
-.world .bough { position: absolute; z-index: 1; left: 5%; top: 55.6%; width: 42%; height: auto; filter: drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); pointer-events: none; }
+/* F1B, nine fruits: the tree's own leaves, cut from its painting, reach down behind the third row */
+.world .leaves9 { position: absolute; z-index: 1; left: 0; top: 41.667%; width: 100%; height: auto; pointer-events: none; }
 /* the road: one tall land in eight pieces; a piece's ground is its picture's own ground, and the picture melts into it above and below */
 .scr-seerah { background: var(--paper-2) var(--grain); }
 .sr-map { display: block !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: calc(26 * var(--u)) calc(26 * var(--u)) 0 0; box-shadow: 0 0 0 calc(4 * var(--u)) var(--paper); }
