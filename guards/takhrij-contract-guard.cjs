@@ -1223,7 +1223,7 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
     const fs15 = require('fs');
     const src15 = fs15.readFileSync(path.join(REPO, 'lib/takhrij.js'), 'utf8');
     const mutated15 = src15.replace(
-      'const stated = statedAttributionNear(original, target, floor, ceiling);',
+      'const stated = statedAttributionNear(original, target, floor, ceiling, input.creditedTo === true);',
       "const stated = ''; // mutant: the prose is not consulted",
     );
     ok('15  MUTANT: the seam is findable', mutated15 !== src15);

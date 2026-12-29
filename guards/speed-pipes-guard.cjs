@@ -2888,10 +2888,10 @@ function libraryPlain(markup) {
       const unmarked = await turn(q27, null);
       const askSrc27 = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
       const bwSrc27 = require('fs').readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
-      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name (CC45 X3: a twelfth word, items_cut, and its seat; CC45 N2: a thirteenth, named_absent, and its seat; CC45 S5: a fourteenth, senior_kept, and its seat)',
-        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 14 && new Set(BW2.BW2_BLOCK_WHY).size === 14
+      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name (CC45 X3: a twelfth word, items_cut, and its seat; CC45 N2: a thirteenth, named_absent, and its seat; CC45 S5: a fourteenth, senior_kept, and its seat; CC55 R4: a fifteenth, one_man, and its seat; CC55 T4: a sixteenth, hadiths, and its seat)',
+        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 16 && new Set(BW2.BW2_BLOCK_WHY).size === 16
         && [noOrder, first, behind, behindPlain, twoRead, twoReadNoOrder, oneRead, afterBook, beforeBook, unmarked, ctl].every((r) => BW2.BW2_BLOCK_WHY.includes(why27(r)))
-        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 9,
+        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 11,
         ascii(JSON.stringify([why27(unmarked), why27(ctl), bwSrc27.split('telemetry.blockWhy = ').length])));
       ok('CC27-Ce nothing else of the block moved: the gate reads the applied reading\'s parts and the understood ones, the floor is the one of before, and the judge is asked what it was asked',
         bwSrc27.includes("  if (band === 'adult' && !judged.unjudged && !partedTurn && !understoodTurn) {\n") && bwSrc27.includes('  const understoodTurn = understoodParts.length > 1;\n')

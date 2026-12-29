@@ -163,9 +163,11 @@ import {
   readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
 import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
+import { earFrame, earOpen } from '../lib/cc55-ear.js'; // CC55 U5: a preview's own event, never in production
 import { cc45DepthText } from '../lib/cc45-depth.js'; // CC45 G: the two longer settings' texts, as the owner's addendum of 27 Dec writes them
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
 import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
+import { startCaseLook } from '../lib/cc55-case.js'; // CC55 R3: the second look at the pages of the first men of the owner's list
 import { startAbsenceCheck, ABSENCE_FINDINGS } from '../lib/absence-check.js'; // CC33 W: the one check of a reply, before the server says that no text answers a question
 import { bw2SearchedJoined, bw2AbsenceOpen, questionPartSentence as absenceLineOf } from '../lib/before-writing-v2.js'; // CC33 W: the server's line of a question, and where both roads searched
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
@@ -1231,8 +1233,9 @@ export default async function handler(req, res) {
   // The legacy paths keep their thread IR, but domain/retrieval owns a separate current-turn IR.
   // No entity inferred from older turns may enter the stored query, prompt, answer or telemetry.
   const namedMan = band === 'adult' && !spoken && cureOn('WN'); // CC52B W: the man asked about, and no noun in his place
-  const currentPlan = planAsk([{ role: 'user', content: currentQuestionText }], { policyEnabled: true, namedMan });
-  const plan = planAsk(body.messages, { policyEnabled: true, namedMan });
+  const manRequest = namedMan && cureOn('GR'); // CC55 G: and a man asked for by a request ("I want the saying of Shaykh so-and-so"), or set before the question
+  const currentPlan = planAsk([{ role: 'user', content: currentQuestionText }], { policyEnabled: true, namedMan, manRequest });
+  const plan = planAsk(body.messages, { policyEnabled: true, namedMan, manRequest });
   const attribution = plan.attribution;
   const claimSubject = plan.claimSubject;
   // Two deliberately separate channels. A raw lexical capture may only remove its own exact
@@ -1259,7 +1262,7 @@ export default async function handler(req, res) {
   // A registered hadith is answered by the closed dispatcher with no model at all (runClosedDeenTurn): asking
   // a model about it would add a call to a turn that makes none.
   const closedDeenAnswers = currentRuntime === 'HADITH'
-    && !!runClosedDeenTurn(resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan }));
+    && !!runClosedDeenTurn(resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan, manRequest }));
   // Decided once, here, from the same text the grave-hazard check reads; answered at the hazard's seat inside the try block.
   // FIX 48 item 1(b): for the young and the teen reader (the narrower of the two claims, audienceBand above) a sentence the rule
   // did not catch is still the fixed text when it is no question, names a thing, seeks no help and carries a pornography word.
@@ -1311,7 +1314,7 @@ export default async function handler(req, res) {
   // is answered as that standalone form -- the two user turns it joins -- so that form is classified here too, before every call.
   const schoolDenied = !pornBlocked && !supportContact && (!graveHazardClass || hazardCandidate)
     && ([...new Set([currentQuestionText, readerOwnQuestionText])].some((text) => bannedSchoolQuestion(text) === 'deny')
-      || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan }).carried
+      || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute, namedMan, manRequest }).carried
         && bannedSchoolQuestion(latestUserTurns(body.messages).join('\n')) === 'deny'));
   const impermissibleForWarmup = effectiveRoute === 'GEN'
     ? classifyImpermissibleRequest(currentQuestionText)
@@ -1870,7 +1873,8 @@ export default async function handler(req, res) {
       gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
-        seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
+        spoken: !!spoken, seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
+        brief: !['deep', 'scholar'].includes(readRequestedDepth(body.depth)), // (the turn's own test of the setting: lib/before-writing-v2.js briefGate) CC55 A: in the brief setting the men asked are the owner's list (lib/cc55-brief.js; its switch and the question's words decide)
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -3177,7 +3181,7 @@ export default async function handler(req, res) {
     // dispatcher and the free brain's prefetch key. A WORLDLY verdict is applied here, at its producer.
     const storedContextLexical = resolveStoredContext(body.messages, {
       currentPlan,
-      lexicalRoute: effectiveRoute, namedMan,
+      lexicalRoute: effectiveRoute, namedMan, manRequest,
     });
     const storedContext = sorterState === 'worldly'
       ? { ...storedContextLexical, runtime: 'GENERAL', resolvedDomain: 'GENERAL' }
@@ -3550,9 +3554,11 @@ export default async function handler(req, res) {
           // CC30 L3: beside them, what the reading wrote of each of those parts in its own closed words (kind, needs, sources): the shelves of the
           // library are decided by them. A turn of two halves hands none (the product's own classifiers decide there).
           understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
+          understoodFollows: !readingForPath && !!readingOutcome && readingOutcome.reason === 'followup_written_parts', // CC55: those questions lean on what stands before them in the thread
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
           keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
           stretchRun: stretchGiven, // CC33 R
+          caseLook: cureOn('BO') && cureOn('R3') ? (given) => startCaseLook({ ...given, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null, // CC55 R3 (both switches off where they are not set)
           absenceCheck: absenceAsk, // CC33 W6 (Addendum 1): the check, for a turn of two parts or more this road answers itself whose release held the writer's own sentence of absence
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
@@ -3573,6 +3579,8 @@ export default async function handler(req, res) {
           // store's record id, characters the judge saw, characters the writer is given, the judge's decision, its place in the judge's
           // order) and every search of the turn (source, part, the form asked, words asked, hits). Strings built of numbers, record ids
           // and closed words by lib/before-writing-v2.js bw2WhyOf: no word of the reader, of a source or of the model.
+          // CC55 U5: on a preview alone and with its switch on, an adult's written turn carries one event more, to the asker alone; it is never logged and never kept
+          onEar: earOpen({ band, spoken }) ? (heard) => { const told = earFrame(heard); if (told) res.write(told); } : null,
           onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),
         });
       } finally {
@@ -3685,7 +3693,13 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.marksLent) ? { marksLent: t.marksLent } : {}), ...(Number.isInteger(t.nobodysHeld) ? { nobodysHeld: t.nobodysHeld } : {}), // CC48 M
           ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
           // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
-          ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}),
+          ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}), ...(Number.isInteger(t.hadithRows) ? { hadithRows: t.hadithRows } : {}), ...(Number.isInteger(t.hadithsTold) ? { hadithsTold: t.hadithsTold } : {}),
+          // CC55 E (an adult's written turn in the brief setting, the row CC55_BRIEF_ORDER on): the place in the owner's list of the man who answers each question (1 to 10; 11 outside it; 0 as it was), why the gate was open (one word of BRIEF_GATES),
+          // and how many of the ten had a row the judge kept, and one he called direct
+          ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(Number.isInteger(t.namesGiven) ? { namesGiven: t.namesGiven } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
+          ...(Number.isInteger(t.briefKept) ? { briefKept: t.briefKept, briefDirect: t.briefDirect } : {}),
+          // CC55 R3 (where the second look was asked): one closed word a question (CASE_LOOKS), the longest wait, and the tokens in and out
+          ...(typeof t.briefLook === 'string' && t.briefLook !== '' ? { briefLook: t.briefLook, briefLookMs: t.briefLookMs, briefLookIn: t.briefLookIn, briefLookOut: t.briefLookOut } : {}),
           // N: a scholar asked for by name -- his saying is asked (0/1); with 1: the kept rows that are his, the server's line that his text is absent
           // was said (0/1), the units held because they name him, a hand-over to the older road stood down (0/1); 1 where he is one of two men of
           // one family name and the part did not act
@@ -3699,6 +3713,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.encycMoved) ? { encycMoved: t.encycMoved, encycOwn: t.encycOwn } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
+          ...(Number.isInteger(t.namedOthersOut) ? { namedOthersOut: t.namedOthersOut } : {}), // CC55 R5: the rows of others a named man's direct page left out
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
           // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
           tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,

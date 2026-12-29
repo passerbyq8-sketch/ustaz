@@ -1,0 +1,15 @@
+{
+  "note": "The owner's order of the brief setting (28 Dec 2026, 19:45 Kuwait; order CC55): in the brief setting Ezik answers from the first of these who has the matter. `store`: his ids in the fatwa store (lib/fatwa-contract.js); `books`: the books of the library that are his word (lib/data/lib-catalog.js). A man with neither has no place yet: an id in `store` is all he needs. The order of this list is the owner's and nothing else in the code ranks these men.",
+  "order": [
+    { "place": 1, "name": "ابن باز", "store": ["binbaz"], "books": [] },
+    { "place": 2, "name": "اللجنة الدائمة", "store": ["lajna"], "books": ["FC-004542", "FC-004543"] },
+    { "place": 3, "name": "ابن عثيمين", "store": ["binothaimeen"], "books": [] },
+    { "place": 4, "name": "عثمان الخميس", "store": ["othmanalkhamees"], "books": [] },
+    { "place": 5, "name": "الإسلام سؤال وجواب (محمد صالح المنجد)", "store": ["almunajjid"], "books": [] },
+    { "place": 6, "name": "سعد الخثلان", "store": ["alkhathlan"], "books": [] },
+    { "place": 7, "name": "سليمان الماجد", "store": ["salmajed"], "books": [] },
+    { "place": 8, "name": "وليد السعيدان", "store": ["walid-alsaeedan"], "books": [] },
+    { "place": 9, "name": "خالد المصلح", "store": ["almosleh"], "books": [] },
+    { "place": 10, "name": "خالد المشيقح", "store": [], "books": [] }
+  ]
+}
