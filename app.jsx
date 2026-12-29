@@ -943,6 +943,12 @@ const EZ_I18N = {
     'x.659': 'طوّره: مساعد الراجحي',
     'x.660': 'وسائل التواصل:',
     'x.661': 'يقرأ في: {titles}',
+    'x.662': 'وصل الصوت حدّه لهذا اليوم. جرّب لاحقًا.',
+    'x.663': 'خدمة الصوت متوقّفة مؤقّتًا. جرّب بعد قليل.',
+    'x.664': 'لا أسمعك. قرّب الهاتف أو ارفع صوتك.',
+    'x.665': 'انتهت المكالمة لأنّي لم أسمع صوتًا.',
+    'x.666': '🚫 لم يُسمح باستخدام الميكروفون. افتح إعدادات التطبيق واسمح بالميكروفون.',
+    'x.667': '🚫 لم يُسمح باستخدام الميكروفون. اسمح به لهذا الموقع من إعدادات المتصفّح — رمز القفل بجانب العنوان — وتأكّد أنّ المتصفّح نفسه مسموحٌ له بالميكروفون في إعدادات الهاتف.',
     'p.12': 'نوع الملف غير مدعوم: {a} | {b}',
     'f.5': 'بلا اسم',
     'f.6': 'بلا نوع',
@@ -3481,6 +3487,12 @@ const EZ_I18N = {
     'x.659': 'Developed by: Musaed Al-Rajhi',
     'x.660': 'Contact:',
     'x.661': 'Reading in: {titles}',
+    'x.662': 'The voice has reached its limit for today. Try again later.',
+    'x.663': 'The voice service is temporarily down. Try again shortly.',
+    'x.664': 'I cannot hear you. Bring the phone closer or raise your voice.',
+    'x.665': 'The call ended because I heard no voice.',
+    'x.666': '🚫 Microphone use was not allowed. Open the app settings and allow the microphone.',
+    'x.667': '🚫 Microphone use was not allowed. Allow it for this site in the browser settings — the lock icon beside the address — then make sure it is on.',
     'p.12': 'File type not supported: {a} | {b}',
     'f.5': 'no name',
     'f.6': 'no type',
@@ -11773,6 +11785,18 @@ const CALL_QUIET_LINE_MS = 20000;
 const CALL_DEAF_MS = 8000;                 // a capture that stays suspended in the middle of his words: what was recorded is sent
 const CALL_QUIET_LINE = 'لا أسمعك. قرّب الهاتف أو ارفع صوتك.';
 const CALL_QUIET_END_LINE = 'انتهت المكالمة لأنّي لم أسمع صوتًا.';
+// ============================================================
+// VOICE3-M (2026-12-29) -- THE MICROPHONE BUTTON, and the PIN's own door
+// ============================================================
+// M7: the dictation button was the one door to the PIN sheet; with the button open to every adult the door stands on the version
+// line: a press of two seconds. Nothing is drawn for it, and it never opens for a child's profile (openPinDoor asks).
+const VOICE3_PIN_DOOR = true;
+const PIN_DOOR_HOLD_MS = 2000;
+// The button itself. Every end of a recording comes through one door (endDictation) and gives the text or a line.
+const VOICE3_DICTATE = true;
+const STT_DICT_MS = 25000;                 // one transcription of a dictation; no second try
+const DICT_MOST_MS = 120000;               // it ends by itself at two minutes, and the text comes as after a tap
+const DICT_LEAST_BYTES = 1500;
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
 // ============================================================
@@ -12382,15 +12406,31 @@ function useEz110() {
   return st;
 }
 
+// VOICE3-M7: a press of two seconds. Lifting, leaving or sliding the finger ends it; the phone's own long-press menu and selection are kept off this one line.
+function useEzHold(onHold) {
+  const t = useRef(null), at = useRef([0, 0]);
+  const off = () => { if (t.current) { clearTimeout(t.current); t.current = null; } };
+  useEffect(() => off, []);
+  if (!VOICE3_PIN_DOOR || typeof onHold !== 'function') return null;
+  return {
+    onPointerDown: (e) => { off(); at.current = [e.clientX, e.clientY]; t.current = setTimeout(() => { t.current = null; onHold(); }, PIN_DOOR_HOLD_MS); },
+    onPointerMove: (e) => { if (Math.abs(e.clientX - at.current[0]) > 12 || Math.abs(e.clientY - at.current[1]) > 12) off(); },
+    onPointerUp: off, onPointerLeave: off, onPointerCancel: off,
+    onContextMenu: (e) => e.preventDefault(),
+  };
+}
+const EZ_HOLD_STYLE = VOICE3_PIN_DOOR ? { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } : null;
+
 // ITEM 110 -- the owner's build mark: which design is lit and which build is serving it. Drawn only
 // where an identity is lit, so with the switch dark the sheet ends exactly where it did.
 // ROUND 4 (station 4): once «ب» is public the mark would show to every reader -- it is the OWNER's (and this machine's
 // local preview's), never a guest's.
-function Ez110Mark() {
+function Ez110Mark({ onHold }) {
   const ez = useEz110();
+  const hold = useEzHold(onHold);
   if (!ez.id || !(ez.owner || EZ110_OVERRIDE)) return null;
   return (
-    <p className="ez110-mark" style={{ margin: '18px 4px 6px', fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>
+    <p className="ez110-mark" {...hold} style={{ margin: '18px 4px 6px', fontSize: 12, color: 'var(--muted)', textAlign: 'center', ...EZ_HOLD_STYLE }}>
       {ezT('ez110.mark')} <bdi>{ezT('ez110.id.' + ez.id)}</bdi> <bdi dir="ltr">{ezikAppVersion()}</bdi>
     </p>
   );
@@ -29256,10 +29296,10 @@ function App() {
   const callClosingLineRef = useRef('');     // C2: said on the chat after the call has closed itself
   const micTakenAtRef = useRef([]);          // C4: when the microphone was taken away lately
   const micTakenRef = useRef(null);          // C4: what the live turn does when it is
-  const callWriteDown = async (blob, ctl) => {
+  const callWriteDown = async (blob, ctl, ms) => {
     const b64 = await blobToBase64(blob);
     let late = false;
-    const timer = VOICE3_CALL && ctl ? setTimeout(() => { late = true; ctl.abort(); }, STT_CALL_MS) : null;   // G3
+    const timer = ctl ? setTimeout(() => { late = true; ctl.abort(); }, ms) : null;   // G3
     try {
       const band = (() => { try { return deriveCaps(profileRef.current?.age).band; } catch (e) { return 'young'; } })();
       const r = await aiFetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime: blob.type, band }), ...(ctl ? { signal: ctl.signal } : {}) });
@@ -29278,7 +29318,7 @@ function App() {
     if (blob.size < 1500 || (!callTurnExemptRef.current && faintTurn(turnPeakRef.current))) return null;
     const ctl = new AbortController();
     const early = { done: false, text: '', error: '', drop: () => { early.done = false; try { ctl.abort(); } catch (e) {} } };
-    callWriteDown(blob, ctl).then((r) => { if (ctl.signal.aborted && !r.error) return; early.text = r.text; early.error = r.error; early.refused = !!r.refused; early.done = true; });
+    callWriteDown(blob, ctl, STT_CALL_MS).then((r) => { if (ctl.signal.aborted && !r.error) return; early.text = r.text; early.error = r.error; early.refused = !!r.refused; early.done = true; });
     return early;
   };
   // ---- VOICE3-C4: the microphone taken away (another app, a phone call, the system). ----
@@ -29436,7 +29476,7 @@ function App() {
     const exempt = callTurnExemptRef.current;
     callTurnExemptRef.current = false;
     if (!early && !exempt && faintTurn(peak)) { showCallError(FAINT_TURN_LINE); startCloudListening(); return; }
-    const wrote = early || await callWriteDown(blob, VOICE3_CALL ? new AbortController() : null);
+    const wrote = early || await callWriteDown(blob, VOICE3_CALL ? new AbortController() : null, STT_CALL_MS);
     const text = wrote.text, sttError = wrote.error;
     if (callGenRef.current !== myGen) { stopCloudAll(); return; }
     if (sttError) {
@@ -29842,6 +29882,7 @@ function App() {
   useEzikBackLayer(dimaOpen, () => setDimaOpen(false));
   useEzikBackLayer(pinDoorOpen, () => setPinDoorOpen(false));
   const closePinDoor = () => { if (ezikHistBack()) return; setPinDoorOpen(false); };
+  const openPinDoor = () => { if (VOICE3_PIN_DOOR && !childVoiceBlocked() && !hasFounderToken()) setPinDoorOpen(true); };   // VOICE3-M7
   // Home owns its own layers; the root covers screens and layers opened from any menu.
   useUsageSection(asmaaOpen ? 'asmaa' : sunanOpen ? 'sunan-day' : dimaOpen ? 'dima'
     : yahimmakOpen ? 'yahimmak' : aboutOpen || sourcesOpen || feedbackOpen || inboxOpen ? null
@@ -30128,7 +30169,7 @@ function App() {
   useEffect(() => {
     const recognition = ezNewRecognition();
     if (!recognition) { recognitionRef.current = null; return; }
-    recognition.ezikFounderOnly = true; // D27: recheck owner at every start, including automatic restarts
+    recognition.ezikFounderOnly = !VOICE3_DICTATE; // D27: recheck owner at every start, including automatic restarts. VOICE3-M6: the button is no longer the owner's alone
     recognition.lang = 'ar-SA';
     recognition.continuous = true;       // keep listening across pauses until the user taps the mic off
     recognition.interimResults = true;
@@ -31424,7 +31465,7 @@ function App() {
   // The Google engine is not used here at all -- it mishears Kuwaiti Arabic and cannot be tuned,
   // and a round-trip proof (our own TTS -> /api/stt) came back letter-perfect. DICTATE_CLOUD=false
   // restores the Web Speech path untouched.
-  const DICTATE_CLOUD = false; // OFF until the silent failure after the second tap is measured (call mode is unaffected)
+  const DICTATE_CLOUD = VOICE3_DICTATE; // VOICE3-M8: true. The silent failure was measured (VOICE1, M1): the recorder was listened to only after the second tap
   const inputElRef = useRef(null);
   // SIMPLE1 ADD3 1: the field's placeholder stays on one line, whole: it steps down when the field is narrower than its words
   useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD ? ezZadFitPlaceholder : null, ta => ta.getAttribute('placeholder'));
@@ -31441,62 +31482,88 @@ function App() {
   // The composer grows from STATE, not from the keystroke: dictation fills it programmatically
   // and an onChange-only resize would leave a one-line box holding six lines of speech.
   useEffect(() => { const el = inputElRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; }, [input]);
-  const dictStreamRef = useRef(null);
-  const dictRecRef = useRef(null);
-  const dictChunksRef = useRef([]);
-  const stopDictAll = () => {
-    try { if (dictRecRef.current && dictRecRef.current.state !== 'inactive') dictRecRef.current.stop(); } catch (e) {}
-    dictRecRef.current = null;
-    try { dictStreamRef.current?.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
-    dictStreamRef.current = null;
+  // ---- VOICE3-M1: the dictation through our own service (tap to record, tap again for the text). ----
+  // It used to listen to its recorder only after the second tap: a track that ended or a recorder that failed before it left no
+  // text and no word. Now the recorder and the track are listened to from the first tap, and whatever ends the recording -- a tap,
+  // the system, two minutes, the reader leaving the chat, his question sent -- comes to endDictation, once.
+  const dictAskRef = useRef(null);           // the permission is being waited for: { off }
+  const dictLineRef = useRef('');            // a line whose reader had left the chat: said when he is back
+  const dictNowRef = useRef(null);           // the live recording: { mr, stream, chunks, over, at, watch, ended }
+  const [dictWait, setDictWait] = useState(false);   // M3: the text is on its way
+  const mayDictate = () => !childVoiceBlocked() && hasValidAIConsent();   // M6: the call's own rights
+  const sayNoRight = () => { if (childVoiceBlocked()) showChildVoiceNotice(setVoiceError); else showCallError(EZ_SPEECH_NO_CONSENT); };
+  const dictMicLine = (e) => {               // M5: the call's own list, with "the call" taken out where it stands
+    const full = micErrorMessage(e), at = full.lastIndexOf(' (رمز: ');
+    const line = full.slice(0, at).replace(/،? ثم أعد الدخول للمكالمة/, ''), code = full.slice(at);
+    return ezX(line) + (EZ_LANG === EZ_LANG_FALLBACK ? code : code.replace('رمز: ', ''));
   };
   const startCloudDictation = async () => {
-    if (!hasFounderToken()) return;
-    // The cloud dictation recorder, on the same terms as everything else: no consent, no
-    // getUserMedia. startListening already refuses above this, so this is the second barrier.
-    if (!hasValidAIConsent()) { setIsListening(false); setVoiceError(EZ_SPEECH_NO_CONSENT); setTimeout(() => setVoiceError(''), 6000); return; }
+    if (dictAskRef.current || dictNowRef.current || dictWait) return;   // a tap while the permission is waited for opens no second microphone
+    // No consent, no getUserMedia. startListening already refuses above this, so this is the second barrier.
+    if (!mayDictate()) { sayNoRight(); return; }
+    const ask = dictAskRef.current = { off: false };
+    let stream = null;
     try {
-      dictStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!hasFounderToken() || !hasValidAIConsent()) { stopDictAll(); setIsListening(false); return; }
-      dictChunksRef.current = [];
-      const mr = new MediaRecorder(dictStreamRef.current, pickRecMime());
-      mr.ondataavailable = (e) => { if (e.data && e.data.size) dictChunksRef.current.push(e.data); };
-      dictRecRef.current = mr;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (ask.off || !mayDictate()) {
+        stream.getTracks().forEach((t) => t.stop());
+        if (!mayDictate()) sayNoRight();
+        return;
+      }
+      const mr = new MediaRecorder(stream, pickRecMime());
+      const now = { mr, stream, chunks: [], at: Date.now(), over: null, watch: null, ended: false };
+      const end = () => endDictation(now);
+      now.over = new Promise((resolve) => mr.addEventListener('stop', resolve));
+      mr.addEventListener('dataavailable', (e) => { if (e.data && e.data.size) now.chunks.push(e.data); });
+      mr.addEventListener('stop', end);
+      mr.addEventListener('error', end);
+      stream.getTracks().forEach((t) => t.addEventListener('ended', end));
       mr.start(250);
+      // The track may end with no event, and the consent may go in another tab: looked at while it records. M4: two minutes.
+      now.watch = setInterval(() => {
+        if (Date.now() - now.at >= DICT_MOST_MS || !mayDictate() || stream.getTracks().some((t) => t.readyState === 'ended')) end();
+      }, 500);
+      dictNowRef.current = now;
       setIsListening(true);
     } catch (e) {
-      stopDictAll();
+      try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (x) {}
       setIsListening(false);
-      setVoiceError('\u0644\u0645 \u0623\u062A\u0645\u0643\u0651\u0646 \u0645\u0646 \u0641\u062A\u062D \u0627\u0644\u0645\u0627\u064A\u0643.');
-      setTimeout(() => setVoiceError(''), 6000);
-    }
+      showCallError(dictMicLine(stream ? { name: String((e && (e.name || e.code)) || '') || 'Error', afterOpen: true } : e));
+    } finally { if (dictAskRef.current === ask) dictAskRef.current = null; }
   };
-  const stopCloudDictation = async () => {
-    if (!hasFounderToken()) { stopDictAll(); setIsListening(false); return; }
-    const mr = dictRecRef.current;
+  const endDictation = async (now) => {
+    if (!now || now.ended) return;
+    now.ended = true;
+    clearInterval(now.watch);
+    if (dictNowRef.current === now) dictNowRef.current = null;
     setIsListening(false);
-    if (!mr) { stopDictAll(); setVoiceError('DBG A no-recorder'); setTimeout(() => setVoiceError(''), 8000); return; }
-    const blob = await new Promise((resolve) => {
-      mr.onstop = () => { try { resolve(new Blob(dictChunksRef.current, { type: mr.mimeType || 'audio/webm' })); } catch (e) { resolve(null); } };
-      try { mr.stop(); } catch (e) { resolve(null); }
-    });
-    stopDictAll();
-    if (!blob || blob.size < 1500) { setVoiceError('DBG B bytes=' + (blob ? blob.size : -1)); setTimeout(() => setVoiceError(''), 8000); return; }
-    const b64 = await blobToBase64(blob);
-    if (!hasFounderToken()) return;
-    let text = '';
+    setDictWait(true);
+    try { if (now.mr.state !== 'inactive') now.mr.stop(); } catch (e) {}
+    now.stream.getTracks().forEach((t) => t.stop());   // the microphone is let go of at once; the recorder's last piece still comes
+    let line = '';
     try {
-      const band = (() => { try { return deriveCaps(profileRef.current?.age).band; } catch (e) { return 'young'; } })();
-      const r = await aiFetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime: blob.type, band }) });
-      if (r.ok) { const d = await r.json(); text = String(d.text || '').trim(); } else { setVoiceError('DBG C http=' + r.status); setTimeout(() => setVoiceError(''), 8000); return; }
-    } catch (e) { setVoiceError('DBG E ' + String(e && e.message).slice(0, 40)); setTimeout(() => setVoiceError(''), 8000); return; }
-    if (!text) {
-      setVoiceError('\u0644\u0645 \u0623\u0633\u0645\u0639\u0643\u060C \u062D\u0627\u0648\u0644 \u0645\u0631\u0651\u0629\u064B \u0623\u062E\u0631\u0649.');
-      setTimeout(() => setVoiceError(''), 5000);
-      return;
-    }
-    setInput((baseTextRef.current || '') + text);
-  };  const startListening = async () => {
+      await Promise.race([now.over, new Promise((r) => setTimeout(r, 1500))]);
+      if (!mayDictate()) { sayNoRight(); return; }     // nothing is sent once the right is gone
+      const blob = new Blob(now.chunks, { type: now.mr.mimeType || 'audio/webm' });
+      const wrote = blob.size < DICT_LEAST_BYTES ? { text: '', error: '' } : await callWriteDown(blob, new AbortController(), STT_DICT_MS);
+      // M2: added to what stands in the box NOW -- typed meanwhile, or emptied by a question already sent
+      if (wrote.text) setInput((cur) => joinSpeech(cur, wrote.text));
+      else line = wrote.error || 'لم أسمعك، حاول مرّةً أخرى.';
+    } catch (e) { line = sttErrorMessage(500); }
+    finally { setDictWait(false); }
+    if (line && inputElRef.current) showCallError(line); else dictLineRef.current = line;
+  };
+  const stopDictAll = () => {
+    if (dictAskRef.current) dictAskRef.current.off = true;
+    if (dictNowRef.current) endDictation(dictNowRef.current);
+  };
+  // The question was sent, or the chat's own field is no longer on the screen (another screen, the call, a notice): the recording ends there.
+  useEffect(() => {
+    if (!VOICE3_DICTATE) return;
+    if (isLoading || !inputElRef.current) stopDictAll();
+    if (dictLineRef.current && inputElRef.current) { showCallError(dictLineRef.current); dictLineRef.current = ''; }
+  });
+  const startListening = async () => {
     if (childVoiceBlocked()) {                                   // غ‑٣: لا getUserMedia ولا recognition.start
       showChildVoiceNotice(setVoiceError);
       return;
@@ -31504,10 +31571,9 @@ function App() {
     // بلا موافقة: لا يُفتح الميكروفونُ إطلاقاً — لا تسجيلٌ يُرسَل إلى ElevenLabs ولا جلسةُ
     // تعرُّفٍ يفتحها المتصفّح. فشلٌ آمنٌ صامتٌ إلى الوضعِ المحلّيّ.
     if (!hasValidAIConsent()) { setAiConsent(aiConsentStatus()); return; }
-    if (!hasFounderToken()) return;
+    if (!VOICE3_DICTATE && !hasFounderToken()) return;
     if (DICTATE_CLOUD) {
       if (isSpeaking) stopSpeaking();
-      baseTextRef.current = input && !/\s$/.test(input) ? input + ' ' : input;
       setVoiceError('');
       await startCloudDictation();
       return;
@@ -31531,7 +31597,7 @@ function App() {
       setTimeout(() => setVoiceError(''), 6000);
       return;
     }
-    if (!hasFounderToken()) { shouldListenRef.current = false; setIsListening(false); return; }
+    if (!VOICE3_DICTATE && !hasFounderToken()) { shouldListenRef.current = false; setIsListening(false); return; }
     if (isSpeaking) stopSpeaking();
     // Snapshot the current box (typed or previously dictated, incl. hand-edits) as the base.
     // New speech is appended AFTER it — nothing already there is erased or replaced.
@@ -31548,7 +31614,7 @@ function App() {
   };
 
   const stopListening = () => {
-    if (DICTATE_CLOUD) { stopCloudDictation(); return; }
+    if (DICTATE_CLOUD) { endDictation(dictNowRef.current); return; }
     // User tapped the mic off: prevent the onend auto-restart and keep the text in the box.
     shouldListenRef.current = false;
     if (recognitionRef.current) recognitionRef.current.stop();
@@ -32582,6 +32648,7 @@ function App() {
     // Force the dictation mic off (never modify it — just ensure it is not running).
     shouldListenRef.current = false;
     try { recognitionRef.current?.stop(); } catch (e) {}
+    if (VOICE3_DICTATE) stopDictAll();
     cancelAudio();
     callActiveRef.current = false;
     callTranscriptRef.current = '';
@@ -33329,7 +33396,9 @@ function App() {
   // into. So each closer presses the layer's own entry directly — the `ezikHistBack()` idiom the
   // home's own layer handlers use — and falls back to closing the state when this app owns no
   // entry to spend. The device button is unaffected: it still resolves through the hook above.
-  if (aboutOpen) return <EzikAboutSheet onBack={() => { if (ezikHistBack()) return; setAboutOpen(false); }} />;
+  // VOICE3-M7: the PIN sheet opened from the version line stands over the sheet that line is on, and its back returns there.
+  if (VOICE3_PIN_DOOR && pinDoorOpen && (aboutOpen || screen === 'settings') && !childVoiceBlocked() && !hasFounderToken()) return <UnlockSheet onUnlocked={() => { setFounderUnlocked(true); closePinDoor(); }} onBack={closePinDoor} />;
+  if (aboutOpen) return <EzikAboutSheet onBack={() => { if (ezikHistBack()) return; setAboutOpen(false); }} onPinDoor={openPinDoor} />;
   if (sourcesOpen) return <EzikSourcesSheet onBack={() => { if (ezikHistBack()) return; setSourcesOpen(false); }} />;
   if (sunanOpen) return <EzikSunanSection onBack={() => { if (ezikHistBack()) return; setSunanOpen(false); }} />;
   // YAHIMMAK. A surah row of lesson one opens the mushaf AT that surah, through the same state the mushaf screen reads.
@@ -33419,7 +33488,7 @@ function App() {
   // immediately and with no PIN. The parental screen it used to stand in front of has not moved
   // an inch or lost its lock: it is reached from the التحكم row inside, which is the only thing
   // in the app that still opens the gate.
-  if (screen === 'settings') return <SettingsSheet theme={theme} onTheme={chooseTheme} onBack={goEzikBack} onOpenControl={() => openEzikSheet('parentGate')} a11y={a11y} onA11y={setA11y} onA11yReset={resetA11y} aiConsent={aiConsent} aiConsentBy={aiConsentGrantedBy()} onWithdrawAI={declineAIConsent} onReviewAI={() => setAiConsentReview(true)} profile={profile} onSaveProfile={saveProfileFields} />;
+  if (screen === 'settings') return <SettingsSheet theme={theme} onTheme={chooseTheme} onBack={goEzikBack} onOpenControl={() => openEzikSheet('parentGate')} a11y={a11y} onA11y={setA11y} onA11yReset={resetA11y} aiConsent={aiConsent} aiConsentBy={aiConsentGrantedBy()} onWithdrawAI={declineAIConsent} onReviewAI={() => setAiConsentReview(true)} profile={profile} onSaveProfile={saveProfileFields} onPinDoor={openPinDoor} />;
   // S98: المفضلة. A sheet, opened from the chat's drawer, handed everything it draws.
   if (screen === 'favorites') return <FavoritesScreen items={shownFavs} total={myFavs.length} kind={favKind} onKind={setFavKind} counts={favCounts} query={favQuery} onQuery={setFavQuery} searching={favResults !== null} liveChatIds={liveChatIds} onBack={goEzikBack} onOpenChat={openFavoriteChat} onRemove={removeFavorite} age={profile?.age} tashkeel={tashkeelOn} />;
   // غ‑٣: ملفُّ طفلٍ (أو ملفٌّ يتعذّر تحديدُه) لا يدخل شاشةَ المكالمة — يُعرَض التنبيهُ ومعه طريقُ رجوع.
@@ -33870,19 +33939,19 @@ function App() {
           </button>
           <button
             onClick={isListening ? stopListening : startListening}
-            disabled={isLoading || !hasFounderToken()}
-            {...(hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}
+            disabled={isLoading || (VOICE3_DICTATE ? dictWait || childVoiceBlocked() : !hasFounderToken())}
+            {...(VOICE3_DICTATE || hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}
             aria-label={'\u0625\u0645\u0644\u0627\u0621 \u0635\u0648\u062a\u064a'}
             {...(uiLang === 'ar' ? null : { 'aria-label': ezT('chat.dictate') })}
             className="ez-anim"
             style={{
               ...s.micBtn,
-              background: isListening ? 'var(--red-deep)' : 'var(--tint)',
+              background: isListening || dictWait ? 'var(--red-deep)' : 'var(--tint)',
               animation: isListening ? 'pulse 1.2s ease-in-out infinite' : 'none',
-              opacity: isLoading || !hasFounderToken() ? 0.4 : 1,
+              opacity: isLoading || (VOICE3_DICTATE ? childVoiceBlocked() : !hasFounderToken()) ? 0.4 : 1,
             }}
           >
-            {isListening ? <MicOffIcon size={20} color="var(--on-accent)" /> : <MicIcon size={20} color="var(--red)" />}
+            {isListening || dictWait ? <MicOffIcon size={20} color="var(--on-accent)" /> : <MicIcon size={20} color="var(--red)" />}
           </button>
           {/* Live call -- the entry D85 removed, restored here. It sets the screen and NOTHING
               else, which is precisely how the guard ORDER is preserved: the screen chain runs
@@ -36473,7 +36542,8 @@ function ezScholarShown(name, id) {
 // dictionary for the same reason the four paragraphs above are: it is his own sentence.
 let EZIK_SOURCES_SEAL = ezT('c.EZIK_SOURCES_SEAL');
 
-function EzikAboutSheet({ onBack }) {
+function EzikAboutSheet({ onBack, onPinDoor }) {
+  const hold = useEzHold(onPinDoor);   // VOICE3-M7: this line is the one everybody has; the settings' own is drawn only where the owner's code is held
   // ITEM 110 -- seven presses on the text inside four seconds open the owner's code field; nothing
   // is drawn before that, so the sheet a reader sees is the sheet of the commit before. The
   // diagnostics panel exists only where a part is lit.
@@ -36514,7 +36584,7 @@ function EzikAboutSheet({ onBack }) {
           <p style={s.asmaaPara}>{EZIK_SOURCES_SEAL}</p>
         </section>
       ) : null}
-      {ez.fix ? <p className="ez110-version" style={{ margin: '14px 4px 4px', fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>{ezT('fix.about.version', { v: ezikAppVersion() })}</p> : null}
+      {ez.fix ? <p className="ez110-version" {...hold} style={{ margin: '14px 4px 4px', fontSize: 12, color: 'var(--muted)', textAlign: 'center', ...EZ_HOLD_STYLE }}>{ezT('fix.about.version', { v: ezikAppVersion() })}</p> : null}
       {askCode ? <Ez110UnlockField /> : null}
       {(ez.id || ez.safe || ez.fix) && (ez.owner || EZ110_OVERRIDE) ? <Ez110Diag /> : null}
     </EzShell>
@@ -47445,7 +47515,7 @@ function EzikSchedClipLine() {
     </div>
   );
 }
-function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, onA11yReset, aiConsent, aiConsentBy, onWithdrawAI, onReviewAI, profile, onSaveProfile }) {
+function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, onA11yReset, aiConsent, aiConsentBy, onWithdrawAI, onReviewAI, profile, onSaveProfile, onPinDoor }) {
   // S90 -- التحكم. The single row that leads to the parental area, and the ONLY thing left in
   // the app that opens the PIN gate. Everything above it -- the theme/dark choice and the
   // interface style -- is reached without a PIN, which is the whole point of this screen: a
@@ -47953,7 +48023,7 @@ function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, on
         </EzShellGroup>
         )}
       </div>
-      <Ez110Mark />
+      <Ez110Mark onHold={onPinDoor} />
     </EzShell>
   );
 }
