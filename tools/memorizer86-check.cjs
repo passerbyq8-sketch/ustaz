@@ -278,9 +278,9 @@ ok(appNoComments.length > 0 && !/defaultPlaybackRate/.test(appNoComments), 'defa
 // JUZ1 (2026-12-29): a lesson of the Path has a player of its own with a speed of its own. It is cut out by its component's
 // two ends and counted apart; everything outside it, the recitation's one player first, is held to the same single write.
 const juzAt = appNoComments.indexOf('function EzZadJuzLesson('), juzEnd = juzAt < 0 ? -1 : appNoComments.indexOf('\nfunction ', juzAt + 10);
-const juzSrc = juzEnd > juzAt ? appNoComments.slice(juzAt, juzEnd) : '', outsideJuz = juzSrc ? appNoComments.slice(0, juzAt) + appNoComments.slice(juzEnd) : appNoComments;
+const juzSrc = juzEnd > juzAt ? appNoComments.slice(juzAt, juzEnd) : '', outsideJuz = appNoComments.split(juzSrc || '\0').join('');
 ok((outsideJuz.match(/playbackRate/g) || []).length === 1, 'playbackRate is written in exactly one place');
-ok(!juzSrc || ((juzSrc.match(/playbackRate/g) || []).length === 1 && !/playRecitation/.test(juzSrc)), 'the lesson of the Path writes the speed once, on its own player, and never calls the recitation');
+ok(juzSrc.length > 0 && (juzSrc.match(/playbackRate/g) || []).length === 1 && !/playRecitation/.test(juzSrc), 'the lesson of the Path writes the speed once, on its own player, and never calls the recitation');
 const memScreen = appSrc.slice(appSrc.indexOf('function MemorizeScreen('), appSrc.indexOf('\nfunction ', appSrc.indexOf('function MemorizeScreen(') + 10));
 ok(memScreen.length > 0 && (memScreen.match(/onPlayVerse\(selectedSurah, a, prefs\.speed, prefs\.kids \? MEM86_KIDS_RECITER : undefined\)/g) || []).length === 2, 'only the memorizer passes a speed (and, with the children switch, the one other folder) -- in the loop and in «repeat»');
 ok(memScreen.length > 0 && /for \(let round = 0; round < prefs\.repR; round\+\+\)\n\s*for \(let a = startAyah; a <= last; a\+\+\)\n\s*for \(let k = 0; k < prefs\.repA; k\+\+\)/.test(memScreen), 'each ayah repeats repA times, the whole range repR times, to the chosen last ayah');
