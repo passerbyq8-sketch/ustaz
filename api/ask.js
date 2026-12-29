@@ -1872,7 +1872,7 @@ export default async function handler(req, res) {
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
         seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
-        brief: (readRequestedDepth(body.depth) || 'brief') === 'brief', // CC55 A: in the brief setting the men asked are the owner's list (lib/cc55-brief.js; its switch and the question's words decide)
+        brief: !['deep', 'scholar'].includes(readRequestedDepth(body.depth)), // (the turn's own test of the setting: lib/before-writing-v2.js briefGate) CC55 A: in the brief setting the men asked are the owner's list (lib/cc55-brief.js; its switch and the question's words decide)
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -3689,6 +3689,10 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
           // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
           ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}),
+          // CC55 E (an adult's written turn in the brief setting, the row CC55_BRIEF_ORDER on): the place in the owner's list of the man who answers each question (1 to 10; 11 outside it; 0 as it was), why the gate was open (one word of BRIEF_GATES),
+          // and how many of the ten had a row the judge kept, and one he called direct
+          ...(Array.isArray(t.briefPlace) ? { briefPlace: t.briefPlace } : {}), ...(typeof t.briefGate === 'string' && t.briefGate !== '' ? { briefGate: t.briefGate } : {}),
+          ...(Number.isInteger(t.briefKept) ? { briefKept: t.briefKept, briefDirect: t.briefDirect } : {}),
           // N: a scholar asked for by name -- his saying is asked (0/1); with 1: the kept rows that are his, the server's line that his text is absent
           // was said (0/1), the units held because they name him, a hand-over to the older road stood down (0/1); 1 where he is one of two men of
           // one family name and the part did not act

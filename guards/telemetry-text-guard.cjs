@@ -540,6 +540,10 @@ const KEEP_FIELDS = [
   'schoolsUntold', 'schoolsGiven',
   // CC47 B (the same order): the kept rows the writer was not handed, the paragraphs over the ceiling (two numbers)
   'rowsLeftOut', 'parasUnsent',
+  // CC55 E (order of 2026-12-29). [bw2] -- on an adult's written turn in the brief setting where the row CC55_BRIEF_ORDER is on, and on no other: briefPlace (for each question a number, 0 to 11: the place in the owner's list of the man
+  // who answers it), briefGate (one word of the frozen list BRIEF_GATES, lib/cc55-brief.js: why the list was not gone down), briefKept and briefDirect (how many of the ten had a row the judge kept, and a direct one). Numbers and one
+  // closed word: never a name, an id, a row or a word of the question. Rows CC55-Ea to Ec (speed-bw2).
+  'briefPlace', 'briefGate', 'briefKept', 'briefDirect',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
   // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
   // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with
