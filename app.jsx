@@ -11703,6 +11703,69 @@ const ezEarText = (text, ctx) => {
 };
 
 // ============================================================
+// VOICE3-G (2026-12-29) -- THE SOUND: where a long sentence may be cut, how long a request may take, and the true line for each failure
+// ============================================================
+// G2: 593 of 1,928 requests were above 200 letters, and the first one of an answer (nothing is heard before its whole sound is made)
+// was 171 in the middle. A comma is fit for a cut only outside a quotation, a bracket, a card, a verse or the words of a hadith, and
+// never between a hadith and its book, a ruling and its condition or exception, or between numbers. EZ_CUT marks the fit commas until the pieces are made; no voice hears it.
+const VOICE3_SOUND = true;
+const EZ_CUT = '\uE002', EZ_PIECE_MAX = 200, EZ_PIECE_FIRST = 120, EZ_PIECE_MIN = 40;
+const EZ_CUT_HOLY = /(?:رسول الله|النبي|نبي الله|عليه وسلم|\uFDFA|تعالى|سبحانه|عز وجل|جل وعلا|الآية|حديث|مرفوعا|قرأ|بلفظ|رواية|لفظ)[^:]{0,60}$/;
+const EZ_CUT_NOT_NEXT = /^[ \t]*(?:[0-9\u0660-\u0669]|و?(?:رواه|أخرجه|متفق عليه|لا يثبت|صححه|حسنه|ضعفه|ذكره|ذكرته)(?=[\s.،]|$)|وهو (?:صحيح|حسن|ضعيف|منكر|موضوع|باطل|لا أصل)|(?:إلا|سوى|بشرط|شرط|ما لم|ما دام|ما دامت|إذا|إن|لو|لكن|ولكن|غير أن|إلى أن|حتى)(?=\s))/;
+const ezCutMarks = (text) => {
+  const src = String(text == null ? '' : text);
+  if (!VOICE3_SOUND) return src;
+  let out = '', deep = 0, straight = false, card = 0, holy = false, sentence = '';
+  for (const m of src.matchAll(/<(\/?)[a-z]+\b(?:"[^"]*"|'[^']*'|[^>"'])*>|[\s\S]/g)) {
+    const c = m[0];
+    out += c;
+    if (c.length > 1) { if (m[1]) card = Math.max(0, card - 1); else if (!/\/>$/.test(c)) card++; continue; }
+    if (c === '\n') { deep = 0; straight = false; holy = false; sentence = ''; continue; }
+    if (/[«\u201C(\uFD3F\[{]/.test(c)) deep++;
+    else if (/[»\u201D)\uFD3E\]}]/.test(c)) deep = Math.max(0, deep - 1);
+    else if (c === '"') straight = !straight;
+    else if (c === ':') holy = holy || EZ_CUT_HOLY.test(ezEarBare(sentence).slice(-90));
+    else if (/[.!?\u061F\u061B]/.test(c) && /^\s/.test(src.slice(m.index + 1, m.index + 2)) && !deep && !straight) { holy = false; sentence = ''; continue; }
+    else if ((c === '\u060C' || c === ',') && !deep && !straight && !card && !holy
+      && !/[0-9\u0660-\u0669]\s*$/.test(src.slice(Math.max(0, m.index - 3), m.index)) && /^\s/.test(src.slice(m.index + 1, m.index + 2))
+      && !EZ_CUT_NOT_NEXT.test(ezEarBare(src.slice(m.index + 1, m.index + 60)))) out += EZ_CUT;
+    sentence += c;
+  }
+  return out;
+};
+const ezFitPieces = (chunks, first) => {   // first: the first request of the answer is among them
+  if (!VOICE3_SOUND) return chunks;
+  const out = [];
+  for (const chunk of chunks) {
+    let plain = ''; const cuts = [];
+    for (const c of String(chunk)) { if (c === EZ_CUT) cuts.push(plain.length); else plain += c; }
+    let start = 0;
+    const long = (a, b) => plain.slice(a, b).trim().length;
+    while (true) {
+      const lead = first && !out.length;
+      if (long(start) <= (lead ? EZ_PIECE_FIRST : EZ_PIECE_MAX)) break;
+      const fit = cuts.filter((c) => c > start && long(start, c) >= EZ_PIECE_MIN && long(c) >= EZ_PIECE_MIN);
+      if (!fit.length) break;                                                       // no fit comma: the piece stays whole
+      const near = fit.filter((c) => long(start, c) <= EZ_PIECE_MAX);
+      const at = lead || !near.length ? fit[0] : near[near.length - 1];
+      out.push(plain.slice(start, at).trim());
+      start = at;
+    }
+    const rest = plain.slice(start).trim();
+    if (/[\u0621-\u064A\u0671-\u06D3A-Za-z0-9\u0660-\u0669]/.test(rest)) out.push(rest);   // a stop alone is no request
+  }
+  return out;
+};
+// G3: one request of the voice, then one more try. G4: the line says what happened.
+const VOICE_REQUEST_MS = 12000;
+const VOICE_LIMIT_LINE = 'وصل الصوت حدّه لهذا اليوم. جرّب لاحقًا.';
+const VOICE_DEAD_LINE = 'خدمة الصوت متوقّفة مؤقّتًا. جرّب بعد قليل.';
+const VOICE_NET_LINE = '🔇 تعذّر تشغيل الصوت — تحقّق من الاتصال وحاول مرة أخرى.';
+const ezVoiceTryAgain = (why) => why === 'net' || why === 'late' || why === 'empty' || why === 408 || why >= 500;   // a used-up allowance or a refusal is not asked twice
+const ezVoiceLine = (why) => (why === 429 ? VOICE_LIMIT_LINE : why === 'net' ? VOICE_NET_LINE : VOICE_DEAD_LINE);
+// ---- the end of VOICE3's own block (the guards lift it whole) ----
+
+// ============================================================
 // تجهيز النص لسجل الأهل (عرض فقط) — مثل formatForTTS لكنه يُبقي نصّ الآية مقروءاً
 // ============================================================
 // الصوت يحذف الآية (يسمعها الطفل من القارئ)، أما الأهل فيجب أن يَرَوا نصّها في السجلّ.
@@ -30742,6 +30805,36 @@ function App() {
     // مفتاح A/B: تجريد التشكيل من النصّ المُرسَل للنطق فقط (العرض يبقى مُشَكَّلاً)
     const spokenText = STRIP_TASHKEEL_FOR_TTS ? stripAllTashkeel(textForTTS) : textForTTS;
 
+    // VOICE3-G3/G4: twelve seconds, one more try, then the failure travels to the player with its line, and is said when the reading
+    // comes to that sentence (it used to be said while the sentence before it was still heard, and to go before it was reached).
+    if (VOICE3_SOUND) {
+      const askVoice = async () => {
+        const ctl = new AbortController();
+        let late = false;
+        const timer = setTimeout(() => { late = true; ctl.abort(); }, VOICE_REQUEST_MS);
+        const off = () => ctl.abort();
+        if (signal) { if (signal.aborted) off(); else signal.addEventListener('abort', off); }
+        try {
+          const response = await aiFetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: spokenText, gender: profileRef.current?.gender, band: bandForVoice }),
+            signal: ctl.signal,
+          });
+          if (!response.ok) return { why: response.status };
+          const blob = await response.blob();
+          return blob && blob.size === 0 ? { why: 'empty' } : { blob };
+        } catch (e) { return { why: late ? 'late' : 'net' }; }
+        finally { clearTimeout(timer); if (signal) signal.removeEventListener('abort', off); }
+      };
+      let got = await askVoice();
+      if (!isCurrent()) return null;
+      if (!got.blob && ezVoiceTryAgain(got.why)) { got = await askVoice(); if (!isCurrent()) return null; }
+      if (got.blob) return { kind: 'blob', url: URL.createObjectURL(got.blob), consumed: false };
+      console.warn('ElevenLabs TTS failed (' + got.why + ') — failing safe: no audio, no system-voice fallback');
+      return { kind: 'failed', line: ezVoiceLine(got.why) };
+    }
+
     // ElevenLabs TTS — نُحضّر الـ blob فقط، ولا نُشغّل ولا نسحب التركيز هنا
     try {
       const response = await aiFetch('/api/tts', {
@@ -30783,6 +30876,12 @@ function App() {
     cancelAudio();
     if (callTalkRef.current) callTalkRef.current();
   };
+  const sayVoiceLine = (line) => {      // the line of a failure, for six seconds; the word tells the reading to stop
+    setVoiceError(line);
+    setTimeout(() => setVoiceError((v) => (v === line ? '' : v)), 6000);
+    return 'failed';
+  };
+  const voicePlacesRef = useRef(new Map());   // VOICE3-G6: an answer's text -> where its sound ended, while the page lives
   const playPreparedSpeech = async (prepPromise, myId) => {
     const isCurrent = () => myId === undefined || myId === sequenceIdRef.current;
     if (!prepPromise) return;
@@ -30793,8 +30892,10 @@ function App() {
       if (r.kind === 'blob' && r.url) { r.consumed = true; URL.revokeObjectURL(r.url); }
       return;
     }
+    if (r.kind === 'failed') return sayVoiceLine(r.line);   // VOICE3-G5: the reading stops here
     r.consumed = true;
     takeAudioFocus();
+    let broken = false;                                       // VOICE3-G5: a sound that does not play is a sentence not heard
     if (r.kind === 'blob') {
       const audio = audioElRef.current || (audioElRef.current = new Audio());  // REUSE the unlocked element (iOS)
       audioRef.current = audio;
@@ -30812,8 +30913,9 @@ function App() {
         };
         audioDoneRef.current = finish;                                   // lets takeAudioFocus cancel cleanly
         const guard = () => { if (myPlay === audioPlayTokenRef.current) finish(); };  // ignore stale events
+        const bad = () => { if (VOICE3_SOUND && myPlay === audioPlayTokenRef.current) broken = true; guard(); };
         audio.onended = guard;
-        audio.onerror = guard;
+        audio.onerror = bad;
         audio.onpause = () => {                           // H4
           if (myPlay !== audioPlayTokenRef.current) return;   // a stale event
           finish();
@@ -30821,9 +30923,9 @@ function App() {
         };
         audio.src = r.url;
         const p = audio.play();
-        if (p && p.catch) p.catch(guard);
+        if (p && p.catch) p.catch(bad);
       });
-      return;
+      return broken ? sayVoiceLine(VOICE_DEAD_LINE) : undefined;
     }
     // فشل آمن: لم يَعُد هناك احتياط صوت نظام. أيّ نتيجةٍ غير 'blob' لا تُنطَق إطلاقاً
     // (تطبيق أطفال يجب ألّا يُصدر صوتاً مجهولاً). عملياً الآن تكون النتيجة إمّا 'blob' أو null.
@@ -30902,7 +31004,9 @@ function App() {
     }
     return chunks.length ? chunks : [clean];
   };
-  const buildAudioSequence = (text) => {
+  // VOICE3-G2: sentences, the long ones cut at a fit comma. first: the first request of the answer is among them.
+  const speechPieces = (prose, first) => ezFitPieces(splitSpeechIntoSentences(ezCutMarks(prose)), first);
+  const buildAudioSequence = (text, started) => {   // started: something of this answer was said before
     // نُنظّف الترميز الناقص أوّلاً كي لا يُرسَل "<verse surah=..." خاماً إلى ElevenLabs
     text = stripIncompleteTags(text, { rescue: true });
     const parts = [];
@@ -30910,7 +31014,7 @@ function App() {
     let last = 0, m;
     while ((m = blockRe.exec(text)) !== null) {
       const before = text.slice(last, m.index);
-      for (const chunk of splitSpeechIntoSentences(before)) parts.push({ kind: 'speak', text: chunk });
+      for (const chunk of speechPieces(before, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
       const tag = m[1], attrs = m[2] || '';
       if (tag === 'dhikr') { // dhikr - recorded Hisn al-Muslim recitation, auto-played inline (empty <dhikr id="N">)
         const catId = (attrs.match(/id=["']([^"']+)["']/) || [])[1];
@@ -30931,7 +31035,7 @@ function App() {
       last = m.index + m[0].length;
     }
     const tail = text.slice(last);
-    for (const chunk of splitSpeechIntoSentences(tail)) parts.push({ kind: 'speak', text: chunk });
+    for (const chunk of speechPieces(tail, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
     return parts;
   };
 
@@ -30988,8 +31092,9 @@ function App() {
   // الإصلاح (ب): نُحضّر المقطع الكلاميّ التالي (ElevenLabs) أثناء تشغيل الحاليّ، فيبدأ
   // فوراً عند انتهاء التلاوة/الكلام بلا صمتِ انتظار. كلّ تحضيرٍ يحترم الإلغاء (sequenceIdRef)،
   // وأيّ صوتٍ مُحضَّرٍ لم يُشغَّل يُلغى ويُحرَّر (لا يُشغَّل مقطعٌ بائت أبداً).
-  const speakReply = async (text) => {
+  const speakReply = async (text, goOn) => {   // goOn: the listen button, which begins where the sound of this answer ended
     if (!text) return;
+    const answer = text;
     text = await resolveWorshipTags(text, deriveCaps(profileRef.current?.age).band);
     const parts = buildAudioSequence(ezEarText(stripIncompleteTags(text, { rescue: true })));   // VOICE3-T: for the ear alone
     if (!parts.length) return;
@@ -31009,28 +31114,37 @@ function App() {
       return -1;
     };
 
-    // ابدأ تحضير أوّل مقطعٍ كلاميّ فوراً (لا شيء نُوازيه قبله — تأخيره الابتدائيّ كاليوم).
-    prepareSpeak(nextSpeakIndex(0));
+    let stopped = false;
+    // VOICE3-G6: the sentence where the sound ended (a stop, a failure, the phone's own pause); the same text only
+    const places = voicePlacesRef.current, place = places.get(answer);
+    const start = VOICE3_SOUND && goOn === true && place && place.of === parts.length && place.at < parts.length ? place.at : 0;
 
-    for (let i = 0; i < parts.length; i++) {
+    // ابدأ تحضير أوّل مقطعٍ كلاميّ فوراً (لا شيء نُوازيه قبله — تأخيره الابتدائيّ كاليوم).
+    prepareSpeak(nextSpeakIndex(start));
+
+    for (let i = start; i < parts.length; i++) {
       if (myId !== sequenceIdRef.current) break; // أُلغِيَ
       const part = parts[i];
       // أثناء تشغيل المقطع الحاليّ: حضّر المقطع الكلاميّ القادم، وسخّن التلاوة التالية إن وُجدت.
       const nx = nextSpeakIndex(i + 1);
-      if (nx >= 0) prepareSpeak(nx);
+      if (VOICE3_SOUND) { places.delete(answer); places.set(answer, { at: i, of: parts.length }); if (places.size > 40) places.delete(places.keys().next().value); }
+      // VOICE3-G5: the next sentence is asked for when this one is ready, so that nothing is asked for after a failure
+      if (VOICE3_SOUND && part.kind === 'speak') prepareSpeak(i).then((r) => { if (r && r.kind === 'blob' && nx >= 0 && myId === sequenceIdRef.current) prepareSpeak(nx); }, () => {});
+      else if (nx >= 0) prepareSpeak(nx);
       if (i + 1 < parts.length) {
         const np = parts[i + 1];
         if (np.kind === 'recite') preloadRecitation(np.sNum, np.aNum);
         else if (np.kind === 'reciteSurah') preloadRecitation(np.sNum, np.from || 1);
       }
       try {
-        if (part.kind === 'speak') await playPreparedSpeech(prepareSpeak(i), myId);
+        if (part.kind === 'speak') { if ((await playPreparedSpeech(prepareSpeak(i), myId)) === 'failed') { stopped = true; break; } }
         else if (part.kind === 'reciteSurah') await playSurahRecitation(part.sNum, part.from || 1, part.to, myId);
         else if (part.kind === 'reciteDhikr') await playDhikrRecitation(part.catId, myId);
         else await playRecitation(part.sNum, part.aNum, myId);
       } catch (e) {}
       if (myId !== sequenceIdRef.current) break;
     }
+    if (myId === sequenceIdRef.current && !stopped) places.delete(answer);   // read to its end: the next press begins it again
     if (myId === sequenceIdRef.current) setIsSpeaking(false);
 
     // نظافة: حرّر أيّ صوتٍ كلاميّ مُحضَّرٍ لم يُشغَّل (إلغاء/خطأ) كي لا تتسرّب blob URLs.
@@ -31090,7 +31204,7 @@ function App() {
     takeAudioFocus();
     setIsSpeaking(true);
     const queue = [];
-    let consuming = false, inputDone = false, hitTag = false, consumedLen = 0;
+    let consuming = false, inputDone = false, hitTag = false, consumedLen = 0, begun = false, failed = false;
     let resolveDone;
     const donePromise = new Promise((r) => { resolveDone = r; });
     const isCurrent = () => myId === sequenceIdRef.current;
@@ -31128,8 +31242,9 @@ function App() {
           if (seg.kind === 'speak') {
             const pr = prepare(seg);
             prepared.delete(seg);                                             // playPreparedSpeech owns it now
-            if (pr) pr.then(() => { playing = true; prefetchNext(); }, () => {}); // N ready to play -> fetch N+1
-            await playPreparedSpeech(pr, myId);
+            if (pr) pr.then((r) => { if (r && r.kind === 'failed') return; playing = true; prefetchNext(); }, () => {}); // N ready to play -> fetch N+1
+            // VOICE3-G5: a sentence that failed twice ends the reading here: nothing after it is said or asked for
+            if ((await playPreparedSpeech(pr, myId)) === 'failed') { failed = true; queue.length = 0; consuming = false; finishUp(); return; }
           } else {
             playing = true; prefetchNext();
             if (seg.kind === 'reciteSurah') await playSurahRecitation(seg.sNum, seg.from || 1, seg.to, myId);
@@ -31140,7 +31255,7 @@ function App() {
         playing = false;
       }
     };
-    const enqueue = (segs) => { for (const s of segs) queue.push(s); prefetchNext(); pump(); };
+    const enqueue = (segs) => { if (failed) return; if (segs.length) begun = true; for (const s of segs) queue.push(s); prefetchNext(); pump(); };
     // VOICE3-T: a piece of the reply as the ear is given it. It knows the cards that have arrived, the names already met, what
     // was spoken before it, and whether it begins or ends in the middle of a line.
     const earSeen = [];
@@ -31165,7 +31280,7 @@ function App() {
       return cut;
     };
     const feed = (full) => {
-      if (!isCurrent() || hitTag) return;
+      if (!isCurrent() || hitTag || failed) return;
       const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
       const tm = /<(verse|surah|hadith|steps|suggestions|source|dhikr|worship|book)[\s>\/]/.exec(safe);
       const firstTag = tm ? tm.index : safe.length;           // prose is streamable only BEFORE the first tag
@@ -31180,7 +31295,7 @@ function App() {
       if (table && !/^[ \t]*[^|\s]/.test(region.slice(cut))) cut -= table[1].length;
       if (cut > 0) {
         const segs = [];
-        for (const c of splitSpeechIntoSentences(ear(region.slice(0, cut), full))) segs.push({ kind: 'speak', text: c });
+        for (const c of speechPieces(ear(region.slice(0, cut), full), !begun)) segs.push({ kind: 'speak', text: c });
         consumedLen += cut;
         enqueue(segs);
       }
@@ -31189,9 +31304,9 @@ function App() {
     const finish = async (fullReply) => {
       let rest = (fullReply || '').slice(consumedLen);      // tags + any trailing prose not yet spoken
       rest = await resolveWorshipTags(rest, deriveCaps(profileRef.current?.age).band);
-      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply)));
+      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply), begun));
       inputDone = true;
-      pump();
+      if (!failed) pump();
       await donePromise;
     };
     return { feed, finish };
@@ -32065,7 +32180,7 @@ function App() {
   const cbPlayVerse = React.useCallback((sNum, aNum) => bubbleFnRef.current.playVerse(sNum, aNum), []);
   const cbPlaySurah = React.useCallback((sNum, from, to) => bubbleFnRef.current.playSurah(sNum, from, to), []);
   const cbStopAudio = React.useCallback(() => bubbleFnRef.current.stopAudio(), []);
-  const cbPlayMessage = React.useCallback((t) => bubbleFnRef.current.speak(t), []);
+  const cbPlayMessage = React.useCallback((t) => bubbleFnRef.current.speak(t, true), []);   // VOICE3-G6: the listen button goes on from where the sound ended
   const cbToggleTashkeel = React.useCallback(() => bubbleFnRef.current.toggleTashkeel(), []);
   const cbQuote = React.useCallback((t) => bubbleFnRef.current.quote(t), []);
   const cbFavorite = React.useCallback((m, idx) => bubbleFnRef.current.favorite(m, idx), []);

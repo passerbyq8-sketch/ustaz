@@ -11,7 +11,7 @@
 // ✅ النص يصل مشكّلاً عبر api/tashkeel — يرفع جودة النطق العربي كثيراً.
 // ✅ language_code: 'ar' — يقفل المخرجات على العربية.
 // ✅ voice_settings: stability 0.75 (فوق افتراضي ElevenLabs 0.50 — السبب في تعليق الإعدادات أدناه)،
-//    similarity_boost 0.75، style 0.0، speed 1.1، use_speaker_boost: true.
+//    similarity_boost 0.75، style 0.0، speed 1.0، use_speaker_boost: true.
 // ============================================================
 
 // ============================================================
@@ -30,7 +30,9 @@ const DEFAULT_VOICE_ID = MALE_VOICE_ID; // fail-safe: missing/unknown gender →
 // ============================================================
 // eleven_flash_v2_5 : أدنى زمن استجابة مع جودة عالية — الأنسب للحوار.
 const MODEL_ID = 'eleven_flash_v2_5';
-const TTS_SPEED = 1.1; // speech pace: 1.0 = default, range 0.7-1.2 (voice_settings.speed)
+// speech pace: 1.0 = default, range 0.7-1.2 (voice_settings.speed). VOICE3-G1 (2026-12-29): 1.1 -> 1.0, the owner's own voice
+// measured by the lead: 10.8 letters a second at 1.1, 10.0 at 1.0; the sound begins 0.3 s later.
+const TTS_SPEED = 1.0;
 
 // كود اللغة (ISO 639-1) — يقفل المخرجات على العربية
 const LANGUAGE_CODE = 'ar';
