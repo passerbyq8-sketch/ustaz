@@ -1223,3 +1223,37 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .sr-src { flex-direction: column; gap: calc(3 * var(--u)); text-align: center; }
 .scr-sira .acts .btn { max-width: 100%; }
 /* ================= end of KIDS18 ================= */
+
+/* ---------- story after story (ORDER KIDS18, N1) ---------- */
+/* "play all": on a shelf's line, beside the Names' count, on a strip of its own above the seerah's road */
+.shelf-h { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); margin: 0 calc(4 * var(--u)) calc(4 * var(--u)); }
+.shelf-h .shelf-t { margin: 0; min-width: 0; }
+.btn.ch-all { flex: 0 0 auto; min-height: max(44px, calc(44 * var(--u))); padding: 0 calc(16 * var(--u)) 0 calc(18 * var(--u)); gap: calc(5 * var(--u)); font-size: calc(16 * var(--u)); border-radius: 999px; box-shadow: 0 3px 0 var(--leaf-deep), -2px 6px 10px rgba(46, 125, 91, .28); }
+.btn.ch-all svg { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
+.btn.ch-all:active { box-shadow: 0 1px 0 var(--leaf-deep); }
+.as-bar { flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)) calc(10 * var(--u)); }
+.sr-all { flex: 0 0 auto; display: flex; justify-content: center; padding: 0 calc(14 * var(--u)) calc(10 * var(--u)); }
+/* a last card's way on: the next one's title with the ring that empties, the stop beside it, and the small switch */
+.ch { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); }
+.ch-row { display: flex; align-items: stretch; justify-content: center; gap: calc(8 * var(--u)); max-width: 100%; }
+.ch-row[hidden] { display: none; }
+.ch .btn { padding-inline: calc(14 * var(--u)); }
+.ch-next { position: relative; min-width: 0; flex: 0 1 auto; }
+.ch-t { min-width: 0; text-wrap: balance; line-height: 1.35; padding-block: calc(5 * var(--u)); }
+.ch-stop { flex: 0 0 auto; }
+.ch-r { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); font-style: normal; }
+.ch-r svg, .btn .ch-r svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ch-r circle { fill: none; stroke: currentColor; stroke-width: 2.6; }
+.ch-r .t { opacity: .3; }
+.ch-r .a { stroke-linecap: round; transition: stroke-dashoffset .12s linear; }
+.ch-r b { position: relative; font-size: calc(16 * var(--u)); font-weight: 800; line-height: 1; }
+.scr-alesson .cb.main { position: relative; }
+.cb .ch-r { position: absolute; inset: calc(-5 * var(--u)); width: auto; height: auto; color: var(--leaf); pointer-events: none; }
+.cb .ch-r circle { stroke-width: 1.7; }
+.ch-sw { display: inline-flex; align-items: center; gap: calc(9 * var(--u)); min-height: max(44px, calc(44 * var(--u))); padding: 0 calc(12 * var(--u)); font-size: calc(15.5 * var(--u)); font-weight: 700; color: var(--ink-soft); }
+.ch-sw .pr-sw { width: calc(44 * var(--u)); height: calc(26 * var(--u)); }
+.ch-sw .pr-sw i { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.ch-sw[aria-checked="true"] .pr-sw { background: var(--leaf); }
+.ch-sw[aria-checked="true"] .pr-sw i { transform: translateX(calc(-18 * var(--u))); }
+.pr-chain .pr-swrow { border-top: 0; }
+.pr-chl { margin: calc(2 * var(--u)) 0 0; }

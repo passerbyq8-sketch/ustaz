@@ -14,7 +14,7 @@
   // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
   // the gap); nothing in the section leads to a screen that is not here.
   B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1, asma: 1, durus: 1, yawmi: 1, seerah: 1 };
-  B.has = function (k) { return !!B.BUILT[k]; };
+  B.has = function (k) { return !!B.BUILT[k] && ((B.content || {}).sectionsHeld || []).indexOf(k) < 0; };   // ORDER KIDS18, N1: sectionsHeld names a section that is in the tree and not shown yet
 
   // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.
   // A tap counts one. The voice counts too: opt.voice 'all' fills the whole counter as the voice says the dhikr (the

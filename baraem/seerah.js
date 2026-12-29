@@ -15,6 +15,10 @@
     load: function (id) { if (!packs[id]) packs[id] = fetch(B.BASE + 'seerah/' + id + '/story.json?v=' + B.V).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch(function (e) { packs[id] = null; throw e; }); return packs[id]; },
     next: function (id) { var s = B.SR && B.SR.by[id], n = s && B.SR.stories[s.n]; return n && n.open ? n : null; }   // stories[s.n] is the one after s: the list begins at 0, the numbers at 1
   };
+  // ORDER KIDS18, N1: the order of play is the road's; a closed stop is passed over
+  B.lists.sira = { scr: 'sira',
+    all: function () { var P = B.P(); return ((B.SR && B.SR.stories) || []).filter(function (s) { return s.open; }).map(function (s) { return { id: s.id, title: s.title, done: !!(P.story[s.id] && P.story[s.id].done), p: { id: s.id } }; }); },
+    ahead: function (x) { B.storyAhead(ROAD, x); } };
   B.screens.sira = function (p) {
     var id = (p && p.id) || ROAD.first, P = B.P();
     if (ROAD.shown(id) && P.seerah.last !== id) { P.seerah.last = id; B.save(); }
@@ -34,7 +38,7 @@
   var LANDS = [['#E3D1B7', '#A8673F'], ['#E7C280', '#7E5F8C'], ['#ECD0B3', '#B5573C'], ['#BECEA2', '#3F8A4E'], ['#9AA884', '#4F6B45'], ['#DEBE86', '#A9702A'], ['#B8CDB2', '#C4577E'], ['#998BA4', '#4B4A8C']];
   var STEP = 124, SIGN = 112, HERE = 44, FOOT = 34, HEAD = 58, SIDE = 88, TILE = 693, LAP = 84;
   B.screens.seerah = function () {
-    var NS = 'http://www.w3.org/2000/svg', body = h('div', { class: 'body sr-map' }), el = h('section', null, B.bar(t('home.seerah')), body), stops = {}, unKeep = null, up = true, at = null;
+    var NS = 'http://www.w3.org/2000/svg', body = h('div', { class: 'body sr-map' }), el = h('section', null, B.bar(t('home.seerah')), h('div', { class: 'sr-all' }, B.chainBtn('sira')), body), stops = {}, unKeep = null, up = true, at = null;
     function svg(cls, vb, d) { var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', vb); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', 'none'); d.forEach(function (x) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', x[0]); p.setAttribute('class', x[1]); s.appendChild(p); }); return s; }
     function tap(s) { if (!s.open) { B.sfx.wood(); return; } B.sfx.pop(); B.go('sira', { id: s.id }); }
     function build() {

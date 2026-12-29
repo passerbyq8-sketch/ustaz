@@ -72,6 +72,8 @@ doorsText.replace(/(\w+): \[([^\]]*)\]/g, (m, d, list) => { DOORS[d] = (list.mat
 if (!DOORS.salah || !DOORS.durus) fail('B.DOORS has no salah or durus');
 const fruitsText = (/var FRUITS = \[([\s\S]*?)\];/.exec(screensJs) || fail('no FRUITS in screens.js'))[1], FRUITS = (fruitsText.match(/\{ k: '[a-z]+'/g) || []).map(x => /'([a-z]+)'/.exec(x)[1]);
 if (!FRUITS.length) fail('FRUITS is empty');
+// ORDER KIDS18, N1: a section the content file holds back (sectionsHeld) is in the tree and in no piece: none of its files, its pictures or its code is listed
+const HELD = new Set(json(path.join(BR, 'content.json')).sectionsHeld || []), SR_OFF = HELD.has('seerah'), heldFile = f => SR_OFF && f === 'seerah.js';
 const content = json(path.join(BR, 'content.json')), add = json(path.join(BR, 'add.json')), manifest = json(path.join(BR, 'audio', 'AUDIO-MANIFEST.json')), packsIndex = json(path.join(BR, 'stories', 'index.json'));
 
 // ---- the files table: one row for each address, [address, bytes, sha256]; a reciter's file: [address, bytes, '']
@@ -96,7 +98,8 @@ const img = name => { if (!fs.existsSync(path.join(BR, 'img', name + '.webp'))) 
 const imgNames = fs.readdirSync(path.join(BR, 'img')).filter(f => /\.webp$/.test(f)).map(f => f.replace(/\.webp$/, ''));
 const imgSet = new Set(imgNames), imgs = re => imgNames.filter(n => re.test(n)).map(img);
 // clips: audio/<voice>/<file>?v=<the first 12 of the clip's sha256>, as the page builds it from the manifest
-const clipRows = {}; (manifest.clips || []).forEach(r => { (clipRows[r.id] = clipRows[r.id] || []).push(r); });
+const clipRows = {}, srAudio = SR_OFF ? { clips: [] } : json(path.join(BR, 'seerah', 'audio.json'));   // ORDER KIDS18: the seerah's clips have a list of their own
+(manifest.clips || []).concat(srAudio.clips).forEach(r => { (clipRows[r.id] = clipRows[r.id] || []).push(r); });
 const clipIds = new Set(Object.keys(clipRows));
 function clip(id) {
   if (!clipRows[id]) fail('no clip ' + id + ' in the manifest');
@@ -133,12 +136,12 @@ function story(id) {
 // ---- the core: what opens the section and reaches the tree, the parents' corner, the shelves with their covers, and the
 // app's own files the section reads (kept so that the page can read them when the app's own store has lost them)
 const core = [file('/baraem/', 'baraem/index.html'), own('baraem.css')];
-fs.readdirSync(BR).filter(f => /\.js$/.test(f)).sort().forEach(f => core.push(own(f)));
-['content.json', 'add.json', 'asma-lessons.json', 'audio/AUDIO-MANIFEST.json', 'audio/marks.json', 'stories/index.json', 'seerah/index.json'].forEach(f => core.push(own(f)));   // asma-lessons.json (order KIDS13): which Names have a lesson, so a Name's card knows it with no network
+fs.readdirSync(BR).filter(f => /\.js$/.test(f) && !heldFile(f)).sort().forEach(f => core.push(own(f)));
+['content.json', 'add.json', 'asma-lessons.json', 'audio/AUDIO-MANIFEST.json', 'audio/marks.json', 'stories/index.json'].concat(SR_OFF ? [] : ['seerah/index.json', 'seerah/audio.json']).forEach(f => core.push(own(f)));   // asma-lessons.json (order KIDS13): which Names have a lesson, so a Name's card knows it with no network
 (css.match(/url\('(\/[^')]+)'\)/g) || []).forEach(m => { const u = /'([^']+)'/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 (html.match(/href="(\/[^"]+\.(?:png|woff2)[^"]*)"/g) || []).forEach(m => { const u = /"([^"]+)"/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 ['/adhkar.json', '/adhkar-split-27.json', '/quran-uthmani.json', '/mushaf-lab/data/tables.json'].forEach(u => core.push(file(u, u.slice(1))));
-const CORE_PICS = [/^entry$/, /^home$/, /^comp-/, /^face-/, /^fruit-\d+$/, /^bough$/, /^sr-land\d$/, /^timeup$/, /^stories$/, /^tree-\d+$/, /^star(-pale)?$/];
+const CORE_PICS = [/^entry$/, /^home$/, /^comp-/, /^face-/, SR_OFF ? /^fruit-[1-8]$/ : /^fruit-\d+$/, /^timeup$/, /^stories$/, /^tree-\d+$/, /^star(-pale)?$/].concat(SR_OFF ? [] : [/^bough$/, /^sr-land\d$/]);
 CORE_PICS.forEach(re => { const got = imgs(re); if (!got.length) fail('a core picture rule matches nothing: ' + re); core.push(...got); });
 shown.forEach(id => core.push(own('stories/' + id + '/cover.webp')));
 const NAME_CLIP = /^w\.greet\.(?!generic$)/;   // ORDER KIDS16, N1: a greeting that says a name. It is in no piece (the page keeps the block of its own child beside the pieces, offline.js keepBlock)
@@ -210,7 +213,7 @@ function seerahStory(s) {
   pack.hadiths.forEach(m => both(m.clip)); both(pack.lesson.clip); pack.quranMoments.forEach(verses); if (pack.endVerse) verses(pack.endVerse);
   return uniq(out);
 }
-seerah.chapters.forEach((c, k) => { const open = seerah.stories.slice(c.from - 1, c.to).filter(s => s.open); if (!open.length) return;
+if (!SR_OFF) seerah.chapters.forEach((c, k) => { const open = seerah.stories.slice(c.from - 1, c.to).filter(s => s.open); if (!open.length) return;
   const rows = {}, list = []; open.forEach(s => { rows[s.n] = seerahStory(s).filter(i => !coreSet.has(i)); list.push(...rows[s.n]); });
   piece('sr.ch' + (k + 1), list, { apart: 1, name: c.title, items: rows }); });
 const all = uniq(Object.keys(pieces).filter(k => !pieces[k].apart).reduce((a, k) => a.concat(pieces[k].files), []));

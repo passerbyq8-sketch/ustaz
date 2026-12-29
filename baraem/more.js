@@ -21,7 +21,8 @@
     var P = B.P(), heard = P.asma.heard || (P.asma.heard = {}), total = S.lines.length, ldone = P.asma.lessons || {};
     var said = h('p', { class: 'read as-said' }), bListen = h('button', { class: 'cb as-listen', type: 'button', 'data-act': 'asma-listen', 'aria-label': t('player.listen'), title: t('player.listen') }, icon('sound'));
     var count = h('span', { class: 'label honey as-count', 'data-done': String(heardCount(P)) }, icon('check'), h('span', { text: B.fill(t('asma.count'), { done: B.num(heardCount(P)), total: B.num(total) }) }));
-    var grid = h('div', { class: 'as-grid' }), body = h('div', { class: 'body as-body' }, h('div', { class: 'panel as-intro' }, bListen, said), h('div', { class: 'as-bar' }, count), grid);
+    var grid = h('div', { class: 'as-grid' }), body = h('div', { class: 'body as-body' }, h('div', { class: 'panel as-intro' }, bListen, said), h('div', { class: 'as-bar' }, count, B.chainBtn('alesson', null, B.alessons)), grid);   // ORDER KIDS18, N1: "play all" beside the count
+   
     var el = h('section', null, plate('adhkar'), B.bar(t('asma.title')), body), ctl = null, nar = null, gone = false;
     el.setAttribute('data-total', String(total)); el.setAttribute('data-heard', String(heardCount(P)));
     S.lines.forEach(function (l) {
