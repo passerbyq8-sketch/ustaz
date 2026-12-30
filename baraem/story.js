@@ -297,7 +297,8 @@
     function moment(k) { return (pack.quranMoments || [])[k]; }
     function endVerse() { return pack.endVerse === null ? null : (pack.endVerse || moment(0) || null); }   // a pack may say plainly that it ends with no verse
     // a hadith card: its words were cut by the build from one of the app's own files and checked there (stories/index.json)
-    function hadiths() { if (K.told) return pack.hadiths || []; var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
+    // a pack's own hadithCards (the story of Yusuf) are read by the companion: a clip, an opening, a source line, as in the seerah
+    function hadiths() { if (K.told) return pack.hadiths || []; if (pack.hadithCards && pack.hadithCards.length) return pack.hadithCards; var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
     // the last card's source lines: the pack's own entries, then a books line the build copied into the story's row of the index
     function sources() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (pack.source || []).concat((p && p.sourceMore) || []); }
     function isCard(k) { return k === 'lesson' || k === 'close' || k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
@@ -379,7 +380,7 @@
       var st = P.story[id] || (P.story[id] = {}); st.at = cur === 'end' ? null : cur; B.save();
       el.setAttribute('data-part', cur); paintDots(idx); bPrev.disabled = idx === 0; bNext.disabled = cur === 'end'; setPaused(false);
       if (cur.indexOf('verse:') === 0) return verseMoment(my, moment(Number(cur.slice(6))));
-      if (cur.indexOf('hadith:') === 0) return K.told ? toldHadith(my, cardOf(cur)) : hadithMoment(my, cardOf(cur));
+      if (cur.indexOf('hadith:') === 0) return K.told || cardOf(cur).clip ? toldHadith(my, cardOf(cur)) : hadithMoment(my, cardOf(cur));
       if (cur === 'lesson') return toldLesson(my);
       if (cur === 'close') return verseMoment(my, endVerse());
       if (cur === 'end') return K.told ? lastCard(my) : endCard(my);

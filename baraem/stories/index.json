@@ -47,12 +47,12 @@
   {
    "id": "s08",
    "shelf": "prophets",
-   "bytes": 534662
+   "bytes": 468598
   },
   {
    "id": "s09",
    "shelf": "prophets",
-   "bytes": 661024
+   "bytes": 514796
   },
   {
    "id": "s10",
@@ -442,7 +442,17 @@
   {
    "id": "s63",
    "shelf": "prophets",
-   "bytes": 527450
+   "bytes": 532038
+  },
+  {
+   "id": "s64",
+   "shelf": "prophets",
+   "bytes": 473984
+  },
+  {
+   "id": "s65",
+   "shelf": "prophets",
+   "bytes": 468216
   }
  ],
  "words": {

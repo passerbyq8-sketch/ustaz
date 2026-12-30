@@ -2130,8 +2130,8 @@ const SEALED = {
   // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-29 JUZ1 (side/zad-20261210: the ladder of 23 books and its first book, the sheikh's recording with the word that follows it): app.js 3174794 -> 3206426, ez110/ez110.css 312801 -> 323349; CORE_BYTES 4765146 -> 4807326; CACHE and app_version ezik-v195 -> ezik-v196; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE.
-  // 2026-12-29 VOICE3 (side/voice-20261229: what the ear is given, the sound, the call and the microphone button; the PIN's own door): app.js 3206426 -> 3248489; CORE_BYTES 4807326 -> 4849389; CACHE and app_version ezik-v196 -> ezik-v197; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '11461e1abab7f0f83b256af3831b609e157c266c0c5072b17d97abc17ce1c726',
+  // 2026-12-30 VOICE3 (side/voice-20261229: what the ear is given, the sound, the call and the microphone button; the PIN's own door): app.js 3206426 -> 3248566; CORE_BYTES 4807326 -> 4849466; CACHE and app_version ezik-v198 -> ezik-v199; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
+  'sw.js': 'f418e9ba1f79c00b2ec235a08a3313bd6d9f9b6fcafdd5c2245f536b695d94f9',
 };
 
 // ---------------------------------------------------------------------------
@@ -3344,7 +3344,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3248489, of: 'app.js' },
+      { n: 3248566, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

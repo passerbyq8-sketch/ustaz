@@ -1,123 +1,100 @@
 {
  "id": "s09",
  "shelf": "prophets",
- "n": 9,
- "title": "قصة يوسف عليه السلام، الجزء الثاني: السجن وخزائن الأرض",
+ "part": 2,
+ "title": "قصة يوسف عليه السلام، الجزء الثاني: في بيت العزيز",
  "source": [
-  "القرآن الكريم: سورة يوسف (الآيات ٢٢ إلى ٥٧)",
-  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+  "القرآن الكريم: سورة يوسف (الآيات ١٩ إلى ٣٥)",
+  "ومن كتب أهل العلم: «فبهداهم اقتده» لعثمان الخميس، و«قصص الأنبياء» لمحمد حسين يعقوب، و«تيسير اللطيف المنان» للسعدي"
  ],
  "segments": [
   {
    "id": "1",
-   "label": "الجزء الثاني",
-   "narration": "هَيَّا نَسْتَمِعْ إِلَى الْجُزْءِ الثَّانِي مِنْ قِصَّةِ نَبِيِّ اللهِ يُوسُفَ عَلَيْهِ السَّلَامُ.",
-   "scene": "Title scene. The ancient river city at sunrise: the wide river, palms, great stone buildings. The story title in live text. Nobody drawn.",
-   "ambience": "day-calm"
+   "label": "الدلو",
+   "narration": "وَصَلَتِ الْقَافِلَةُ إِلَى الْبِئْرِ، وَأَرْسَلُوا رَجُلًا يُحْضِرُ لَهُمُ الْمَاءَ. فَأَنْزَلَ دَلْوَهُ، ثُمَّ سَحَبَهُ. فَإِذَا يُوسُفُ يَتَعَلَّقُ بِهِ!"
   },
   {
    "id": "2",
-   "label": "السجن ظلما",
-   "narration": "كَبِرَ يُوسُفُ فِي مِصْرَ، وَكَانَ مُحْسِنًا أَمِينًا يَخَافُ اللهَ. ثُمَّ ابْتُلِيَ فَدَخَلَ السِّجْنَ ظُلْمًا، وَهُوَ بَرِيءٌ.",
-   "scene": "A stone building with small barred windows, seen from outside at dusk; one window glows with lamplight. Nobody drawn.",
-   "ambience": "night-calm"
+   "label": "بشرى!",
+   "narration": "فَفَرِحَ الرَّجُلُ، وَصَاحَ يُبَشِّرُ أَصْحَابَهُ: وَجَدْتُ وَلَدًا! وَأَخَذُوا يُوسُفَ مَعَهُمْ إِلَى بِلَادِ مِصْرَ الْبَعِيدَةِ."
   },
   {
    "id": "3",
-   "label": "في السجن",
-   "narration": "وَفِي السِّجْنِ كَانَ يَدْعُو مَنْ مَعَهُ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَيُحْسِنُ إِلَيْهِمْ. وَعَلَّمَهُ اللهُ تَفْسِيرَ الرُّؤَى.",
-   "scene": "Inside a plain stone room: a mat, a water jar, a shaft of sunlight from the high window falling on the floor. Nobody drawn.",
-   "ambience": "day-calm"
+   "label": "دراهم قليلة",
+   "narration": "وَهُنَاكَ بَاعُوهُ فِي السُّوقِ بِدَرَاهِمَ قَلِيلَةٍ. لَمْ يَعْرِفُوا أَنَّ هَذَا الْوَلَدَ أَكْرَمُ مِنْ كُنُوزِ الدُّنْيَا!"
   },
   {
    "id": "4",
-   "label": "صاحبا السجن",
-   "narration": "وَكَانَ مَعَهُ فِي السِّجْنِ شَابَّانِ، فَرَأَى كُلُّ وَاحِدٍ مِنْهُمَا رُؤْيَا، وَسَأَلَاهُ عَنْ تَفْسِيرِهَا. فَدَعَاهُمَا أَوَّلًا إِلَى عِبَادَةِ اللهِ وَحْدَهُ، ثُمَّ فَسَّرَ لَهُمَا مَا رَأَيَا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
-   "scene": "The same plain stone room in the evening: two more mats on the floor beside the first, a small oil lamp, the high window deep blue. Nobody drawn.",
-   "ambience": "night-calm"
+   "label": "أكرميه",
+   "narration": "فَاشْتَرَاهُ وَزِيرٌ كَبِيرٌ يُسَمَّى الْعَزِيزَ. وَقَالَ لِزَوْجَتِهِ: أَكْرِمِيهِ، لَعَلَّهُ يَنْفَعُنَا، أَوْ نَجْعَلُهُ وَلَدًا لَنَا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ."
   },
   {
    "id": "5",
-   "label": "بضع سنين",
-   "narration": "وَطَلَبَ يُوسُفُ مِنَ الَّذِي سَيَخْرُجُ مِنَ السِّجْنِ أَنْ يَذْكُرَ أَمْرَهُ لِلْمَلِكِ. فَلَمَّا خَرَجَ أَنْسَاهُ الشَّيْطَانُ ذَلِكَ. فَبَقِيَ يُوسُفُ فِي السِّجْنِ بِضْعَ سِنِينَ صَابِرًا.",
-   "scene": "The heavy wooden door of the stone room seen from inside, shut; rows of small marks counting the days on the wall beside it, a shaft of light from the high window. Nobody drawn.",
-   "ambience": "deep-quiet"
+   "label": "عالم أمين",
+   "narration": "وَكَبِرَ يُوسُفُ فِي ذَلِكَ الْبَيْتِ الْكَبِيرِ. وَأَعْطَاهُ اللهُ عِلْمًا وَحِكْمَةً. وَكَانَ أَمِينًا، يُحْسِنُ إِلَى الْجَمِيعِ."
   },
   {
    "id": "6",
-   "label": "رؤيا الملك",
-   "narration": "وَفِي يَوْمٍ رَأَى مَلِكُ مِصْرَ رُؤْيَا عَجِيبَةً: سَبْعَ بَقَرَاتٍ سِمَانٍ يَأْكُلُهُنَّ سَبْعٌ ضِعَافٌ، وَسَبْعَ سُنْبُلَاتٍ خُضْرٍ وَأُخَرَ يَابِسَاتٍ. فَلَمْ يَعْرِفْ أَحَدٌ تَفْسِيرَهَا. وَعِنْدَئِذٍ تَذَكَّرَ الَّذِي خَرَجَ مِنَ السِّجْنِ يُوسُفَ، فَذَهَبَ إِلَيْهِ يَسْأَلُهُ.",
-   "scene": "A river bank drawn simply as in a dream: on one side seven green ears of grain and seven fat cows as far plain silhouettes with no faces, on the other seven dry ears and seven thin cows, also far plain silhouettes. Nothing eats anything. Nobody drawn.",
-   "ambience": "night-calm"
+   "label": "الأبواب المغلقة",
+   "narration": "ثُمَّ جَاءَهُ امْتِحَانٌ صَعْبٌ! أَغْلَقَتْ زَوْجَةُ الْعَزِيزِ الْأَبْوَابَ يَوْمًا، وَأَمَرَتْهُ أَنْ يَعْصِيَ اللهَ. وَلَمْ يَكُنْ يَرَاهُمَا أَحَدٌ مِنَ النَّاسِ."
   },
   {
    "id": "7",
-   "label": "التفسير",
-   "narration": "فَفَسَّرَهَا يُوسُفُ: سَتَأْتِي سَبْعُ سِنِينَ فِيهَا خَيْرٌ كَثِيرٌ، ثُمَّ سَبْعُ سِنِينَ شَدِيدَةٌ. وَنَصَحَهُمْ أَنْ يَحْفَظُوا مِنَ الزَّرْعِ لِلسِّنِينَ الصَّعْبَةِ.",
-   "scene": "Wide fields of ripe grain by the river under the sun, and beside them great storehouses with open doors, full of grain left in its ears. Nobody drawn.",
-   "ambience": "day-calm"
+   "label": "الله يراني",
+   "narration": "لَكِنَّ يُوسُفَ كَانَ يَعْرِفُ أَنَّ اللهَ يَرَاهُ. فَاسْتَعَاذَ بِاللهِ وَرَفَضَ، وَرَكَضَ إِلَى الْبَابِ لِيَخْرُجَ. فَلَحِقَتْهُ، وَشَدَّتْ قَمِيصَهُ مِنَ الْخَلْفِ، فَانْشَقَّ!"
   },
   {
    "id": "8",
-   "label": "البراءة",
-   "narration": "فَطَلَبَ الْمَلِكُ أَنْ يَأْتُوهُ بِيُوسُفَ. لَكِنَّ يُوسُفَ لَمْ يَخْرُجْ مِنَ السِّجْنِ حَتَّى ظَهَرَتْ بَرَاءَتُهُ أَمَامَ النَّاسِ جَمِيعًا.",
-   "scene": "The heavy wooden door of the stone room standing wide open, bright daylight pouring in onto the empty floor. Nobody drawn.",
-   "ambience": "day-calm"
+   "label": "تهمة",
+   "narration": "وَإِذَا الْعَزِيزُ عِنْدَ الْبَابِ! فَأَسْرَعَتْ تَكْذِبُ، وَقَالَتْ: يُوسُفُ أَرَادَ بِي سُوءًا! فَأَخْبَرَهُ يُوسُفُ بِالْحَقِيقَةِ. فَمَنِ الصَّادِقُ؟"
   },
   {
    "id": "9",
-   "label": "خزائن الأرض",
-   "narration": "فَأُعْجِبَ الْمَلِكُ بِعِلْمِهِ وَأَمَانَتِهِ، وَجَعَلَهُ أَمِينًا عَلَى خَزَائِنِ الْأَرْضِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
-   "scene": "The row of great storehouses in morning light, their doors closed and sealed, a set of scales and measuring bowls on a table in front. Nobody drawn.",
-   "ambience": "day-calm"
+   "label": "القميص يشهد مرة ثانية",
+   "narration": "فَقَالَ شَاهِدٌ مِنْ أَهْلِهَا: اُنْظُرُوا إِلَى الْقَمِيصِ! إِنْ كَانَ مَشْقُوقًا مِنَ الْأَمَامِ فَهِيَ صَادِقَةٌ. وَإِنْ كَانَ مِنَ الْخَلْفِ فَيُوسُفُ هُوَ الصَّادِقُ."
   },
   {
    "id": "10",
-   "label": "سنوات الخير",
-   "narration": "وَفِي سَنَوَاتِ الْخَيْرِ زَرَعَ النَّاسُ كَثِيرًا، وَحَفِظَ يُوسُفُ الْحُبُوبَ فِي الْمَخَازِنِ. ثُمَّ جَاءَتِ السَّنَوَاتُ الشَّدِيدَةُ، فَكَانَ فِي مِصْرَ طَعَامٌ يَكْفِي أَهْلَهَا، وَجَاءَ النَّاسُ مِنَ الْبِلَادِ الْبَعِيدَةِ يَطْلُبُونَ الطَّعَامَ. وَسَنَعْرِفُ فِي الْجُزْءِ الثَّالِثِ مَنِ الَّذِينَ جَاؤُوا.",
-   "scene": "The great storehouses with their doors open and full of grain left in its ears; beyond them dry cracked land under a hot sky, and far caravans of laden camels coming along the road as plain silhouettes with no faces. Nobody drawn.",
-   "ambience": "day-wind"
+   "label": "ظهر الحق",
+   "narration": "فَنَظَرَ الْعَزِيزُ، فَوَجَدَهُ مَشْقُوقًا مِنَ الْخَلْفِ! فَعَرَفَ أَنَّ يُوسُفَ بَرِيءٌ. وَطَلَبَ مِنْ زَوْجَتِهِ أَنْ تَسْتَغْفِرَ لِذَنْبِهَا."
+  },
+  {
+   "id": "11",
+   "label": "السجن أحب إلي",
+   "narration": "لَكِنَّهَا لَمْ تَتُبْ. بَلْ جَمَعَتْ نِسَاءَ الْمَدِينَةِ، وَقَالَتْ أَمَامَهُنَّ: إِنْ لَمْ يُطِعْنِي فَسَيَدْخُلُ السِّجْنَ! فَدَعَا يُوسُفُ رَبَّهُ أَنْ يَحْمِيَهُ، فَالسِّجْنُ أَحَبُّ إِلَيْهِ مِنَ الْمَعْصِيَةِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ."
+  },
+  {
+   "id": "12",
+   "label": "بريء في السجن",
+   "narration": "وَمَعَ أَنَّهُمْ عَرَفُوا أَنَّهُ بَرِيءٌ، أَدْخَلُوهُ السِّجْنَ، لِيَسْكُتَ النَّاسُ عَنِ الْكَلَامِ. فَدَخَلَهُ يُوسُفُ وَقَلْبُهُ مُطْمَئِنٌّ، لِأَنَّهُ أَطَاعَ اللهَ."
   }
  ],
  "quranMoments": [
   {
    "after": "4",
    "surah": 12,
-   "ayahFrom": 39,
-   "ayahTo": 39,
-   "label": "سورة يوسف، الآية ٣٩"
+   "ayahFrom": 21,
+   "ayahTo": 21,
+   "label": "سورة يوسف، الآية ٢١"
   },
   {
-   "after": "9",
+   "after": "11",
    "surah": 12,
-   "ayahFrom": 56,
-   "ayahTo": 56,
-   "label": "سورة يوسف، الآية ٥٦"
+   "ayahFrom": 34,
+   "ayahTo": 34,
+   "label": "سورة يوسف، الآية ٣٤"
   }
  ],
- "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَصْبِرَ وَنَثِقَ بِاللهِ فِي الشِّدَّةِ، وَأَنْ نَدْعُوَ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَأَنْ نَكُونَ أُمَنَاءَ، فَاللهُ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ.",
- "lessonScene": "Closing card on the storehouses of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "hadithCards": [],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ اللهَ يَرَانَا فِي كُلِّ مَكَانٍ، وَلَوْ أُغْلِقَتِ الْأَبْوَابُ. وَأَنْ نَهْرُبَ مِنَ الْمَعْصِيَةِ. وَأَنَّ الْحَقَّ يَظْهَرُ وَلَوْ بَعْدَ حِينٍ.",
  "endVerse": {
   "surah": 12,
-  "ayahFrom": 57,
-  "ayahTo": 57,
-  "label": "سورة يوسف، الآية ٥٧"
+  "ayahFrom": 22,
+  "ayahTo": 22,
+  "label": "سورة يوسف، الآية ٢٢"
  },
  "clips": {
   "segments": "st.s09.<segment id>",
   "lesson": "st.s09.lesson"
- },
- "books": [
-  "FC-000103",
-  "FC-005990"
- ],
- "notes": [
-  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
-  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
-  "THIS PACK REPLACES THE LIVE PACK OF s09 (order KIDS10). The story of Yusuf is now three parts: this one ends at the storehouses, and the brothers' journeys are told in the new pack s63. Parts 1, 2 and 3 are word for word the live parts 1, 2 and 3 and keep their clips and pictures. Part 6 is the live part 4 with one sentence added; part 7 is the live part 5 word for word; part 9 is the live part 6 with its words changed: the scene lines of parts 6, 7 and 9 are word for word those of the live parts 4, 5 and 6, so those three pictures are kept and move with them. Parts 4, 5, 8 and 10 are new and need pictures. The clips of parts 4 to 10 and of the lesson are new recordings.",
-  "Nobody is drawn in any scene: not Yusuf, not the two young men, not the king. The cows of scene 6 are far, plain silhouettes with no faces; nothing eats anything in the picture. The marks on the wall of scene 5 are plain short strokes, not letters.",
-  "The reason for the prison is not told to children, as before (12:24 to 35, 51). What each young man saw and what became of each is not told: the part says only that he explained what they had seen and that it came to pass (12:36, 41). That he called them to Allah's oneness before he answered is al-Sa'di's point (FC-000103 page 281); that the one who was saved forgot, by the devil's doing, and that he stayed some years is 12:42; that he did not leave the prison until his innocence was shown is 12:50 and 51 (al-Sa'di, page 282). The prophets' words are told indirectly; the verses themselves are on the cards.",
-  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
-  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
- ]
+ }
 }

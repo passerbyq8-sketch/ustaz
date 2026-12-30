@@ -262,6 +262,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
    world's width is), and never under 14 px on a stage 360 wide. No letter-spacing, no clipping box, a real 800 weight of the font. */
 /* ORDER KIDS18, F1: --x is where a fruit's middle hangs, in % of the world; on a stage narrower than the world (a tablet) it keeps inside the stage, so no fruit is cut */
 .fruit { left: calc(var(--x) * 1%); left: clamp(calc(50% - 50cqw + 11.5%), calc(var(--x) * 1%), calc(50% + 50cqw - 11.5%)); position: absolute; width: 23%; aspect-ratio: 200 / 214; transform: translate(-50%, -50%); display: block; z-index: 2; }
+/* ORDER KIDS18, the lead's tablet margin: on a stage of 460 (wider screens than a phone's) three fruits and four gaps of 8 px fill the row, so none meets another or touches the edge; phones keep the rule above */
+@media (min-width: 461px) { .fruit { --fw: min(23%, calc((100cqw - 32px) / 3)); width: var(--fw); left: clamp(calc(50% - 50cqw + 8px + var(--fw) / 2), calc(var(--x) * 1%), calc(50% + 50cqw - 8px - var(--fw) / 2)); } }
 .fruit .fr { position: absolute; inset: 0; display: block; transform-origin: 50% 4%; animation: fsway var(--d, 5s) ease-in-out var(--dl, 0s) infinite; }
 .fruit img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(-3px 6px 4px rgba(20, 50, 30, .38)); transition: filter .16s; }
 .fruit:active .fr { animation-play-state: paused; }
