@@ -2130,7 +2130,7 @@ const SEALED = {
   // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-29 JUZ1 (side/zad-20261210: the ladder of 23 books and its first book, the sheikh's recording with the word that follows it): app.js 3174794 -> 3206426, ez110/ez110.css 312801 -> 323349; CORE_BYTES 4765146 -> 4807326; CACHE and app_version ezik-v195 -> ezik-v196; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE.
-  'sw.js': '3f1e8acc729467f623317aba36b1330ad5bd2684c2a7993297a959fdd05ac3cd',
+  'sw.js': 'f77561f020bc761431506a8a0d851c72db11125f6a3b4350ad1bbbd56132ddd7',
 };
 
 // ---------------------------------------------------------------------------
