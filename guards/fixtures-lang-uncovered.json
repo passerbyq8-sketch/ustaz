@@ -2592,6 +2592,18 @@
    "cat": "speech-formatter"
   },
   {
+   "text": "\\([ \\t]*ت[ \\t]*[.:]?[ \\t]*(?=",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "{2,4}[ \\t]*ه)",
+   "cat": "speech-formatter"
+  },
+  {
+   "text": "(توفي سنة",
+   "cat": "speech-formatter"
+  },
+  {
    "text": "{1,4})[ \\t]*ه(?:ـ)?(?![ء-ْـ])",
    "cat": "speech-formatter"
   },

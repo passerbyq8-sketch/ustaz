@@ -2048,7 +2048,7 @@ async function simulateLevelGate(html, amps, opts) {
     log.streams.push(stream);
     return stream;
   };
-  function FakeRecorder(stream) { this.state = 'inactive'; this.mimeType = 'audio/webm'; this.stream = stream; }
+  function FakeRecorder(stream) { this.state = 'inactive'; this.mimeType = o.mime || 'audio/webm'; this.stream = stream; }
   FakeRecorder.prototype.start = function () {
     if (this.stream && this.stream.track && this.stream.track.readyState === 'ended') { const e = new Error('ended'); e.name = 'NotSupportedError'; throw e; }
     this.state = 'recording'; turn++; turnStart = now; log.opens++;
@@ -2077,7 +2077,7 @@ async function simulateLevelGate(html, amps, opts) {
     showCallError: (m) => { log.shown.push({ t: now, turn, m }); }, micErrorMessage: () => 'mic error', setVoiceError: () => {},
     captureTapOffRef: { current: null }, Date: { now: () => now }, console: { error: () => {} }, Blob: FakeBlob,
     blobToBase64: async (b) => { sending = b.size; return 'b64'; }, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
-    aiFetch: async (url) => { if (url === '/api/stt') log.stt.push({ t: now, turn, bytes: sending }); const my = turn; if (o.sttMs) await new Promise((r) => at(o.sttMs, r)); return { ok: true, json: async () => ({ text: 'words ' + my }) }; },
+    aiFetch: async (url) => { if (url === '/api/stt') log.stt.push({ t: now, turn, bytes: sending }); const my = turn; if (o.sttMs) await new Promise((r) => at(o.sttMs, r)); return { ok: true, json: async () => ({ text: o.sttText ? o.sttText(log.stt.length) : 'words ' + my }) }; },
     earlyTextRef: { current: null }, tinyTurnsRef: { current: 0 }, callClosingLineRef: { current: '' }, micTakenAtRef: { current: [] }, micTakenRef: { current: null },
     sttErrorMessage: () => 'stt error', callTurnRef: { current: null },
     turnPeakRef: { current: 0 }, callPeaksRef: { current: [] }, callTurnExemptRef: { current: false },
@@ -2598,6 +2598,8 @@ async function checkVoice3(html) {
   row(!wrong.length, 'T2 the bracket after a hadith is told in words with its grade whole (' + T2.length + ' forms), and "no ruling was found" is silent', JSON.stringify(wrong));
   const other = fx.said('وهذا باب واسع (انظر شرح الباب كله) عند أهل العلم.');
   row(other.includes('انظر شرح الباب كله') && !other.includes('رواه'), 'T2 ...and a bracket that is not a hadith\'s stays as it was written', other);
+  const died = fx.said('قال المرداوي (ت 885هـ) في الإنصاف، وتبعه غيره (ت : ٩٦٨ هـ) بعده.');
+  row((died.match(/\(توفي سنة /g) || []).length === 2 && !/\(ت[ :.]/.test(died), 'T5 the year of a man\'s death as books write it is told in a word, not in a letter', died);
   // ---- G5, G6: the listen button
   const ANSWER = 'One is here. Two is here. Three is here. Four is here.', S = ANSWER.split(/(?<=\.)\s/);
   let g, h, one;
@@ -2615,14 +2617,18 @@ async function checkVoice3(html) {
   row(h[0].played.join() === S.slice(0, 2).join() && h[1].played.join() === S.slice(1).join() && h[2].played.length === 4, 'G6 ...after a stop it goes on from the sentence where the sound ended; another text begins at its beginning', JSON.stringify(h.map((x) => x.played)));
   // ---- C3: a pause does not end his question
   const talk = (p) => (turn, dt) => (turn === 0 && ((dt >= 300 && dt < 1100) || (dt >= 1100 + p && dt < 1900 + p)) ? NORMAL_AMP : 0);
-  const pauses = []; let far;
+  const pauses = [], deaf = []; let far;
   try {
     for (const p of [800, 1000, 1300, 1600, 1800]) pauses.push([p, await simulateLevelGate(html, [], { level: talk(p), sttMs: 500 })]);
     far = await simulateLevelGate(html, [], { level: talk(2600), sttMs: 500 });
+for (const mime of ['audio/mp4', 'audio/webm']) deaf.push((await simulateLevelGate(html, [NORMAL_AMP], { mime, sttMs: 500, sttText: (n) => (n === 1 ? '' : 'words') })).log);
   } catch (e) { fail('E13 the capture path does not run: ' + e.message); return; }
   const cut = pauses.filter(([p, r]) => { const mine = r.log.stt.filter((x) => x.turn === 0), last = mine[mine.length - 1]; return r.log.answered.filter((x) => x.turn === 0).length !== 1 || r.log.answered[0].t < 1900 + p || !last || last.bytes < Math.floor((1900 + p) / 250) * 1000; });
   info('E13 pauses: ' + pauses.map(([p, r]) => p + ' ms -> answered at ' + (r.log.answered[0] || {}).t + ', written down ' + r.log.stt.filter((x) => x.turn === 0).length + 'x').join(' | '));
   row(!cut.length, 'C3 a pause of 0.8, 1.0, 1.3, 1.6 or 1.8 s in the middle of his question does not end it: one question, from the whole recording', 'cut at ' + cut.map(([p]) => p).join(', '));
+  const sent0 = deaf.map((l) => l.stt.filter((x) => x.turn === 0).length);
+  row(deaf[0].answered.length === 1 && deaf[0].answered[0].turn === 0 && sent0[0] === 2 && deaf[0].stt[1].bytes >= deaf[0].stt[0].bytes, 'C3 ...an mp4 heard as nothing before its end is sent again whole, and answered', JSON.stringify(deaf[0].stt));
+  row(sent0[1] === 1 && !deaf[1].answered.some((x) => x.turn === 0), 'C3 ...any other recording heard as nothing is not sent twice', JSON.stringify(deaf[1].stt));
   row(far.log.answered.length && far.log.answered[0].t >= 1100 + 1800 && far.log.answered[0].t < 1100 + 2600, 'C3 ...and a silence of 1.9 s does', JSON.stringify(far.log.answered));
   // ---- C4: the microphone taken away
   let mid, gap;

@@ -11602,6 +11602,8 @@ const ezEarSigns = (line) => {
   t = t.replace(new RegExp('[ \\t]*[،,]?[ \\t]*\\([ \\t]*(?:ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*)?ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?[ \\t]*\\)', 'g'), '')
     .replace(new RegExp('[ \\t]*[،,]?[ \\t]*(?<![\u0621-\u0652])ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?', 'g'), '')
     .replace(new RegExp('[ \\t]*[،,]?[ \\t]*(?<![\u0621-\u0652])ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?', 'g'), '');
+  // the year of a man's death as books write it, "(t 885 h)": a letter alone is no word
+  t = t.replace(new RegExp('\\([ \\t]*ت[ \\t]*[.:]?[ \\t]*(?=' + EZ_D + '{2,4}[ \\t]*ه)', 'g'), '(توفي سنة ');
   // a date is said day, month, year; what is no date (5/3, a decision's number) is left as today
   t = t.replace(new RegExp('(?<![0-9\u0660-\u0669/.])(' + EZ_D + '{1,4})[ \\t]*/[ \\t]*(' + EZ_D + '{1,2})[ \\t]*/[ \\t]*(' + EZ_D + '{1,4})(?![0-9\u0660-\u0669/])', 'g'), (all, a, b, c) => {
     const [x, y, z] = [a, b, c].map((d) => parseInt(ezEarDigits(d), 10));
@@ -29448,8 +29450,9 @@ function App() {
     callActiveRef.current = false;
     const myGen = callGenRef.current;
     const peak = turnPeakRef.current;   // H2: read now; the next turn resets it
-    const kept = earlyTextRef.current;
-    const early = kept && !kept.refused && (kept.text || kept.error) ? kept : null;   // C3: the text of the whole recording is here already; a recording refused, or heard as nothing, before its end is sent again whole (a phone may write its recording's head last)
+    const kept = earlyTextRef.current, headLast = /mp4/.test(String(mediaRecRef.current && mediaRecRef.current.mimeType));
+    // C3: the text of the whole recording is here already. A recording refused before its end is sent again whole, and so is an mp4 heard as nothing: a phone may write the head of its mp4 last.
+    const early = kept && !kept.refused && (kept.text || kept.error || !headLast) ? kept : null;
     earlyTextRef.current = null;
     setCallState('thinking');
     let blob = null;
@@ -31075,7 +31078,7 @@ function App() {
         const p = audio.play();
         if (p && p.catch) p.catch(bad);
       });
-      return broken ? sayVoiceLine(VOICE_DEAD_LINE) : undefined;
+      return broken ? sayVoiceLine(VOICE_NET_LINE) : undefined;   // the service did answer: it is the playing that failed
     }
     // فشل آمن: لم يَعُد هناك احتياط صوت نظام. أيّ نتيجةٍ غير 'blob' لا تُنطَق إطلاقاً
     // (تطبيق أطفال يجب ألّا يُصدر صوتاً مجهولاً). عملياً الآن تكون النتيجة إمّا 'blob' أو null.
