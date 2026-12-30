@@ -30119,6 +30119,7 @@ function App() {
   // existing blob-play path; it only unlocks the channel.
   const unlockAudioPlayback = () => {
     if (audioUnlockedRef.current) return; // one-time only
+    if (audioRef.current || audioDoneRef.current) return;   // VOICE5: a real sound holds the element; a prime would take its place and cut it
     audioUnlockedRef.current = true;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -30142,7 +30143,9 @@ function App() {
       const url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
       const u = audioElRef.current || (audioElRef.current = new Audio()); u.src = url;
       const pr = u.play();
-      if (pr && pr.then) pr.then(() => { try { u.pause(); } catch (e) {} URL.revokeObjectURL(url); }).catch(() => { try { URL.revokeObjectURL(url); } catch (e) {} audioUnlockedRef.current = false; }); // play() rejected -> not actually unlocked; allow a later gesture to retry
+      // VOICE5: only a play() that was NOT ALLOWED leaves the element locked. The app's own pause (the tap that opens the call,
+      // or a reading) ends the prime with AbortError, after the tap has already opened the element for good.
+      if (pr && pr.then) pr.then(() => { try { if (u.src === url) u.pause(); } catch (e) {} }, (e) => { audioUnlockedRef.current = !!(e && e.name === 'AbortError'); }).then(() => { try { URL.revokeObjectURL(url); } catch (e) {} });
     } catch (e) { audioUnlockedRef.current = false; /* prime threw -> allow a later gesture to retry */ }
   };
 
@@ -30150,12 +30153,11 @@ function App() {
     const handler = () => { unlockAudioPlayback(); };
     const opts = { capture: true };
     // Stay armed: after a real success the ref guard makes each call a no-op; before success we retry on every gesture.
-    window.addEventListener('pointerdown', handler, opts);
-    window.addEventListener('keydown', handler, opts);
-    return () => {
-      window.removeEventListener('pointerdown', handler, opts);
-      window.removeEventListener('keydown', handler, opts);
-    };
+    // VOICE5: a finger's `pointerdown` is not yet a gesture that allows sound, its lifting is. The app on the phones refuses every
+    // sound with no gesture behind it, so a call opened by one tap answered in silence. (2026-12-30, the owner's own phone.)
+    const gestures = ['pointerup', 'touchend', 'click', 'keydown'];
+    gestures.forEach((g) => window.addEventListener(g, handler, opts));
+    return () => gestures.forEach((g) => window.removeEventListener(g, handler, opts));
   }, []);
 
   // G2 (T4 fix 3): is a dictation recognizer session open right now -- start() succeeded and its
@@ -31076,7 +31078,7 @@ function App() {
         };
         audio.src = r.url;
         const p = audio.play();
-        if (p && p.catch) p.catch(bad);
+        if (p && p.then) p.then(() => { audioUnlockedRef.current = true; }, bad);   // VOICE5: what plays is allowed: no prime is needed
       });
       return broken ? sayVoiceLine(VOICE_NET_LINE) : undefined;   // the service did answer: it is the playing that failed
     }

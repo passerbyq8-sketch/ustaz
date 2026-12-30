@@ -2131,7 +2131,8 @@ const SEALED = {
   // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-29 JUZ1 (side/zad-20261210: the ladder of 23 books and its first book, the sheikh's recording with the word that follows it): app.js 3174794 -> 3206426, ez110/ez110.css 312801 -> 323349; CORE_BYTES 4765146 -> 4807326; CACHE and app_version ezik-v195 -> ezik-v196; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE.
   // 2026-12-30 VOICE3 (side/voice-20261229: what the ear is given, the sound, the call and the microphone button; the PIN's own door): app.js 3206426 -> 3248920; CORE_BYTES 4807326 -> 4849820; CACHE and app_version ezik-v198 -> ezik-v199; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '89d5f9650e56aa73c0cb575c09f30b070642e3ba3c6f4292daa39b12852e15d8',
+  // 2026-12-30 VOICE5 (side/voice-20261229: the tap that opens the sound on a phone, and a touch no longer cuts it): app.js 3248920 -> 3249533; CORE_BYTES -> 4850433; CACHE and app_version ezik-v199 -> ezik-v200; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
+  'sw.js': '2a69451c6795e0cde5f2ce79037f7e38a00b15a08361daa9db2a82621d0a0564',
 };
 
 // ---------------------------------------------------------------------------
@@ -3344,7 +3345,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3248920, of: 'app.js' },
+      { n: 3249533, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

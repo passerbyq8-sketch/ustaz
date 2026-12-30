@@ -2615,13 +2615,32 @@ async function checkVoice3(html) {
     'G5 ...and the line tells the truth: the service, his connection, the day\'s limit', JSON.stringify([one.dead.line, one.late.line, one.limit.line]));
   row(g[1].played.join() === S.slice(2).join() && g[2].played.join() === S.join(), 'G6 the next press goes on from the sentence that failed, and after the last sentence the press begins the answer again', JSON.stringify([g[1].played, g[2].played]));
   row(h[0].played.join() === S.slice(0, 2).join() && h[1].played.join() === S.slice(1).join() && h[2].played.length === 4, 'G6 ...after a stop it goes on from the sentence where the sound ended; another text begins at its beginning', JSON.stringify(h.map((x) => x.played)));
+  // ---- VOICE5: the tap that opens the sound. A phone's app refuses a sound with no gesture behind it, and a finger's `pointerdown` is no gesture yet.
+  const u0 = html.indexOf('  const unlockAudioPlayback = () => {'), u1 = html.indexOf('  }, []);\n', u0);
+  const tap = async (events, o = {}) => {
+    const on = {}, seen = { primes: 0, pauses: 0 }, held = { current: o.held || null }, unlocked = { current: false }; let gesture = false;
+    const el = { src: '', pause() { seen.pauses++; if (el.end) { const e = el.end; el.end = null; e(Object.assign(new Error('x'), { name: 'AbortError' })); } },
+      play() { seen.primes++; if (!gesture) return Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })); return o.slow ? new Promise((_, no) => { el.end = no; }) : Promise.resolve(); } };
+    const win = { addEventListener: (n, f) => { on[n] = f; }, removeEventListener: () => {} };
+    const URLx = { n: 0, createObjectURL: () => 'blob:prime' + (++URLx.n), revokeObjectURL: () => {} };
+    new Function('window', 'URL', 'Blob', 'Uint8Array', 'Audio', 'audioUnlockedRef', 'audioRef', 'audioDoneRef', 'audioElRef', 'useEffect', html.slice(u0, u1) + '  }, []);')(win, URLx, function () {}, Uint8Array, function () { return el; }, unlocked, held, { current: null }, { current: el }, (f) => f());
+    for (const e of events) { gesture = /^(pointerup|touchend|click|keydown)$/.test(e); if (on[e]) on[e]({ type: e }); if (e === 'click' && o.slow) el.pause(); if (o.speech) el.src = o.speech; await new Promise((r) => setTimeout(r, 0)); }
+    return { ...seen, open: unlocked.current, src: el.src };
+  };
+  const finger = ['pointerdown', 'pointerup', 'touchend', 'click'];
+  let t1, t2, t3, t4;
+  try { t1 = await tap(finger); t2 = await tap(['pointerdown', 'click', ...finger], { slow: true }); t3 = await tap(finger, { held: {} }); t4 = await tap(['click'], { speech: 'blob:speech' }); } catch (e) { fail('E13 the sound unlock does not run: ' + e.message); return; }
+  row(t1.open === true && t1.primes === 1, 'VOICE5 one tap of a finger opens the sound for the whole visit, and it is opened once', JSON.stringify(t1));
+  row(t2.open === true && t2.primes === 1, 'VOICE5 ...also when the same tap opens a call, whose own pause ends the opening sound', JSON.stringify(t2));
+  row(t3.primes === 0 && t3.src === '', 'VOICE5 a touch while a real sound holds the element does not take its place', JSON.stringify(t3));
+  row(t4.pauses === 0 && t4.src === 'blob:speech', 'VOICE5 ...and the opening sound never pauses the sentence that came after it', JSON.stringify(t4));
   // ---- C3: a pause does not end his question
   const talk = (p) => (turn, dt) => (turn === 0 && ((dt >= 300 && dt < 1100) || (dt >= 1100 + p && dt < 1900 + p)) ? NORMAL_AMP : 0);
   const pauses = [], deaf = []; let far;
   try {
     for (const p of [800, 1000, 1300, 1600, 1800]) pauses.push([p, await simulateLevelGate(html, [], { level: talk(p), sttMs: 500 })]);
     far = await simulateLevelGate(html, [], { level: talk(2600), sttMs: 500 });
-for (const mime of ['audio/mp4', 'audio/webm']) deaf.push((await simulateLevelGate(html, [NORMAL_AMP], { mime, sttMs: 500, sttText: (n) => (n === 1 ? '' : 'words') })).log);
+    for (const mime of ['audio/mp4', 'audio/webm']) deaf.push((await simulateLevelGate(html, [NORMAL_AMP], { mime, sttMs: 500, sttText: (n) => (n === 1 ? '' : 'words') })).log);
   } catch (e) { fail('E13 the capture path does not run: ' + e.message); return; }
   const cut = pauses.filter(([p, r]) => { const mine = r.log.stt.filter((x) => x.turn === 0), last = mine[mine.length - 1]; return r.log.answered.filter((x) => x.turn === 0).length !== 1 || r.log.answered[0].t < 1900 + p || !last || last.bytes < Math.floor((1900 + p) / 250) * 1000; });
   info('E13 pauses: ' + pauses.map(([p, r]) => p + ' ms -> answered at ' + (r.log.answered[0] || {}).t + ', written down ' + r.log.stt.filter((x) => x.turn === 0).length + 'x').join(' | '));
