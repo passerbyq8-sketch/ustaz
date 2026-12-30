@@ -29448,7 +29448,8 @@ function App() {
     callActiveRef.current = false;
     const myGen = callGenRef.current;
     const peak = turnPeakRef.current;   // H2: read now; the next turn resets it
-    const early = earlyTextRef.current && !earlyTextRef.current.refused ? earlyTextRef.current : null;   // C3: the text of the whole recording is here already; a recording refused before its end is sent again whole
+    const kept = earlyTextRef.current;
+    const early = kept && !kept.refused && (kept.text || kept.error) ? kept : null;   // C3: the text of the whole recording is here already; a recording refused, or heard as nothing, before its end is sent again whole (a phone may write its recording's head last)
     earlyTextRef.current = null;
     setCallState('thinking');
     let blob = null;
