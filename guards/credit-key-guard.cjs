@@ -694,8 +694,9 @@ function sweep(files) {
   // (CC55 R3: lib/cc55-case.js -- the second look at the pages of the first men of the owner's list, off where its switch is not set -- the fourteenth)
   const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js', 'lib/absence-check.js', 'lib/cc55-case.js'];
   ok('S4 the sweep sees the seats it is about (it is not green because it found nothing)', same(Object.keys(found.through).sort(), [...SEATS].sort()), found.through);
+  // (CREDIT-NOTICE, 2026-12-31: `spentWatch` -- who of the running answer is told that the credit is spent; a store of the running call, like servedLog, never kept between calls)
   ok('S5 the module prints nothing, and the one thing it keeps between calls is a time', !/console\s*[.[]|process\s*\.\s*std|throw\b/.test(code(files[MODULE])) && same(code(files[MODULE]).match(/^(?:let|var)\b.*$/gm), ['let parkedUntil = 0;'])
-    && same(code(files[MODULE]).match(/^const \w+ = new \w+/gm), ['const servedLog = new AsyncLocalStorage']), code(files[MODULE]).match(/^(?:let|var|const \w+ = new)\b.*$/gm));
+    && same(code(files[MODULE]).match(/^const \w+ = new \w+/gm), ['const servedLog = new AsyncLocalStorage', 'const spentWatch = new AsyncLocalStorage']), code(files[MODULE]).match(/^(?:let|var|const \w+ = new)\b.*$/gm));
   console.log('  INFO  sends through the module, by file: ' + Object.entries(found.through).map(([f, n]) => f + ' ' + n).join(' | '));
 
   // -------------------------------------------------------------------------------------------------------------- M

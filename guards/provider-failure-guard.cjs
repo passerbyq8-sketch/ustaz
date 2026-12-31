@@ -10,6 +10,8 @@
 //      holds, neither the not-found sentence nor the offer; every failed call is logged as `call:status:type`; the answer
 //      log carries the one closed flag; nothing religious is delivered; with the reading switch on and off
 //   R  a call refused once and answered on the second try is the healthy turn
+//   N  THE CREDIT IS SPENT (CREDIT-NOTICE, 2026-12-31, the owner's word): the reader is told so in one sentence, at once, on every road and in his
+//      own language; no other refusal says it; a turn with text on the page is not touched
 //   T  WITH A HEALTHY STUB THE TURN IS THE TURN OF BEFORE: every frame, the text, every call and every console line equal
 //      what the handler of commit 06ee8909 (the commit before this cure) produced for the same questions, recorded in
 //      fixtures/provider-healthy-turns.json by this file's own `--record` mode run on that commit's tree
@@ -178,6 +180,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const WRITER_TEXT = byId.B21.ideal.parts[0].name + '.'; // a short Arabic sentence with no citation (the fixture's own words)
   const ERR = { 400: 'invalid_request_error', 429: 'rate_limit_error', 500: 'api_error', 529: 'overloaded_error' };
   const KEY = 'guard-not-a-real-key';
+  // CREDIT-NOTICE (2026-12-31): the provider's refusals that say the credit is spent, or that a spending limit is reached
+  const SPENT = {
+    spent: [400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'],
+    spent_limit: [400, 'invalid_request_error', 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'],
+    spent_billing: [402, 'billing_error', 'x'],
+  };
   // (ORDER BRAIN-B-R3 items 7 and 6, and item 7's correction of part D) the judge's instructions without the line each of those items added
   const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')
     // (CC24 C4) and without the line that asks the kept candidates' order: the stand-in judge of these turns gives none, so the writer's request is the recorded one byte for byte
@@ -200,7 +208,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
    *   be read) | 'stream_error' (a stream that writes its first sentence and ends on the provider's error event)
    * `streamStop(nth)` is the reason a healthy stream stops (default end_turn).
    */
-  async function drive(messages, { provider = () => 'ok', plan = '', sorter = 'RELIGIOUS', env = {}, device = null, streamStop = () => 'end_turn', roundStop = () => 'end_turn', writerText = WRITER_TEXT } = {}) {
+  async function drive(messages, { provider = () => 'ok', plan = '', sorter = 'RELIGIOUS', env = {}, device = null, streamStop = () => 'end_turn', roundStop = () => 'end_turn', writerText = WRITER_TEXT, body = {}, headers = {}, providerFor = null } = {}) {
     for (const k of ENV_KEYS) delete process.env[k];
     process.env.ANTHROPIC_API_KEY = KEY;
     process.env.BRAVE_API_KEY = KEY;
@@ -241,7 +249,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
         // (ORDER BRAIN-B-R3 item 7) the judge's instructions gained a line; a judge call is hashed with the instructions as they
         // were without it (JUDGE_SYSTEM_BEFORE), so every other byte of the call is still held to the recorded turn
         calls.push('model ' + kind + ' ' + sha(kind === 'judge' ? JSON.stringify({ ...b, system: JUDGE_SYSTEM_BEFORE }) : init.body));
-        const does = provider(kind, asked[kind]);
+        const does = providerFor ? providerFor(init.headers['x-api-key']) : provider(kind, asked[kind]);
         if (does === 'throw') throw new TypeError('fetch failed');
         if (does === 'drop') {
           const terminated = async () => { throw new TypeError('terminated'); };
@@ -254,6 +262,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
           if (b.stream) { let sent = false; return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => page, body: { getReader: () => ({ read: async () => { if (sent) return { done: true, value: undefined }; sent = true; return { done: false, value: new TextEncoder().encode(page) }; } }), cancel: async () => {} } }; }
           return { ok: true, status: 200, url: u, headers: { get: () => 'text/html' }, text: async () => page, json: async () => JSON.parse(page) };
         }
+        if (SPENT[does]) return jsonResponse(u, { type: 'error', error: { type: SPENT[does][1], message: SPENT[does][2] } }, SPENT[does][0]);
         if (does !== 'ok' && does !== 'stream_error') return jsonResponse(u, { type: 'error', error: { type: ERR[does] || 'api_error', message: 'the request said: ' + String(init.body).slice(0, 200) } }, does);
         if (kind === 'phrase') return jsonResponse(u, { content: [{ type: 'text', text: 'NONE' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); // (CC30 P2: it writes no phrase)
         if (kind === 'reading') return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
@@ -297,8 +306,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const req = {
       method: 'POST',
       headers: { 'x-murabbi-device': device || ('provider-failure-guard-' + String(seq).padStart(4, '0')), 'x-real-ip': '10.63.0.' + (device ? 1 : seq),
-        [CONSENT.AI_CONSENT_HEADER]: CONSENT.AI_CONSENT_VERSION },
-      body: { messages, band: 'adult', age: 35 },
+        [CONSENT.AI_CONSENT_HEADER]: CONSENT.AI_CONSENT_VERSION, ...headers },
+      body: { messages, band: 'adult', age: 35, ...body },
     };
     const logs = [];
     const keep = { log: console.log, warn: console.warn, error: console.error, info: console.info };
@@ -637,6 +646,56 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     ok('H3 a question with a served part, the provider refusing the rest: the card stays, then the apology; no absence line, no offer',
       served.crashed === '' && served.text.includes(card) && served.text.trim().endsWith(LOST_TEXT) && !served.text.includes('لم أقف') && !served.text.includes(NOT_FOUND) && !served.offer
       && served.flags.includes(LOST_FLAG), served.text);
+  }
+
+  // ------------------------------------------------------------------------------------------------ N
+  // CREDIT-NOTICE (2026-12-31, the owner's word: «ابيها تكون صريحة العبارة»). MEASURED on ezik-v200: with the credit spent every one of these turns
+  // ended on the apology, which asks the reader to send again what cannot be answered until the credit is topped up.
+  console.log('\n=== N. THE CREDIT IS SPENT: THE READER IS TOLD SO ===');
+  {
+    let CN = null; let FX = null;
+    try { CN = await esm('lib/credit-notice.js'); FX = await esm('lib/lang/fixed.js'); } catch { CN = null; }
+    const SAID = CN ? CN.CREDIT_SPENT_TEXT : '';
+    ok('N0 the sentence says in plain words that the credit of the artificial intelligence is spent, and does not ask to send again',
+      SAID.startsWith('انتهى رصيد الذكاء الاصطناعي') && !/أعِدْ|حاول/u.test(SAID), SAID);
+    const q = byId.B21.q;
+    const roads = [
+      ['an adult, brief', q, {}, {}], ['an adult, detailed', q, { depth: 'deep' }, { DEPTH_FREE_TRIAL: 'on' }], ['an adult, scholar', q, { depth: 'scholar' }, { DEPTH_FREE_TRIAL: 'on' }],
+      ['the call', q, { mode: 'call' }, {}], ['a teen', q, { band: 'teen', age: 15 }, {}], ['a child', 'لماذا السماء زرقاء؟', { band: 'young', age: 8 }, {}],
+      ['a worldly question', 'كيف أطبخ الرز؟', {}, {}], ['a greeting', 'السلام عليكم', {}, {}],
+      ['the reading switch off', q, {}, { REQUEST_PLAN_V1: 'off' }], ['the oldest road (the free brain off), a worldly question', 'كيف أطبخ الرز؟', {}, { FREE_BRAIN_V1: 'off', BEFORE_WRITING_V2: 'off', REQUEST_PLAN_V1: 'off', FRONT_SORTER_V1: 'off' }],
+    ];
+    for (const [name, question, body, env] of roads) {
+      const turn = await drive(user(question), { provider: () => 'spent', body, env });
+      const kinds = turn.frames.map((f) => f.type);
+      ok('N1 ' + name + ': the one sentence, once, then the end of the stream, and nothing after it',
+        turn.crashed === '' && turn.status === 200 && !!SAID && turn.text === SAID && kinds.filter((k) => k === 'content_block_delta').length === 1
+        && kinds[kinds.length - 1] === 'message_stop' && kinds.filter((k) => k === 'message_stop').length === 1 && !kinds.includes('error') && !turn.offer, [turn.text, kinds]);
+      ok('N2 ' + name + ': the answer log carries the closed flag, and no line holds the provider\'s message', turn.flags.includes('credit_spent') && !JSON.stringify(turn.logs).includes('credit balance'), turn.flags);
+    }
+    for (const does of ['spent_limit', 'spent_billing']) {
+      const turn = await drive(user(q), { provider: () => does });
+      ok('N3 ' + does + ': the same sentence', turn.crashed === '' && !!SAID && turn.text === SAID, turn.text);
+    }
+    for (const does of [400, 401, 403, 429, 529, 'throw']) {
+      const turn = await drive(user(q), { provider: () => does });
+      ok('N4 ' + does + ' is not a spent credit: the sentence of before, never this one', turn.text === LOST_TEXT && !turn.flags.includes('credit_spent'), turn.text);
+    }
+    for (const lang of ['en', 'fa', 'fr']) {
+      const turn = await drive(user({ en: 'What are the pillars of Islam?', fa: 'ارکان اسلام چیست؟', fr: 'Quels sont les piliers de l’islam ?' }[lang]), { provider: () => 'spent', headers: { 'x-ezik-lang': lang } });
+      ok('N5 a reader of ' + lang + ' reads it in his language, by lookup', !!FX && !!FX.fixedRendition(lang, SAID) && turn.text === FX.fixedRendition(lang, SAID) && turn.text !== SAID, turn.text);
+    }
+    const NOTICE_LANGS = ['om', 'en', 'fr', 'fa', 'id', 'ur', 'bn', 'tr', 'ha', 'ms', 'sw', 'ru', 'zh', 'es', 'pt', 'de', 'hi', 'so', 'ps', 'ku', 'uz', 'am', 'ta'];
+    ok('N6 every language of the table has its rendition, and no two are one text', !!FX && new Set(NOTICE_LANGS.map((l) => FX.fixedRendition(l, SAID)).filter(Boolean)).size === NOTICE_LANGS.length);
+    // text of the turn is on the page (a card the server wrote) when the writer's call finds the credit spent: nothing of it is taken back and nothing is cut
+    const b19 = byId.B19;
+    const served = await drive(user(b19.q), { plan: JSON.stringify(b19.ideal), provider: (kind) => (kind === 'reading' || kind === 'judge' || kind === 'sorter' ? 'ok' : 'spent') });
+    ok('N7 a turn with a card already on the page keeps it and ends as it did before', served.crashed === '' && served.text.includes('<worship id="') && !served.text.includes(SAID) && !served.flags.includes('credit_spent'), served.text.slice(0, 200));
+    // the credit of the second organisation is spent and the main key serves: nobody is told anything (the first send of every call is the credit key's)
+    process.env.ANTHROPIC_API_KEY_CREDIT = 'guard-credit-stand-in';
+    const oneKey = await drive(user(q), { providerFor: (key) => (key === 'guard-credit-stand-in' ? 'spent' : 'ok') });
+    delete process.env.ANTHROPIC_API_KEY_CREDIT;
+    ok('N8 the credit key spent and the main key serving: a healthy turn, and nobody is told anything', oneKey.crashed === '' && oneKey.text.length > 8 && oneKey.text !== SAID && !oneKey.flags.includes('credit_spent'), oneKey.text);
   }
 
   console.log('\n=== R. REFUSED ONCE, ANSWERED ON THE SECOND TRY ===');

@@ -827,6 +827,9 @@ function deriveReaderDepartureSignal(res, req) {
   res?.once?.('close', depart);
   requestSignal?.addEventListener?.('abort', onRequestAbort, { once: true });
   if (requestSignal?.aborted) onRequestAbort();
+  // CREDIT-NOTICE: the turn that ended on the notice of a spent credit is left as a turn whose reader has gone
+  res?.__creditNotice?.addEventListener?.('abort', depart, { once: true });
+  if (res?.__creditNotice?.aborted) depart();
   return controller.signal;
 }
 
