@@ -224,6 +224,24 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
   }
 
   // =========================================================================
+  console.log('\n=== E2. CC56 K8 — THE SECOND WORDING SENDS THE READER TO A SCHOLAR (the owner, 31 Dec 2026) ===');
+  {
+    const sha56 = (t) => require('crypto').createHash('sha256').update(String(t), 'utf8').digest('hex'); const ORDER56 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC56-AUDIT-CURES-2026-12-31.md';
+    const text56 = fs.existsSync(ORDER56) ? fs.readFileSync(ORDER56, 'utf8').replace(/\r\n/g, '\n') : null; const part56 = text56 === null ? null : text56.slice(text56.indexOf('### K8 - '), text56.indexOf('### K6 - '));
+    const R = RT.MEASURED_REFERRAL_OUTCOMES[0]; const q = 'ما حكم بيع الذهب بالتقسيط؟'; const CU56 = await esm('lib/cures.js');
+    const five = (env) => [0, 1, 2, 3, 4].map((t) => RT.referralTail(q, 'sharia_ruling', t, R, env));
+    ok('CC56-K8a THE WORDING IS THE ORDER\'S OWN, byte for byte: pinned by sha256; where the order is on the machine it is a whole quoted line of its part K8',
+      sha56(RT.CC56_TAIL) === 'fc72a85947b7d039c380fa6aeb39e95f04be651b0242d268daf27912a98a3155' && (part56 === null || part56.split('\n> ' + RT.CC56_TAIL + '\n').length === 2), '');
+    ok('CC56-K8b it stands in the set once, in the second place, and goes out on the turn the wording of before went out on; no wording of the set names a mufti',
+      RT.REFERRAL_TAILS.filter((t) => t === RT.CC56_TAIL).length === 1 && RT.REFERRAL_TAILS.indexOf(RT.CC56_TAIL) === 1 && five()[1] === RT.CC56_TAIL && five({})[1] === RT.CC56_TAIL && JSON.stringify(five()) === JSON.stringify([...RT.REFERRAL_TAILS]) && !RT.REFERRAL_TAILS.some((t) => /مفتٍ/.test(t)), '');
+    ok('CC56-K8c ONE SWITCH (CC56_K8_WORDS, on where it is not set): off, false and 0 give the five wordings of before, letter for letter (pinned by sha256 of the five); the other four are the same either way',
+      CU56.CURES.K8 && CU56.CURES.K8.row === 'CC56_K8_WORDS' && CU56.cureOn('K8', {}) === true && ['off', 'false', '0'].every((v) => sha56(five({ CC56_K8_WORDS: v }).join('\n')) === '0e983f4a39a0a92048eae58644242c3567c087252eda03d04f7c5e1ff0ae4818')
+      && [0, 2, 3, 4].every((i) => five({ CC56_K8_WORDS: 'off' })[i] === five()[i]) && five({ CC56_K8_WORDS: 'off' })[1] !== five()[1], '');
+    ok('CC56-K8d a draft that ends on either wording is not given a second one',
+      RT.referralOnce('الجواب كذا. ' + RT.CC56_TAIL, five()[0]) === '' && RT.referralOnce('الجواب كذا. ' + five({ CC56_K8_WORDS: 'off' })[1], five()[0]) === '', '');
+  }
+
+  // =========================================================================
   console.log('\n=== F. THE HANDLER APPENDS IT, THE MODEL DOES NOT WRITE IT ===');
   {
     const ask = read('api/ask.js');

@@ -917,7 +917,18 @@ const stripComments = (s) => String(s)
       // It hands the ruling question back as an answerable one, which is the same move
       // buildWorldSearchInstruction() makes when a world answer drifts towards a ruling.
       ok('E10: ...and it returns the ruling to the people who issue it (' + b + ')',
-        /ناقلٌ لا مفتٍ/.test(text) && /أهل العلم/.test(text) && /سؤالٌ مستقلٌّ/.test(text));
+        /ناقلٌ لا أُفتي/.test(text) && /أهل العلم/.test(text) && /سؤالٌ مستقلٌّ/.test(text));
+    }
+    // CC56 K8 (the owner, 31 Dec 2026): the clause's letters are the order's own, and the switch gives back those of before.
+    {
+      const sha56 = (t) => require('crypto').createHash('sha256').update(String(t), 'utf8').digest('hex'); const ORDER56 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC56-AUDIT-CURES-2026-12-31.md';
+      const text56 = fs.existsSync(ORDER56) ? fs.readFileSync(ORDER56, 'utf8').replace(/\r\n/g, '\n') : null; const part56 = text56 === null ? null : text56.slice(text56.indexOf('### K8 - '), text56.indexOf('### K6 - '));
+      const bands56 = ['young', 'teen', 'adult', 'unknown']; const CU56 = await esm('lib/cures.js');
+      ok('CC56-K8e THE CLAUSE OF THE COUNSEL IS THE ORDER\'S OWN, byte for byte: pinned by sha256; where the order is on the machine it is a whole quoted line of its part K8; every band\'s counsel holds it once, with the space after it, and none holds the word of before',
+        sha56(IR.CC56_CLAUSE) === '1b1eac09e8a657d546835bd43970e96f6d1e3bc6b68c38d7249be86cc951f6ce' && (part56 === null || part56.split('\n> ' + IR.CC56_CLAUSE + '\n').length === 2) && bands56.every((b) => IR.impermissibleCounsel(b).split(IR.CC56_CLAUSE + ' ').length === 2 && !/مفتٍ/.test(IR.impermissibleCounsel(b))), '');
+      ok('CC56-K8f ONE SWITCH (CC56_K8_WORDS, on where it is not set): off, false and 0 give every band the counsel of before, letter for letter (pinned by sha256 of the four); and the two differ by that clause alone',
+        CU56.CURES.K8 && CU56.CURES.K8.row === 'CC56_K8_WORDS' && CU56.cureOn('K8', {}) === true && ['off', 'false', '0'].every((v) => sha56(bands56.map((b) => IR.impermissibleCounsel(b, { CC56_K8_WORDS: v })).join('\n')) === 'f62b1b70979553ac3da7380354c643d1d9e9057f96d25d3fa85cba9fefa3c294')
+        && bands56.every((b) => IR.impermissibleCounsel(b, {}) === IR.impermissibleCounsel(b) && IR.impermissibleCounsel(b, { CC56_K8_WORDS: 'off' }).replace('وأنا ناقلٌ لا مفتٍ،', 'وأنا ناقلٌ لا أُفتي،') === IR.impermissibleCounsel(b, {})), '');
     }
     ok('E10: a child is left with a person; an adult is not handed a child\'s ending',
       /ماما أو بابا/.test(IR.impermissibleCounsel('young'))
@@ -1584,7 +1595,7 @@ const stripComments = (s) => String(s)
       // ── D: THE SHARIA FILTER, FOR THE BAND IT COULD NOT REACH BEFORE ───────
       const d = await drive('ابغى أغنية حلوة', 'young');
       ok('G4: a YOUNG reader asking for a song gets the counsel',
-        /ناقلٌ لا مفتٍ/.test(d.text) && /أقدر أدلّك/.test(d.text), d.text.slice(0, 120));
+        /ناقلٌ لا أُفتي/.test(d.text) && /أقدر أدلّك/.test(d.text), d.text.slice(0, 120));
       ok('G4: ...and it is the CHILD ending, with a person in it',
         /ماما أو بابا/.test(d.text));
       ok('G4: ...costing NO search and NO model call — a refusal must not spend the day\'s budget',
@@ -1601,7 +1612,7 @@ const stripComments = (s) => String(s)
         !e.state.prompts.some((p) => /المخاطَبُ صغيرٌ أو يافع/.test(p)));
       const f = await drive('رشح لي فلم', 'adult');
       ok('G6: an ADULT asking for a film gets the counsel, with the adult ending',
-        /ناقلٌ لا مفتٍ/.test(f.text) && !/ماما أو بابا/.test(f.text), f.text.slice(0, 120));
+        /ناقلٌ لا أُفتي/.test(f.text) && !/ماما أو بابا/.test(f.text), f.text.slice(0, 120));
       ok('G6: ...and spends nothing either',
         f.state.brave.length === 0 && f.state.anthropic === 0);
     } finally {
