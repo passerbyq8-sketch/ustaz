@@ -83,6 +83,7 @@ const CC49_A_OFF = Object.freeze({ CC49_A_EACH: 'off' }); // (CC49 A: the eleven
 let reachedEnd = false; // (CC52 Z: a turn that never ends leaves node nothing to wait for, and it leaves with 0: a guard cut short is red)
 process.on('exit', (code) => { if (!reachedEnd && !code) { console.log('  FAIL  THE GUARD ENDED BEFORE ITS LAST ROW: a turn it was waiting for never ended'); process.exitCode = 1; } });
 const CC52_Q_OFF = Object.freeze({ CC52_Q_SENIORS: 'off' }); // (CC52 Q: each senior scholar asked question by question on a message of two or three -- a row whose store answers every search alike, or that reads the judge's one request, runs without them; rows CC52-Qa to Qh pin them)
+const CC56_K6_OFF = Object.freeze({ CC56_K6_DEEP: 'off' }); // (CC56 K6: a row of CC45 or CC46 that pins the detailed request of before runs with the opening sentence of "detailed" off; rows CC56-K6a to K6d pin it on)
 const CC45_S_OFF = Object.freeze({ CC45_S_SENIOR: 'off' }); // (CC45 S: this file's fixtures are Ibn Baz's fatwas -- a roster scholar's -- so a row that pins a part of before on a turn that order acts on runs with part S off; rows CC45-Sa to Sh pin it on)
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
@@ -6552,7 +6553,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const ORDERED45 = () => '{"d":{"1":1,"2":1},"o":[1,2]}';
       const runW = (more = {}) => run({ writerText: WT45, judge: ORDERED45, ...more, env: { ...CC45_S_OFF, ...(more.env || {}) } }); // (CC45 S off: W alone -- the fixture's rows are a roster scholar's; rows CC45-Sd pin W and S together)
       const RULE14 = BW2.bw2OrderRule();
-      const dfltW = await runW(); const normalW = await runW({ mode: 'normal' }); const deepW = await runW({ mode: 'deep' }); const schW = await runW({ mode: 'scholar' });
+      const dfltW = await runW(); const normalW = await runW({ mode: 'normal' }); const deepW = await runW({ mode: 'deep', env: CC56_K6_OFF }); const schW = await runW({ mode: 'scholar' });
       const dfltOff = await runW({ env: W_OFF }); const deepOff = await runW({ mode: 'deep', env: W_OFF }); const schOff = await runW({ mode: 'scholar', env: W_OFF });
       const noOrderW = await run({ writerText: WT45, env: CC45_S_OFF }); const noOrderOff = await run({ writerText: WT45, env: { ...CC45_S_OFF, ...W_OFF } });
       const DEFAULT45 = [R45('W1'), R45('W3'), R45('W5'), R45('W6')].join('\n');
@@ -6569,6 +6570,26 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && shape45(schW) === 'W6' && last45(schW).endsWith('\n' + RULE14 + '\n' + R45('W6')) && last45(schW).split('\n' + R45('W6')).join('') === last45(schOff)
         && last45(deepOff) === last45(dfltOff) && last45(schOff) === last45(dfltOff),
         ascii(JSON.stringify([shape45(deepW), shape45(schW)])));
+      // ── ORDER CC56 (2026-12-31), PART K6 · "DETAILED" OPENS ON THE RULING. MEASURED by the lead (LIVE46: a detailed answer with no ruling first) and here (CC56-evidence/K6-MEASURE.md): the owner's opening sentence was
+      // said in the default setting alone, and no line of the detailed request tells the writer to open on the ruling of the asker's case. The rows above pin the detailed request of before, with the switch off.
+      {
+        const CU56 = await esm('lib/cures.js'); const L46k = await esm('lib/cc46-lines.js'); const W1B56 = L46k.cc46Rule('W1B'); const own56 = (o) => BW2.bw2OwnerLines({ turn: true, env: {}, ...o }); const n56 = (list) => list.filter((l) => l === W1B56).length; const same56 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const states56 = []; for (const boxOpens of [false, true]) for (const gradingAsked of [false, true]) for (const lengthNamed of [false, true]) for (const namedAbsent of [false, true]) for (const seniorShown of [false, true]) for (const oneRuling of [false, true]) states56.push({ boxOpens, gradingAsked, lengthNamed, namedAbsent, seniorShown, oneRuling });
+        ok('CC56-K6a THE OWNER\'S OPENING SENTENCE ON "DETAILED" (the lines\' one function, all 64 states of the turn): it is the first line, once, in exactly the states where the default setting has it -- no box that opens the reply, no named man without a text, no one-ruling turn -- and the other lines of "detailed" are the lines of before, in their order; the default setting\'s and the scholar\'s lists are the same with the switch on and off, and "scholar" never has it; the sentence is lib/cc46-lines.js\'s own, under its number 15',
+          states56.length === 64 && states56.every((s) => { const on = own56({ mode: 'deep', ...s }); const off = own56({ mode: 'deep', ...s, env: CC56_K6_OFF }); const dflt = own56({ mode: '', ...s }); const said = n56(dflt) === 1;
+            return n56(off) === 0 && n56(on) === (said ? 1 : 0) && (said ? on[0] === W1B56 && same56(on.slice(1), off) : same56(on, off)) && same56(own56({ mode: '', ...s, env: CC56_K6_OFF }), dflt) && same56(own56({ mode: 'brief', ...s, env: CC56_K6_OFF }), own56({ mode: 'brief', ...s })) && same56(own56({ mode: 'scholar', ...s, env: CC56_K6_OFF }), own56({ mode: 'scholar', ...s })) && n56(own56({ mode: 'scholar', ...s })) === 0; })
+          && states56.filter((s) => n56(own56({ mode: 'deep', ...s })) === 1).length === 8 && W1B56 === '\u0661\u0665. ' + L46k.CC46_W1B, '');
+        const OB56 = CU56.CURES.OB.row; const W156 = L45.cc45Rule('W1');
+        ok('CC56-K6b ONE SWITCH (CC56_K6_DEEP, on where it is not set; off by off, false and 0) AND ONE SEAT: the lines\' one function reads it once and no other seat does; where the sentence of 27 Dec is off (its own row) "detailed" is told no opening sentence, and the older one stays the default setting\'s alone; where the owner\'s opening lines are off (CC45_W_OPENING) none is told',
+          CU56.CURES.K6 && CU56.CURES.K6.row === 'CC56_K6_DEEP' && CU56.cureOn('K6', {}) === true && ['off', 'false', '0'].every((v) => CU56.cureOn('K6', { CC56_K6_DEEP: v }) === false && n56(own56({ mode: 'deep', env: { CC56_K6_DEEP: v } })) === 0)
+          && bw45.split("cureOn('K6', env)").length === 2 && tree45.filter(([, src]) => src.includes('CC56_K6_DEEP')).map(([rel]) => rel).join() === 'lib/cures.js'
+          && same56(own56({ mode: 'deep', env: { [OB56]: 'off' } }), own56({ mode: 'deep', env: CC56_K6_OFF })) && !own56({ mode: 'deep', env: { [OB56]: 'off' } }).includes(W156) && own56({ mode: '', env: { [OB56]: 'off' } })[0] === W156
+          && n56(own56({ mode: 'deep', env: { [W_ROWS.WO]: 'off' } })) === 0, '');
+        const deep56 = await runW({ mode: 'deep' }); const sch56 = await runW({ mode: 'scholar' }); const dflt56off = await runW({ env: CC56_K6_OFF }); const sch56off = await runW({ mode: 'scholar', env: CC56_K6_OFF }); const line56 = JSON.stringify('\n' + R45('W1')).slice(1, -1);
+        ok('CC56-K6c THROUGH THE TURN: the request of a detailed turn holds the sentence once, on its own line, right after rule 14 and before the other lines of the owner; with that one line taken out it is, to the letter, the request with the switch off; the default and the scholar requests are byte for byte the same with the switch on and off; the reply the reader is sent does not move',
+          shape45(deep56) === 'W1,W3,W6' && last45(deep56).endsWith('\n' + RULE14 + '\n' + [R45('W1'), R45('W3'), R45('W6')].join('\n')) && last45(deep56).split(R45('W1')).length === 2 && body45(deep56).split(line56).length === 2 && body45(deep56).split(line56).join('') === body45(deepW)
+          && body45(dflt56off) === body45(dfltW) && body45(sch56off) === body45(sch56) && body45(sch56) === body45(schW) && shape45(sch56) === 'W6' && deep56.deltas.join('') === deepW.deltas.join(''), ascii(JSON.stringify([shape45(deep56), shape45(deepW), shape45(sch56)])));
+      }
       const lone45 = {}; for (const [part, row] of Object.entries(W_ROWS)) { lone45[part] = []; for (const word of ['off', 'false', '0']) lone45[part].push(shape45(await runW({ env: { [row]: word } }))); }
       ok('CC45-Wc EACH LINE HAS ITS OWN SWITCH, off by off, false and 0: CC45_W_OPENING takes W1 and W6 away and leaves W3 and W5; CC45_W_AMOUNT takes W3 alone; CC45_W_BRIEF takes W5 alone; CC45_W_HADITH takes nothing from a question that asks no verdict on a report',
         lone45.WO.every((s) => s === 'W3,W5') && lone45.WA.every((s) => s === 'W1,W5,W6') && lone45.WB.every((s) => s === 'W1,W3,W6') && lone45.WH.every((s) => s === 'W1,W3,W5,W6'),
@@ -6577,7 +6598,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const Q_GRADE45 = '\u0645\u0627 \u0635\u062d\u0629 \u062d\u062f\u064a\u062b \u00ab' + FASTING_MATN + '\u00bb\u061f';
       const Q_ISHADITH45 = '\u0647\u0644 \u00ab' + FASTING_MATN + '\u00bb \u062d\u062f\u064a\u062b\u061f';
       const Q_MEANING45 = '\u0645\u0627 \u0645\u0639\u0646\u0649 \u062d\u062f\u064a\u062b \u00ab' + FASTING_MATN + '\u00bb\u061f';
-      const gradeW = await runW({ question: Q_GRADE45 }); const gradeDeep = await runW({ question: Q_GRADE45, mode: 'deep' }); const gradeSch = await runW({ question: Q_GRADE45, mode: 'scholar' });
+      const gradeW = await runW({ question: Q_GRADE45 }); const gradeDeep = await runW({ question: Q_GRADE45, mode: 'deep', env: CC56_K6_OFF }); const gradeSch = await runW({ question: Q_GRADE45, mode: 'scholar' });
       const gradeNoH = await runW({ question: Q_GRADE45, env: { [W_ROWS.WH]: 'off' } }); const isHadithW = await runW({ question: Q_ISHADITH45 }); const meaningW = await runW({ question: Q_MEANING45 });
       const ownGrade = await runW({ pregatherOf: undefined, question: Q_MASAH }); // (control: a plain ruling)
       ok('CC45-Wd W4, A HADITH\'S STANDING: the one seat that reads a request for a verdict on a report\'s standing (the seat the takhrij tail is armed by) says yes to a grading asked of a quoted text and to "is «...» a hadith?", and no to a question about a hadith\'s meaning and to a plain ruling; where it says yes the writer is told W4 between W3 and W5 on the default setting and between W3 and W6 on "deep", and not on "scholar"; where it says no, no W4 (a question about a hadith\'s meaning: none); its switch alone takes it away',
@@ -6607,7 +6628,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const OL = (o) => BW2.bw2OwnerLines({ turn: true, env: {}, ...o }).map((line) => WRITER45.find((name) => R45(name) === line) || '?').join(',');
       ok('CC45-Wg THE LINES AS THE TURN\'S ONE FUNCTION GIVES THEM: where the stored fatwa\'s box opens the reply no W1 is written on any setting (the box\'s own rule tells the writer the ruling has reached the reader) and the other lines stand; a turn the order does not act on is given none; the function reads the four switches and nothing else of the environment',
         OL({ mode: 'brief', boxOpens: true }) === 'W3,W5,W6' && OL({ mode: 'brief' }) === 'W1,W3,W5,W6' && OL({ mode: '' }) === 'W1,W3,W5,W6' && OL({ mode: 'deep', boxOpens: true }) === 'W3,W6' && OL({ mode: 'scholar', boxOpens: true }) === 'W6'
-        && OL({ mode: 'brief', gradingAsked: true, lengthNamed: true }) === 'W1,W3,W4,W6' && OL({ mode: 'deep', gradingAsked: true }) === 'W3,W4,W6' && OL({ mode: 'scholar', gradingAsked: true }) === 'W6'
+        && OL({ mode: 'brief', gradingAsked: true, lengthNamed: true }) === 'W1,W3,W4,W6' && OL({ mode: 'deep', gradingAsked: true, env: CC56_K6_OFF }) === 'W3,W4,W6' && OL({ mode: 'scholar', gradingAsked: true }) === 'W6'
         && BW2.bw2OwnerLines({ turn: false, mode: 'brief', env: {} }).length === 0 && BW2.bw2OwnerLines({ mode: 'brief', env: {} }).length === 0 && BW2.bw2OwnerLines({ turn: 1, mode: 'brief', env: {} }).length === 0
         && BW2.bw2OwnerLines({ turn: true, mode: 'brief', gradingAsked: true, env: W_OFF }).length === 0,
         ascii(JSON.stringify([OL({ mode: 'brief', boxOpens: true }), OL({ mode: 'deep', boxOpens: true })])));
@@ -6977,8 +6998,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ascii(JSON.stringify([headsS.length, last45(mixS).split(TAG45).length, senKeys(mixS), senKeys(mixOff), mixS.calls.askUser === mixOff.calls.askUser])));
       // S4: the line
       const dfltS = await run({ judge: ORDERED45, writerText: WT45 }); const schS = await run({ judge: ORDERED45, writerText: WT45, mode: 'scholar' });
-      const G_OFF = { CC45_G_DEEP: 'off' }; const deepS = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: G_OFF }); // (CC45 G4: S4 as the order wrote it stands where the setting's new text is off; row CC45-Gk pins it on)
-      const dfltSoff = await run({ judge: ORDERED45, writerText: WT45, env: S_OFF }); const deepSoff = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: S_OFF });
+      const G_OFF = { CC45_G_DEEP: 'off' }; const deepS = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: { ...G_OFF, ...CC56_K6_OFF } }); // (CC45 G4: S4 as the order wrote it stands where the setting's new text is off; row CC45-Gk pins it on)
+      const dfltSoff = await run({ judge: ORDERED45, writerText: WT45, env: S_OFF }); const deepSoff = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: { ...S_OFF, ...CC56_K6_OFF } });
       const noOrdS = await run({ writerText: WT45 });
       const noneS = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45 }); const noneSoff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, env: S_OFF });
       const noneSch = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'scholar' }); const noneSchOff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'scholar', env: S_OFF });
@@ -7035,7 +7056,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && bothSN.deltas.join('') === bothSNoff.deltas.join('') && bothSN.deltas[0].startsWith(NLINE45 + '\n\n') && senKeys(bothSN) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2',
         ascii(JSON.stringify([shape45(bothSN), shape45(bothSNoff), senKeys(bothSN)])));
       // CC45 G (the order's addendum 1), G4: S4 amended -- on "deep" with the setting's new text on, the owner's line is written as on the default setting
-      const deepG = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep' }); const deepGnone = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'deep' }); const deepGnoneOff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'deep', env: G_OFF });
+      const deepG = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: CC56_K6_OFF }); const deepGnone = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'deep', env: CC56_K6_OFF }); const deepGnoneOff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'deep', env: { ...G_OFF, ...CC56_K6_OFF } });
       const schG = await run({ judge: ORDERED45, writerText: WT45, mode: 'scholar', env: G_OFF }); const dfltG = await run({ judge: ORDERED45, writerText: WT45, env: G_OFF });
       ok('CC45-Gk S4 ON "DEEP" (G4): with CC45_G_DEEP on (or not set) and a tagged row among the rows shown, the owner\'s line is written once, the first of the owner\'s lines (W1 stays off this setting), and rule 14 stands without its opening sentence, its note and its neighbour sentence kept; with the line taken out and the opening sentence put back the request is the one with CC45_G_DEEP off, to the letter; with no tagged row the switch changes nothing on "deep", and it changes nothing on the default setting or on "scholar"; the reply does not move',
         shape45(deepG) === 'SLINE,W3,W6' && last45(deepG).endsWith('\n' + AFTER14 + '\n' + [R45('SLINE'), R45('W3'), R45('W6')].join('\n')) && !last45(deepG).includes(BW2.BW2_ORDER_OPENING) && last45(deepG).split(TAG45).length === 3
@@ -7043,6 +7064,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && senKeys(deepG) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2' && body45(deepGnone) === body45(deepGnoneOff) && shape45(deepGnone) === 'W3,W6' && body45(schG) === body45(schS) && body45(dfltG) === body45(dfltS)
         && deepG.deltas.join('') === deepS.deltas.join(''),
         ascii(JSON.stringify([shape45(deepG), senKeys(deepG), shape45(deepGnone), body45(schG) === body45(schS)])));
+      { const deepK6 = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep' }); // CC56 K6: beside the line of the senior scholars, as on the default setting
+        ok('CC56-K6d ON "DETAILED" BESIDE THE LINE OF THE SENIOR SCHOLARS: the opening sentence stands first and the seniors\' line after it, as on the default setting; rule 14 stands without its own opening sentence; with the opening sentence taken out the request is the one of row CC45-Gk, to the letter',
+          shape45(deepK6) === 'W1,SLINE,W3,W6' && last45(deepK6).endsWith('\n' + AFTER14 + '\n' + [R45('W1'), R45('SLINE'), R45('W3'), R45('W6')].join('\n')) && !last45(deepK6).includes(BW2.BW2_ORDER_OPENING) && last45(deepK6).split('\n' + R45('W1')).join('') === last45(deepG) && deepK6.deltas.join('') === deepG.deltas.join(''), ascii(JSON.stringify([shape45(deepK6), shape45(deepG)]))); }
       // ---- part T on the turn itself: which head, which words the pass is handed, and the note at the end
       const Q_T45 = '\u0647\u0644 \u064a\u0635\u062d \u062d\u062f\u064a\u062b \u00ab' + FASTING_MATN + '\u00bb\u061f'; const T_OFF = { CC45_T_GRADE: 'off', CC45_T_QUOTE_END: 'off', CC45_T_TAIL: 'off' };
       const TD45T = await esm('lib/policy/takhrij-disclosure.js'); const LAD45T = await esm('lib/takhrij-ladder.js'); const NOTE45 = TD45T.TAKHRIJ_DISCLOSURE;
@@ -7210,7 +7234,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           typeof text === 'string' && sha46(text) === PINS46[name] && written === 1 && where.join() === 'lib/cc46-lines.js' && (order46 === null || order46.includes('\n==' + name + '==\n' + text + '\n==/' + name + '==\n')), sha46(text) + ' ' + written + ' ' + where.join(','));
       }
       const W46 = { OB: 'CC46_W_OPENING', BB: 'CC46_W_BRIEF' }; const bw46w = read('lib/before-writing-v2.js');
-      const lines46 = (env, more = {}) => BW2.bw2OwnerLines({ turn: true, mode: 'brief', env: { ...env, CC47_B_LINE: 'off' }, ...more }); // (CC47 B1: these rows pin W5B in the place of W5; its own successor is row CC47-Ba)
+      const lines46 = (env, more = {}) => BW2.bw2OwnerLines({ turn: true, mode: 'brief', env: { ...env, CC47_B_LINE: 'off', ...CC56_K6_OFF }, ...more }); // (CC47 B1: these rows pin W5B in the place of W5; its own successor is row CC47-Ba)
       const every46 = []; for (const mode of ['brief', '', 'deep', 'scholar']) for (const boxOpens of [false, true]) for (const gradingAsked of [false, true]) for (const lengthNamed of [false, true]) for (const namedAbsent of [false, true]) for (const seniorShown of [false, true]) every46.push({ mode, boxOpens, gradingAsked, lengthNamed, namedAbsent, seniorShown });
       const old46 = { [W46.OB]: 'off', [W46.BB]: 'off' }; const swap46 = (line) => (line === L45s.cc45Rule('W1') ? L46s.cc46Rule('W1B') : line === L45s.cc45Rule('W5') ? L46s.cc46Rule('W5B') : line);
       ok('CC46-Wa W, TWO SENTENCES IN THE PLACE OF TWO: over all 128 states of the turn the lines handed to the writer are the lines of before with W1B where W1 stood and W5B where W5 stood, under the same numbers 15 and 19, and nothing else moved; the two are never beside the two they replace; [known before] with the two rows off the old two are written byte for byte',
