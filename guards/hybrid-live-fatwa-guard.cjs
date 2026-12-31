@@ -103,7 +103,8 @@ const verifyIds = (...ids) => async () => JSON.stringify({ supported_ids: ids })
 const budget = { reserve: async () => ({ ok: true }), snapshot: () => ({ configured: true, limit: 7, reservedThisRequest: 1 }) };
 
 function importableModule(source, directory) {
-  return source.replace(/from\s+(['"])(\.\/[^'"]+)\1/gu, (_all, quote, specifier) =>
+  // (CC56 K8: a copied module may import from the folder above its own -- lib/policy/referral-tail.js reads the switches in lib/cures.js -- so `../` is resolved as `./` is)
+  return source.replace(/from\s+(['"])(\.\.?\/[^'"]+)\1/gu, (_all, quote, specifier) =>
     `from ${quote}${pathToFileURL(path.resolve(directory, specifier)).href}${quote}`);
 }
 
