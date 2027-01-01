@@ -1369,7 +1369,8 @@ async function simulatePump(html, opts) {
   let fed = '';
   if (opts.gap) {   // VOICE7-K: the reply arrives over time (a piece every opts.gap ms), and its end comes at opts.finishAt
     (opts.deltas || [text]).forEach((d, i) => { fed += d; const upTo = fed; at(i * opts.gap, () => stream.feed(upTo)); });
-    at(opts.finishAt, () => { stream.finish(text).then(() => { settled = true; }); });
+    if (opts.replace) at(opts.replace.at, () => stream.feed(opts.replace.text, { replaced: true }));   // the server takes its answer back and sends another (ezik_replace)
+    at(opts.finishAt, () => { stream.finish(opts.replace ? opts.replace.text : text).then(() => { settled = true; }); });
   } else {
     for (const d of (opts.deltas || [text])) { fed += d; stream.feed(fed); }
     stream.finish(text).then(() => { settled = true; });
@@ -2861,7 +2862,7 @@ async function checkVoice3(html) {
           resolveWorshipTags: async (t) => String(t).replace(/<worship[^>]*>[\s\S]*?<\/worship>/g, ' صفة الوضوء كما وردت. '),
         }, (more && more.deps) || {}) }, (more && more.opts) || {}));
       const said = (p) => (/^verse /.test(p.text) ? p.text : f.formatForTTS(p.text).split('\uE003').join(''));
-      return { order: r.log.plays.map(said), early: r.log.plays.filter((p) => p.start < END).map(said), reqs: r.log.fetches.map((x) => f.formatForTTS(x.text).split('\uE003').join('')), settled: r.settled };
+      return { order: r.log.plays.map(said), early: r.log.plays.filter((p) => p.start < END).map(said), reqs: r.log.fetches.map((x) => f.formatForTTS(x.text).split('\uE003').join('')), settled: r.settled, ends: r.log.plays.map((p) => p.end - p.start) };
     };
     const bare = (a) => a.join(' ').replace(/[\s.،,:؛]/g, '');
     let k1, k10, kw, kw0, k2, k20, k2h, k2h0, k2s, k2s0;
@@ -2887,6 +2888,17 @@ async function checkVoice3(html) {
       'K1 ...the order said is the order of the reply, the verse keeps its place, every sentence is said once and the suggestions are not said', JSON.stringify([k1.order, k10.order]));
     row(kw.order.join(' ') === kw0.order.join(' ') && kw.order.length === 4 && /^صفة الوضوء كما وردت/.test(kw.order[1]) && kw.order.join(' ').split('صفة الوضوء كما وردت').length === 2 && kw.early.length === 4 && kw0.early.length === 1 && kw.settled,
       'K1 ...a worship card\'s words are looked up and said in their place, once, and what follows them waits for them', JSON.stringify([kw.order, kw.early, kw0.early]));
+    // K1 and a withdrawn answer: at second 12 the server takes back what it sent (the third thing is sounding, two sentences wait) and sends a refusal
+    const SORRY = 'لا أجد في المصادر التي بين يدي ما يجيب عن هذا السؤال.';
+    let kr, kr0, ks;
+    try {
+      kr = await callRun(undefined, K1, { opts: { replace: { at: 12000, text: SORRY } } }); kr0 = await callRun(KOFF, K1, { opts: { replace: { at: 12000, text: SORRY } } });
+      ks = await callRun(undefined, K1, { opts: { replace: { at: 12000, text: K1.join('') + '\n\nوالله أعلم.' } } });
+    } catch (e) { fail('E13 VOICE7-K the call stream does not run with a withdrawn answer: ' + e.message); return; }
+    row(kr.order.join('|') === [LEAD, 'verse 17:79', A, SORRY].join('|') && kr.ends[2] < PLAY_MS && kr.ends[3] === PLAY_MS && kr.settled && !kr0.order.includes(SORRY),
+      'K1 ...an answer the server takes back (ezik_replace): the sentence that is sounding stops, what waited of the withdrawn text is not said, and the new answer is said whole from its beginning (with VOICE7_CALL shut the new answer is not said at all)', JSON.stringify([kr.order, kr.ends, kr0.order]));
+    row(ks.order.join('|') === [LEAD, 'verse 17:79', A, B, C, 'والله أعلم.'].join('|') && ks.ends.every((x, i) => i === 1 || x === PLAY_MS) && ks.settled,
+      'K1 ...a new text that begins with all that was taken withdraws nothing for the ear: no sentence stops and none is said twice', JSON.stringify([ks.order, ks.ends]));
     row(k2.reqs[0].length <= FIT && k2.reqs[0].length >= 40 && /،$/.test(k2.reqs[0]) && k20.reqs[0].length > FIT && bare(k2.reqs) === bare(k20.reqs),
       'K2 VOICE7-K in a call, a first sentence longer than the fit length, whose only commas stand inside the writer\'s own quotation, lets its first piece leave at a comma; the words said are the same words (with VOICE7_CALL shut the first request is the whole sentence)', JSON.stringify([k2.reqs.map((x) => x.length), k20.reqs.map((x) => x.length)]));
     row(/عليه وسلم:$/.test(k2h.reqs[0]) && k2h.reqs[1] === MATN + '.' && k2h0.reqs[0] === HOLY && HOLY.length > FIT && bare(k2h.reqs) === bare(k2h0.reqs),

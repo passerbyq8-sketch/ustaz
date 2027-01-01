@@ -31734,8 +31734,11 @@ function App() {
         }
         const seg = queue.shift();
         try {
+    let gen = 0;   // VOICE7-K1: raised when the server takes its answer back: what was asked for before it is not said
           if (seg.kind === 'speak') {
-            const pr = prepare(seg);
+            const pr0 = prepare(seg), mine = gen;
+            // VOICE7-K1: a sentence of an answer the server took back, whose sound arrives after that, is not played (and its failure ends nothing)
+            const pr = VOICE7_CALL && pr0 ? pr0.then((r) => { if (mine === gen) return r; if (r && r.kind === 'blob' && r.url && !r.consumed) { r.consumed = true; try { URL.revokeObjectURL(r.url); } catch (e) {} } return null; }) : pr0;
             prepared.delete(seg);                                             // playPreparedSpeech owns it now
             if (pr) pr.then((r) => { if (r && r.kind === 'failed') return; playing = true; prefetchNext(); }, () => {}); // N ready to play -> fetch N+1
             // VOICE3-G5: a sentence that failed twice ends the reading here: nothing after it is said or asked for
@@ -31841,11 +31844,29 @@ function App() {
       if (lead) { leadHeld = lead.held; return true; }   // the rest of what has arrived is taken by the next step, as it always was
       if (tm && !held) {
         if (VOICE7_CALL) { past = true; return true; }   // K1: the stream goes on after the card
+            const mine = gen;
         hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
+              if (mine !== gen) return;               // the answer was taken back meanwhile
       }
       return false;
     };
-    const feed = (full) => {
+    // VOICE7-K1: the server took back what it had sent and sent the whole answer again (ezik_replace: a refusal after streamed prose,
+    // a page that does not cover the question). Before K1 the voice went on from the middle of the new text. Now: what waits of the
+    // withdrawn text is not said, the sentence that is sounding stops, and the new answer is said from its beginning. What was said
+    // already cannot be unsaid. A new text that begins with all that was taken is no withdrawal for the ear, and nothing is said twice.
+    let lastSafe = '';
+    const withdrawn = () => {
+      gen++;
+      queue.length = 0;
+      for (const pr of prepared.values()) Promise.resolve(pr).then((r) => { if (r && r.kind === 'blob' && r.url && !r.consumed) URL.revokeObjectURL(r.url); }).catch(() => {});
+      prepared.clear();
+      hold = null;
+      consumedLen = 0; past = false; leadHeld = false; begun = false;
+      earSeen.length = 0; earFatwa.clear();
+      takeAudioFocus();                                       // the sentence of the withdrawn answer that is sounding
+    };
+    const feed = (full, how) => {
+      if (VOICE7_CALL && how && how.replaced && isCurrent() && !failed && !stripIncompleteTags(full).startsWith(lastSafe.slice(0, consumedLen))) withdrawn();
       lastFull = full;
       if (!isCurrent() || hitTag || failed || hold) return;
       const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
@@ -31883,6 +31904,7 @@ function App() {
     widgetChatFocusRef.current = false;
   }, [screen, homeEpoch, spendGateOpenState, aiConsent, aiConsentReview]);
   // The composer grows from STATE, not from the keystroke: dictation fills it programmatically
+      lastSafe = safe;
   // and an onChange-only resize would leave a one-line box holding six lines of speech.
   useEffect(() => { const el = inputElRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; }, [input]);
   // ---- VOICE3-M1: the dictation through our own service (tap to record, tap again for the text). ----
@@ -32294,7 +32316,7 @@ function App() {
           // POSTSHIP ITEM 7 -- 2026-10-24: the server withdraws what it had sent (a refusal after streamed prose) and
           // sends the whole answer again; the screen holds that and nothing of the cut text.
           full = typeof evt.text === 'string' ? evt.text : '';
-          if (onDelta) onDelta(full);
+          if (onDelta) onDelta(full, { replaced: true });   // VOICE7-K1: the call's voice must know it too (the chat's own listener reads the text alone)
         } else if (evt.type === 'ezik_live_offer') {
           if (onLiveOffer) onLiveOffer();
         } else if (evt.type === 'ezik_lessons') {
@@ -32968,7 +32990,7 @@ function App() {
     try {
       reply = await callAI(apiHistory, profile, {
         signal: controller.signal, mode: 'call',
-        ...(CALL_STREAM_SPEECH ? { onDelta: (full) => { if (abortRef.current !== controller) return; if (!callStream) { callStream = createCallSpeechStream(); setCallState('speaking'); } callStream.feed(full); } } : {}),
+        ...(CALL_STREAM_SPEECH ? { onDelta: (full, how) => { if (abortRef.current !== controller) return; if (!callStream) { callStream = createCallSpeechStream(); setCallState('speaking'); } callStream.feed(full, how); } } : {}),
       });
     } catch (e) {
       if (e.name === 'AbortError') return; // exited mid-turn — do not write state
