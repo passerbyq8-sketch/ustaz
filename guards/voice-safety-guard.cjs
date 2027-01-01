@@ -383,6 +383,24 @@ const GENERAL_BENIGN = 'tell me a short story about a garden';
         ok('the failed valid request made exactly one ElevenLabs call', elevenCalls === 1,
           'calls=' + elevenCalls);
 
+        // VOICE7-L6 (2027-01-01): the vendor's own limit answer leaves the route as a limit (429, our limiter's own body), so the
+        // reader is shown the limit's line and the client does not ask twice. Every other failure of the vendor stays 502.
+        const vendorAnswers = {};
+        for (const status of [429, 500, 503, 402]) {
+          globalThis.fetch = async (url) => {
+            if (String(url).includes('api.elevenlabs.io')) return { ok: false, status, text: async () => providerLeak };
+            throw new Error('offline limiter fixture');
+          };
+          const r = fakeRes();
+          await tts(ttsReq({ text: 'نص', gender: 'male', band: 'adult' }), r);
+          vendorAnswers[status] = r;
+        }
+        ok('VOICE7-L6 the vendor\'s own limit answer (429) leaves the route as 429', vendorAnswers[429].code === 429, 'status=' + vendorAnswers[429].code);
+        eq('VOICE7-L6 ...with the body of our own limiter, nothing of the vendor\'s', vendorAnswers[429].body, { error: 'audio rate limit exceeded' });
+        ok('VOICE7-L6 ...and every other failure of the vendor stays 502 with the fixed message',
+          [500, 503, 402].every((k) => vendorAnswers[k].code === 502 && JSON.stringify(vendorAnswers[k].body) === JSON.stringify(SAFE_ERROR)),
+          JSON.stringify([500, 503, 402].map((k) => vendorAnswers[k].code)));
+
         elevenCalls = 0;
         globalThis.fetch = async (url) => {
           if (String(url).includes('api.elevenlabs.io')) {

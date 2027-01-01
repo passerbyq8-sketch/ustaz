@@ -949,6 +949,10 @@ const EZ_I18N = {
     'x.665': 'انتهت المكالمة لأنّي لم أسمع صوتًا.',
     'x.666': '🚫 لم يُسمح باستخدام الميكروفون. افتح إعدادات التطبيق واسمح بالميكروفون.',
     'x.667': '🚫 لم يُسمح باستخدام الميكروفون. اسمح به لهذا الموقع من إعدادات المتصفّح — رمز القفل بجانب العنوان — وتأكّد أنّ المتصفّح نفسه مسموحٌ له بالميكروفون في إعدادات الهاتف.',
+    'x.668': '🔇 المس الشاشة مرّة ليشتغل الصوت.',
+    'x.669': '⏳ جارٍ تجهيز الصوت…',
+    'x.670': 'تعذّر تشغيل تلاوة الآية.',
+    'x.671': '(رمز: {n})',
     'p.12': 'نوع الملف غير مدعوم: {a} | {b}',
     'f.5': 'بلا اسم',
     'f.6': 'بلا نوع',
@@ -3493,6 +3497,10 @@ const EZ_I18N = {
     'x.665': 'The call ended because I heard no voice.',
     'x.666': '🚫 Microphone use was not allowed. Open the app settings and allow the microphone.',
     'x.667': '🚫 Microphone use was not allowed. Allow it for this site in the browser settings — the lock icon beside the address — then make sure it is on.',
+    'x.668': '🔇 Touch the screen once so that the audio can play.',
+    'x.669': '⏳ Preparing the audio…',
+    'x.670': 'The recitation of the ayah could not be played.',
+    'x.671': '(code: {n})',
     'p.12': 'File type not supported: {a} | {b}',
     'f.5': 'no name',
     'f.6': 'no type',
@@ -11944,6 +11952,24 @@ const ezEarForeign = (text) => {
   if (other > arabic) return true;
   return arabic > 0 && 3 * n(EZ_EAR_OTHER_LETTERS) + n(EZ_EAR_SHARED_LETTERS) > n(EZ_EAR_OWN_LETTERS);
 };
+// ============================================================
+// VOICE7-L (2027-01-01) -- THE LINES (order VOICE7: rows T6 to T10 of the examination VOICE6)
+// ============================================================
+// VOICE7_LINES = false gives back the lines of VOICE3 and VOICE5.
+const VOICE7_LINES = true;
+// L1 (T7): a sound that ARRIVED and that the device did not allow to play was told "check the connection". It has a line of its own;
+// the connection's line stays for a sound that did not arrive.
+const VOICE7_TOUCH_LINE = '🔇 المس الشاشة مرّة ليشتغل الصوت.';
+// L2 (T6): while the next sentence's sound is waited for more than two seconds, in a reading or a call, the place of the lines says
+// so. It leaves when the sound plays or another line takes its place. MEASURED (VOICE6): 12 s and about 22 s of silence with nothing on the screen.
+const VOICE7_WAIT_LINE = '⏳ جارٍ تجهيز الصوت…';
+const VOICE7_WAIT_MS = 2000;
+// L5 (T10): a verse whose recitation fails inside a reading or a call was skipped with no word. It has a line, and the reading goes on.
+const VOICE7_VERSE_LINE = 'تعذّر تشغيل تلاوة الآية.';
+// L4 (T9): the microphone's lines end with a number, not with the error's English name (the name goes to the console).
+const VOICE7_MIC_CODES = { NotAllowedError: 1, NotFoundError: 2, NotReadableError: 3, OverconstrainedError: 4, AbortError: 5, SecurityError: 6 };
+const ezMicCode = (name) => (Object.prototype.hasOwnProperty.call(VOICE7_MIC_CODES, name) ? VOICE7_MIC_CODES[name] : 9);
+
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
 // ============================================================
@@ -29334,7 +29360,7 @@ function App() {
   const micErrorMessage = (e) => {
     const afterOpen = !!(e && e.afterOpen);
     const name = String((e && (e.name || e.code)) || '') || 'Error';
-    const tag = ' (رمز: ' + name + ')';
+    const tag = ' (رمز: ' + (VOICE7_LINES ? ezMicCode(name) : name) + ')';   // VOICE7-L4: a number; the name is written to the console by the caller
     const inShell = !!(typeof window !== 'undefined' && window.ReactNativeWebView);
     if (afterOpen) return '🎤 تعذّر فتح الميكروفون. تحقّق من الإذن ثم أعد المحاولة.' + tag;
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError')
@@ -29346,6 +29372,12 @@ function App() {
     if (name === 'NotReadableError' || name === 'TrackStartError')
       return '🎤 الميكروفون مشغول بتطبيق آخر. أغلقه ثم أعد المحاولة.' + tag;
     return '🎤 تعذّر فتح الميكروفون. تحقّق من الإذن ثم أعد المحاولة.' + tag;
+  };
+  // VOICE7-L4: the microphone's line as it is shown, in the reader's language: the sentence through the dictionary, then its number
+  const micShown = (full) => {
+    const at = full.lastIndexOf(' (رمز: ');
+    if (!VOICE7_LINES || at < 0 || EZ_LANG === EZ_LANG_FALLBACK) return full;
+    return ezX(full.slice(0, at)) + ' ' + ezT('x.671', { n: full.slice(at + 7, -1) });
   };
   // A NON-OK /api/stt. Distinct from "heard nothing": the audio WAS recorded and sent.
   const sttErrorMessage = (status) => {
@@ -29554,7 +29586,7 @@ function App() {
         callActiveRef.current = false;                 // taken again and again: another app holds it
         stopCloudAll();
         setCallState('idle');
-        showCallError(micErrorMessage({ name: 'NotReadableError' }));
+        showCallError(micShown(micErrorMessage({ name: 'NotReadableError' })));
       };
       const tick = () => {
         if (gone) return;
@@ -29598,7 +29630,7 @@ function App() {
       setCallState('idle');
       // G3: a failure after the microphone opened is the recorder's or the context's; it keeps its name
       if (micOpen) e = { name: String((e && (e.name || e.code)) || '') || 'Error', afterOpen: true };
-      showCallError(micErrorMessage(e));
+      showCallError(micShown(micErrorMessage(e)));
     }
   };
   const stopCloudTurn = async () => {
@@ -31198,7 +31230,19 @@ function App() {
     const isCurrent = () => myId === undefined || myId === sequenceIdRef.current;
     if (!prepPromise) return;
     let r = null;
+    // VOICE7-L2: this sentence's sound is waited for. After two seconds the place of the lines says so, while it is empty; the line
+    // leaves when the sound is here (it plays next), when the failure's line takes its place, or when the reading is stopped.
+    let waiting = VOICE7_LINES, waitTimer = null;
+    const waitEnd = () => { waiting = false; clearTimeout(waitTimer); setVoiceError((v) => (v === VOICE7_WAIT_LINE ? '' : v)); };
+    const waitSay = () => {
+      if (!waiting) return;
+      if (!isCurrent()) return waitEnd();                       // stopped while it waited
+      setVoiceError((v) => (v ? v : VOICE7_WAIT_LINE));
+      waitTimer = setTimeout(waitSay, 250);
+    };
+    if (waiting) waitTimer = setTimeout(waitSay, VOICE7_WAIT_MS);
     try { r = await prepPromise; } catch (e) { r = null; }
+    if (waiting) waitEnd();
     if (!r) return;
     if (!isCurrent()) { // أُلغِيَ قبل أن نُشغّله — تخلّص من blob المُحضَّر دون تشغيلٍ بائت
       if (r.kind === 'blob' && r.url) { r.consumed = true; URL.revokeObjectURL(r.url); }
@@ -31208,6 +31252,7 @@ function App() {
     r.consumed = true;
     takeAudioFocus();
     let broken = false;                                       // VOICE3-G5: a sound that does not play is a sentence not heard
+    let refused = false;                                      // VOICE7-L1: the device did not allow it to play
     if (r.kind === 'blob') {
       const audio = audioElRef.current || (audioElRef.current = new Audio());  // REUSE the unlocked element (iOS)
       audioRef.current = audio;
@@ -31225,7 +31270,7 @@ function App() {
         };
         audioDoneRef.current = finish;                                   // lets takeAudioFocus cancel cleanly
         const guard = () => { if (myPlay === audioPlayTokenRef.current) finish(); };  // ignore stale events
-        const bad = () => { if (VOICE3_SOUND && myPlay === audioPlayTokenRef.current) broken = true; guard(); };
+        const bad = (e) => { if (VOICE3_SOUND && myPlay === audioPlayTokenRef.current) { broken = true; refused = !!(e && e.name === 'NotAllowedError'); } guard(); };
         audio.onended = guard;
         audio.onerror = bad;
         audio.onpause = () => {                           // H4
@@ -31237,7 +31282,7 @@ function App() {
         const p = audio.play();
         if (p && p.then) p.then(() => { audioUnlockedRef.current = true; }, bad);   // VOICE5: what plays is allowed: no prime is needed
       });
-      return broken ? sayVoiceLine(VOICE_NET_LINE) : undefined;   // the service did answer: it is the playing that failed
+      return broken ? sayVoiceLine(VOICE7_LINES && refused ? VOICE7_TOUCH_LINE : VOICE_NET_LINE) : undefined;   // the service did answer: it is the playing that failed
     }
     // فشل آمن: لم يَعُد هناك احتياط صوت نظام. أيّ نتيجةٍ غير 'blob' لا تُنطَق إطلاقاً
     // (تطبيق أطفال يجب ألّا يُصدر صوتاً مجهولاً). عملياً الآن تكون النتيجة إمّا 'blob' أو null.
@@ -31464,9 +31509,12 @@ function App() {
       }
       try {
         if (part.kind === 'speak') { if ((await playPreparedSpeech(prepareSpeak(i), myId)) === 'failed') { stopped = true; break; } }
-        else if (part.kind === 'reciteSurah') await playSurahRecitation(part.sNum, part.from || 1, part.to, myId);
         else if (part.kind === 'reciteDhikr') await playDhikrRecitation(part.catId, myId);
-        else await playRecitation(part.sNum, part.aNum, myId);
+        else {
+          const told = part.kind === 'reciteSurah' ? await playSurahRecitation(part.sNum, part.from || 1, part.to, myId) : await playRecitation(part.sNum, part.aNum, myId);
+          // VOICE7-L5: the recitation failed: its line, and the reading goes on (nothing is said in the machine's voice in the verse's place)
+          if (VOICE7_LINES && told && told.failed && myId === sequenceIdRef.current) sayVoiceLine(VOICE7_VERSE_LINE);
+        }
       } catch (e) {}
       if (myId !== sequenceIdRef.current) break;
     }
@@ -31575,9 +31623,11 @@ function App() {
             if ((await playPreparedSpeech(pr, myId)) === 'failed') { failed = true; queue.length = 0; consuming = false; finishUp(); return; }
           } else {
             playing = true; prefetchNext();
-            if (seg.kind === 'reciteSurah') await playSurahRecitation(seg.sNum, seg.from || 1, seg.to, myId);
-            else if (seg.kind === 'reciteDhikr') await playDhikrRecitation(seg.catId, myId);
-            else await playRecitation(seg.sNum, seg.aNum, myId);
+            if (seg.kind === 'reciteDhikr') await playDhikrRecitation(seg.catId, myId);
+            else {
+              const told = seg.kind === 'reciteSurah' ? await playSurahRecitation(seg.sNum, seg.from || 1, seg.to, myId) : await playRecitation(seg.sNum, seg.aNum, myId);
+              if (VOICE7_LINES && told && told.failed && isCurrent()) sayVoiceLine(VOICE7_VERSE_LINE);   // VOICE7-L5
+            }
           }
         } catch (e) {}
         playing = false;
@@ -31677,6 +31727,7 @@ function App() {
   const dictMicLine = (e) => {               // M5: the call's own list, with "the call" taken out where it stands
     const full = micErrorMessage(e), at = full.lastIndexOf(' (رمز: ');
     const line = full.slice(0, at).replace(/،? ثم أعد الدخول للمكالمة/, ''), code = full.slice(at);
+    if (VOICE7_LINES) return micShown(line + code);
     return ezX(line) + (EZ_LANG === EZ_LANG_FALLBACK ? code : code.replace('رمز: ', ''));
   };
   const startCloudDictation = async () => {
@@ -31712,6 +31763,7 @@ function App() {
     } catch (e) {
       try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (x) {}
       setIsListening(false);
+      if (VOICE7_LINES) { try { console.error('[Al-Murabbi] dictation mic error:', e); } catch (x) {} }   // L4: the name is kept for the log
       showCallError(dictMicLine(stream ? { name: String((e && (e.name || e.code)) || '') || 'Error', afterOpen: true } : e));
     } finally { if (dictAskRef.current === ask) dictAskRef.current = null; markVoiceBusy(); }
   };

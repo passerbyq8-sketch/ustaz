@@ -44,6 +44,7 @@ const LANGUAGE_CODE = 'ar';
 // real answer is ever clipped, raise this AND MAX_TASHKEEL_CHARS together.
 const MAX_TTS_CHARS = 8000;
 const TTS_FAILED_MESSAGE = 'تعذّر توليد الصوت الآن.';
+const VOICE7_LINES = true;   // VOICE7-L6: false gives back 502 for the vendor's limit answer
 
 export default async function handler(req, res) {
   applyCorsOrigin(req, res);
@@ -137,6 +138,10 @@ export default async function handler(req, res) {
     if (!response.ok) {
       // Provider bodies can contain account data, HTML, JSON and identifiers. None is client data.
       console.error('[tts] upstream failed with status ' + response.status);
+      // VOICE7-L6 (2027-01-01): the vendor's own limit answer is passed on as a limit, so the reader is shown the limit's line and
+      // the client does not ask a second time (it asks twice after a 502). Every other failure of the vendor stays 502. The body is
+      // ours, the same as our own limiter's; nothing of the vendor's answer is passed.
+      if (VOICE7_LINES && response.status === 429) return res.status(429).json({ error: 'audio rate limit exceeded' });
       return res.status(502).json({ error: TTS_FAILED_MESSAGE });
     }
 

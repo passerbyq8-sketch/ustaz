@@ -1065,9 +1065,10 @@ function checkMessages(html) {
 
   try {
     // eslint-disable-next-line no-new-func
-    const run = new Function(friendly + '\n' + stt + '\n' + mic + '\n' +
+    const V3 = voice3(html);   // VOICE7-L4: the microphone's line reads the voice block's table of numbers
+    const run = new Function(...Object.keys(V3), friendly + '\n' + stt + '\n' + mic + '\n' +
       'return { FRIENDLY_ERRORS, sttErrorMessage, micErrorMessage };');
-    Object.assign(sandbox, run());
+    Object.assign(sandbox, run(...Object.values(V3)));
   } catch (e) {
     fail('B0 extracted message maps do not evaluate: ' + e.message);
     return;
@@ -1118,26 +1119,31 @@ function checkMessages(html) {
 function checkMicMessages(html) {
   const mic = extractDecl(html, 'const micErrorMessage = (e) => ');
   if (!mic) { fail('B4 micErrorMessage not found'); return; }
-  const make = (win) => new Function('window', mic + ';\nreturn micErrorMessage;')(win);
-  let browser, shell;
-  try { browser = make({}); shell = make({ ReactNativeWebView: { postMessage() {} } }); }
+  const make = (win, over) => { const V3 = voice3(html, over); return new Function(...Object.keys(V3), 'window', mic + ';\nreturn micErrorMessage;')(...Object.values(V3), win); };
+  let browser, shell, named;
+  try { browser = make({}); shell = make({ ReactNativeWebView: { postMessage() {} } }); named = make({}, { VOICE7_LINES: 'false' }); }
   catch (e) { fail('B4 micErrorMessage does not evaluate: ' + e.message); return; }
   const TAG = ' (' + U(0x0631) + U(0x0645) + U(0x0632) + ': ';          // the stt messages' own word for "code"
   const BROWSER_PLACE = U(0x0627) + U(0x0644) + U(0x0645) + U(0x062A) + U(0x0635) + U(0x0641) + U(0x0651) + U(0x062D);   // the browser
   const APP_PLACE = U(0x0627) + U(0x0644) + U(0x062A) + U(0x0637) + U(0x0628) + U(0x064A) + U(0x0642);                  // the app
+  // VOICE7-L4 (2027-01-01) CUT AGAIN. Before: every line ended with the error's English NAME (G3, T4 fix 3). Now it ends with a NUMBER
+  // -- 1 NotAllowedError, 2 NotFoundError, 3 NotReadableError, 4 OverconstrainedError, 5 AbortError, 6 SecurityError, 9 any other --
+  // and the name goes to the console. The third column is that number.
   const ROWS = [
-    ['NotAllowedError', 9], ['PermissionDeniedError', 9], ['SecurityError', 9],
-    ['NotReadableError', 10], ['TrackStartError', 10],
-    ['NotFoundError', 11], ['DevicesNotFoundError', 11],
-    ['AbortError', 12], ['TypeError', 12], ['NotSupportedError', 12], ['InvalidStateError', 12],
+    ['NotAllowedError', 9, 1], ['PermissionDeniedError', 9, 9], ['SecurityError', 9, 6],
+    ['NotReadableError', 10, 3], ['TrackStartError', 10, 9],
+    ['NotFoundError', 11, 2], ['DevicesNotFoundError', 11, 9],
+    ['AbortError', 12, 5], ['TypeError', 12, 9], ['NotSupportedError', 12, 9], ['InvalidStateError', 12, 9], ['OverconstrainedError', 12, 4],
   ];
   const untagged = [];
-  for (const [n] of ROWS) for (const [where, f] of [['browser', browser], ['shell', shell]]) {
+  for (const [n, , code] of ROWS) for (const [where, f] of [['browser', browser], ['shell', shell]]) {
     const m = f({ name: n });
-    if (!(typeof m === 'string' && m.endsWith(TAG + n + ')'))) untagged.push(where + ':' + n);
+    if (!(typeof m === 'string' && m.endsWith(TAG + code + ')') && !/[A-Za-z]/.test(m))) untagged.push(where + ':' + n);
   }
-  if (!untagged.length) pass('B4 rows 9-12 end with the error name, in a browser and in the shell (' + ROWS.length + ' names x 2)');
-  else fail('B4 messages without their error name: ' + untagged.join(', '));
+  if (!untagged.length) pass('B4 rows 9-12 end with the error\'s NUMBER and hold no English name, in a browser and in the shell (' + ROWS.length + ' names x 2) [VOICE7-L4: cut again, it was the name]');
+  else fail('B4 messages without their error\'s number, or with an English name: ' + untagged.join(', '));
+  if (ROWS.every(([n]) => named({ name: n }).endsWith(TAG + n + ')'))) pass('B4 ...and with VOICE7_LINES shut every line ends with the name again, as before');
+  else fail('B4 with VOICE7_LINES shut the lines do not end with the error\'s name');
   const bDenied = browser({ name: 'NotAllowedError' }), sDenied = shell({ name: 'NotAllowedError' });
   if (bDenied.indexOf(BROWSER_PLACE) !== -1 && bDenied.indexOf(APP_PLACE) === -1) pass('B4 in a browser, a denied microphone points at the browser settings, not the app settings');
   else fail('B4 in a browser, the denial still points at the app settings');
@@ -1145,10 +1151,10 @@ function checkMicMessages(html) {
   else fail('B4 in the app shell, the denial text changed');
   const same = (a, b) => a.slice(0, a.lastIndexOf(TAG)) === b.slice(0, b.lastIndexOf(TAG));
   const rec = browser({ name: 'NotSupportedError', afterOpen: true }), ctxDenied = browser({ name: 'NotAllowedError', afterOpen: true });
-  if (rec.endsWith(TAG + 'NotSupportedError)') && ctxDenied.endsWith(TAG + 'NotAllowedError)')
+  if (rec.endsWith(TAG + '9)') && ctxDenied.endsWith(TAG + '1)')
     && same(rec, browser({ name: 'AbortError' })) && !same(ctxDenied, bDenied))
-    pass('B4 a failure after getUserMedia succeeded keeps its own name and is never read as a permission answer');
-  else fail('B4 a recorder/AudioContext failure is folded into another row or loses its name');
+    pass('B4 a failure after getUserMedia succeeded keeps its own number and is never read as a permission answer [VOICE7-L4: cut again, it was the name]');
+  else fail('B4 a recorder/AudioContext failure is folded into another row or loses its number');
 }
 
 // ===========================================================================
@@ -1180,7 +1186,8 @@ function checkStructure(html) {
   if (startAt === -1) { fail('C3 startCloudListening not found'); }
   else {
     const body = braceSlice(html, startAt);
-    if (body && /catch \(e\) \{[\s\S]*showCallError\(micErrorMessage\(e\)\)/.test(body)) {
+    // VOICE7-L4: cut again -- the same line now goes through micShown (the sentence in the reader's language, then its number)
+    if (body && /catch \(e\) \{[\s\S]*showCallError\((?:micShown\()?micErrorMessage\(e\)\)/.test(body)) {
       pass('C3 a microphone failure raises a named error instead of falling silent');
     } else fail('C3 startCloudListening still swallows its microphone failure');
     if (body && /stopCloudAll\(\);/.test(body)) pass('C3 a failed start releases the half-opened capture');
@@ -1352,7 +1359,7 @@ async function simulatePump(html, opts) {
     EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
   };
   Object.assign(deps, opts.deps || {});
-  for (const [k, v] of Object.entries(voice3(html))) if (!(k in deps)) deps[k] = v;   // VOICE7-E1: the stream reads more names of the voice's own block (a stored fatwa's form); the stand-ins above stay
+  for (const [k, v] of Object.entries(voice3(html, opts.over))) if (!(k in deps)) deps[k] = v;   // VOICE7-E1: the stream reads more names of the voice's own block (a stored fatwa's form); the stand-ins above stay
   const names = Object.keys(deps);
   const make = new Function(...names, src + ';\nreturn createCallSpeechStream;')(...names.map((k) => deps[k]));
   const stream = make();
@@ -2257,6 +2264,7 @@ async function simulateExternalPause(html, opts) {
     startCallListening: () => { mic.push({ t: now, viaBargeIn: inTalk, audioPaused: el ? el.paused : true }); ov.callActiveRef.current = true; },
   };
   for (const k of ['VOICE3_SOUND', 'VOICE3_CALL', 'VOICE3_EAR_TEXT']) ov[k] = true;
+  for (const [k, v] of Object.entries(voice3(html))) if (/^VOICE7_/.test(k)) ov[k] = v;   // VOICE7-L: the player reads its wait and its lines
   Object.defineProperty(ov, 'callState', { get: () => callState });
   const stubs = {};
   const scope = new Proxy(ov, {
@@ -2546,7 +2554,7 @@ async function simulateListenButton(html, presses, o) {
   const sequenceIdRef = { current: 0 }, voiceReadingRef = { current: 0 };
   const marked = () => voiceReadingRef.current !== 0 && voiceReadingRef.current === sequenceIdRef.current;   // VOICE7-R: what the reload rule's mirror reads
   let failing = o.fail || (() => false);
-  const deps = Object.assign({}, voice3(html), {
+  const deps = Object.assign({}, voice3(html, o.over), {
     voiceReadingRef, markVoiceBusy: () => {},   // VOICE7-R: the reading marks the page busy for the reload rule (the rule's own rows are in the speed-pipes guard)
     sequenceIdRef, takeAudioFocus: () => {}, setIsSpeaking: () => {}, resolveWorshipTags: async (t) => t, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
     stripIncompleteTags: (t) => t, ezEarText: (t) => t, buildAudioSequence: (t) => split(t).map((x) => ({ kind: 'speak', text: x })),
@@ -2562,6 +2570,7 @@ async function simulateListenButton(html, presses, o) {
     voicePlacesRef: { current: new Map() }, preloadRecitation: () => {}, playSurahRecitation: async () => {}, playDhikrRecitation: async () => {}, playRecitation: async () => {},
     URL: { revokeObjectURL: () => {} },
   });
+  Object.assign(deps, o.deps || {});   // VOICE7-L5: a row's own stand-ins (a recitation that fails, the line it shows)
   const names = Object.keys(deps), speak = new Function(...names, src + ';\nreturn speakReply;')(...names.map((k) => deps[k]));
   const out = [];
   for (const text of presses) {
@@ -2586,6 +2595,45 @@ async function askOneSentence(html, answers) {
   });
   const names = Object.keys(deps), r = await new Function(...names, src + ';\nreturn fetchSpeechAudio;')(...names.map((k) => deps[k]))('A sentence.', 1);
   return { asked, kind: r && r.kind, line: (r && r.line) || lines[0] || '' };
+}
+// VOICE7-L: the client's own player (sayVoiceLine and playPreparedSpeech) EXECUTED on a simulated clock, with a sound element that plays,
+// refuses (NotAllowedError), cannot play (NotSupportedError) or breaks (an error event), and a sound that arrives when the case says.
+// shown: every change of the place of the lines, with its time.
+async function simulatePlayer(html, o, over) {
+  const say = extractDecl(html, 'const sayVoiceLine = (line) => '), play = extractDecl(html, 'const playPreparedSpeech = async (prepPromise, myId) => ');
+  if (!say || !play) throw new Error('the player or its line is not found');
+  let now = 0, seqn = 0, line = ''; const timers = [], shown = [];
+  const at = (ms, fn) => { const x = { t: now + Math.max(0, ms || 0), n: seqn++, fn }; timers.push(x); return x; };
+  const setVoiceError = (v) => { const nx = typeof v === 'function' ? v(line) : v; if (nx !== line) { line = nx; shown.push({ t: now, line }); } };
+  const sequenceIdRef = { current: 1 };
+  function FakeAudio() { this.ended = false; }
+  FakeAudio.prototype.play = function () {
+    const me = this, no = (name) => Promise.reject(Object.assign(new Error('x'), { name }));
+    if (o.play === 'refused') return no('NotAllowedError');
+    if (o.play === 'unsupported') return no('NotSupportedError');
+    if (o.play === 'error') { at(100, () => { if (me.onerror) me.onerror({ type: 'error' }); }); return Promise.resolve(); }
+    at(o.len || 1000, () => { me.ended = true; if (me.onpause) me.onpause({ type: 'pause' }); if (me.onended) me.onended({ type: 'ended' }); });
+    return Promise.resolve();
+  };
+  const deps = Object.assign({}, voice3(html, over), {
+    setVoiceError, sequenceIdRef, setTimeout: (fn, ms) => at(ms, fn), clearTimeout: (x) => { const i = timers.indexOf(x); if (i >= 0) timers.splice(i, 1); },
+    URL: { revokeObjectURL: () => {} }, takeAudioFocus: () => {}, Audio: FakeAudio, onExternalPause: () => {},
+    audioElRef: { current: null }, audioRef: { current: null }, audioPlayTokenRef: { current: 0 }, audioDoneRef: { current: null }, audioUnlockedRef: { current: false },
+  });
+  const names = Object.keys(deps), fn = new Function(...names, say + ';\n' + play + ';\nreturn playPreparedSpeech;')(...names.map((k) => deps[k]));
+  const prep = new Promise((res) => at(o.arrives, () => res(o.failed ? { kind: 'failed', line: o.failed } : { kind: 'blob', url: 'blob:x' })));
+  if (o.other) at(o.other.at, () => setVoiceError(o.other.line));
+  if (o.stopAt) at(o.stopAt, () => { sequenceIdRef.current++; });
+  let result = 'pending'; fn(prep, 1).then((r) => { result = r; });
+  const drain = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+  for (let guard = 0; guard < 5000; guard++) {
+    await drain();
+    if (!timers.length) break;
+    timers.sort((a, b) => a.t - b.t || a.n - b.n);
+    const x = timers.shift(); now = x.t; x.fn();
+  }
+  await drain();
+  return { shown, result, left: timers.length };
 }
 async function checkVoice3(html) {
   const row = (ok, name, why) => { if (ok) pass('E13 ' + name); else fail('E13 ' + name + ' -- NOT SO: ' + why); };
@@ -2659,6 +2707,66 @@ async function checkVoice3(html) {
       row(e5.every((x) => digits(x.now) === digits(x.t)) && e5.every((x) => digits(x.was) !== digits(x.t)) && AR5.every((t) => fx.reqs(t).join('|') === fx0.reqs(t).join('|') && digits(fx.reqs(t).join(' ')) !== digits(t)),
         'E5 VOICE7-E a reply whose letters are not Arabic (English, Turkish, Persian, Pashto, Urdu) keeps its digits and list numbers as written; an Arabic reply keeps its number words to the letter', JSON.stringify(e5.map((x) => x.now)));
     }
+  }
+  // ---- VOICE7-L (2027-01-01): the lines. Every row runs the client's own code, and once more with VOICE7_LINES shut: it is red there.
+  {
+    const OFF = { VOICE7_LINES: 'false' };
+    const TOUCH = '🔇 المس الشاشة مرّة ليشتغل الصوت.', WAIT = '⏳ جارٍ تجهيز الصوت…', VERSE = 'تعذّر تشغيل تلاوة الآية.';
+    row(V.VOICE7_TOUCH_LINE === TOUCH && V.VOICE7_WAIT_LINE === WAIT && V.VOICE7_VERSE_LINE === VERSE && V.VOICE7_WAIT_MS === 2000,
+      'L0 VOICE7-L the three new lines are the order\'s own, letter for letter, and the wait is two seconds', JSON.stringify([V.VOICE7_TOUCH_LINE, V.VOICE7_WAIT_LINE, V.VOICE7_VERSE_LINE, V.VOICE7_WAIT_MS]));
+    const P = {};
+    try {
+      for (const [k, o, over] of [['refused', { arrives: 300, play: 'refused' }], ['refused0', { arrives: 300, play: 'refused' }, OFF], ['unsupported', { arrives: 300, play: 'unsupported' }], ['broken', { arrives: 300, play: 'error' }],
+        ['slow', { arrives: 5000 }], ['slow0', { arrives: 5000 }, OFF], ['fast', { arrives: 1900 }], ['never', { arrives: 12000, failed: 'LINE' }], ['other', { arrives: 5000, other: { at: 3000, line: 'OTHER' } }],
+        ['held', { arrives: 5000, other: { at: 1000, line: 'OTHER' } }], ['stopped', { arrives: 9000, stopAt: 3000 }]]) P[k] = await simulatePlayer(html, o, over);
+    } catch (e) { fail('E13 VOICE7-L the player does not run: ' + e.message); return; }
+    const sh = (k) => P[k].shown.map((x) => x.t + ':' + x.line).join(' | ');
+    // L1: a sound that arrived and that the device did not allow to play
+    row(P.refused.result === 'failed' && sh('refused') === '300:' + TOUCH + ' | 6300:' && sh('refused0') === '300:' + V.VOICE_NET_LINE + ' | 6300:',
+      'L1 VOICE7-L a sound that arrived and that the device refused to play shows its own line (touch the screen once), not the connection\'s, and the reading stops there', JSON.stringify([P.refused, P.refused0]));
+    row(sh('unsupported') === '300:' + V.VOICE_NET_LINE + ' | 6300:' && sh('broken') === '400:' + V.VOICE_NET_LINE + ' | 6400:' && P.unsupported.result === 'failed' && P.broken.result === 'failed',
+      'L1 VOICE7-L ...and a sound that cannot be played for any other reason keeps the line it had', JSON.stringify([P.unsupported, P.broken]));
+    // L2: the wait for a sentence's sound
+    row(sh('slow') === '2000:' + WAIT + ' | 5000:' && P.slow.result === undefined && sh('slow0') === '' && P.slow.left === 0,
+      'L2 VOICE7-L a sentence whose sound is waited for more than two seconds shows the waiting line from second 2 until the sound is here', JSON.stringify([P.slow, P.slow0]));
+    row(sh('fast') === '' && P.fast.result === undefined, 'L2 VOICE7-L ...a sound that arrives inside two seconds never shows it', JSON.stringify(P.fast));
+    row(sh('never') === '2000:' + WAIT + ' | 12000: | 12000:LINE | 18000:' && P.never.result === 'failed', 'L2 VOICE7-L ...a sound that fails after the wait: the waiting line gives its place to the failure\'s line', JSON.stringify(P.never));
+    row(sh('other') === '2000:' + WAIT + ' | 3000:OTHER' && sh('held') === '1000:OTHER', 'L2 VOICE7-L ...another line takes its place, and it never takes the place of another line', JSON.stringify([P.other, P.held]));
+    row(/^2000:[^|]+ \| 3(?:000|250):$/.test(sh('stopped')) && P.stopped.left === 0, 'L2 VOICE7-L ...and a reading stopped while it waits takes the line away within a quarter of a second', JSON.stringify(P.stopped));
+    // L5: a verse whose recitation fails, in a reading and in a call
+    const verseRun = async (over) => {
+      const a = [], b = [], says = (to) => (l) => { to.push(l); return 'failed'; };
+      const lis = await simulateListenButton(html, ['A. B.'], { over, deps: { buildAudioSequence: () => [{ kind: 'speak', text: 'A.' }, { kind: 'recite', sNum: 2, aNum: 255 }, { kind: 'speak', text: 'B.' }], playRecitation: async () => ({ failed: true }), sayVoiceLine: says(a) } });
+      const splitS = (t) => String(t).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+      const pump = await simulatePump(html, { over, full: 'Sentence one is here. <verse surah="2" ayah="255">x</verse> Sentence two is here.',
+        deps: { buildAudioSequence: (t) => [{ kind: 'recite', sNum: 2, aNum: 255 }, ...splitS(String(t).replace(/<verse[^]*<\/verse>/, '')).map((x) => ({ kind: 'speak', text: x }))], playRecitation: async () => ({ failed: true }), sayVoiceLine: says(b) } });
+      return { a, b, read: lis[0].played, call: pump.log.plays.map((x) => x.text), settled: pump.settled };
+    };
+    let v5, v50;
+    try { v5 = await verseRun(); v50 = await verseRun(OFF); } catch (e) { fail('E13 VOICE7-L5 the reading does not run with a recitation that fails: ' + e.message); return; }
+    row(v5.a.join() === VERSE && v5.b.join() === VERSE && v5.read.join('|') === 'A.|B.' && v5.call.join('|') === 'Sentence one is here.|Sentence two is here.' && v5.settled && !v50.a.length && !v50.b.length,
+      'L5 VOICE7-L a verse whose recitation fails shows its line, in a reading and in a call, and the sentences after it are still said', JSON.stringify([v5, v50]));
+    // L4: the microphone's line as it is shown in another language: the dictionary's sentence, then its number
+    const shownSrc = extractDecl(html, 'const micShown = (full) => ');
+    if (!shownSrc) fail('E13 L4 VOICE7-L micShown not found');
+    else {
+      const mk = (lang, over) => { const V7 = voice3(html, over); return new Function(...Object.keys(V7), 'EZ_LANG', 'EZ_LANG_FALLBACK', 'ezX', 'ezT', shownSrc + ';\nreturn micShown;')(...Object.values(V7), lang, 'ar', (t) => 'TR[' + t + ']', (k, v) => k + '<' + v.n + '>'); };
+      const FULL = 'تعذّر فتح الميكروفون (رمز: 3)';
+      row(mk('tr')(FULL) === 'TR[تعذّر فتح الميكروفون] x.671<3>' && mk('ar')(FULL) === FULL && mk('tr', OFF)(FULL) === FULL && mk('tr')('no code here') === 'no code here',
+        'L4 VOICE7-L in another language the microphone\'s line is the dictionary\'s sentence and then its number through the key x.671; in Arabic it is the line itself', JSON.stringify([mk('tr')(FULL), mk('ar')(FULL), mk('tr', OFF)(FULL)]));
+    }
+    // L3 and the dictionary: the transcription's line has a key with a place for its number, and the new lines stand in every language
+    const dict = (k, nth) => { const m = Array.from(html.matchAll(new RegExp("\\n\\s*'" + k.replace('.', '\\.') + "': '((?:[^'\\\\\\n]|\\\\.)*)',", 'g')), (x) => x[1]); return m.length === 2 ? m[nth] : null; };
+    const langDir = path.join(__dirname, 'lang'), files = fs.existsSync(langDir) ? fs.readdirSync(langDir).filter((f) => /^[a-z]{2}\.json$/.test(f)) : [];
+    const langs = files.map((f) => { try { return [f, JSON.parse(fs.readFileSync(path.join(langDir, f), 'utf8'))]; } catch (e) { return [f, {}]; } });
+    const lacking = langs.filter(([, d]) => !['x.668', 'x.669', 'x.670'].every((k) => typeof d[k] === 'string' && d[k].trim().length > 3 && !/[\u0600-\u06FF]{3}/.test(d[k]) === !/[\u0600-\u06FF]{3}/.test(d['x.335'] || '')) || !/\{n\}/.test(d['x.671'] || '') || !/\{a\}/.test(d['p.7'] || '')).map(([f]) => f);
+    row(dict('x.668', 0) === TOUCH && dict('x.669', 0) === WAIT && dict('x.670', 0) === VERSE && dict('x.671', 0) === '(رمز: {n})' && /\{n\}/.test(dict('x.671', 1) || '') && [dict('x.668', 1), dict('x.669', 1), dict('x.670', 1)].every((t) => t && !/[\u0600-\u06FF]/.test(t)) && files.length >= 22 && !lacking.length,
+      'L0 VOICE7-L the new lines have their keys (x.668 to x.671) in Arabic, in English and in each of the ' + files.length + ' language files, the number\'s place kept', JSON.stringify({ lacking, files: files.length }));
+    const p7 = dict('p.7', 0), stt = extractDecl(html, 'const sttErrorMessage = (status) => ');
+    const sttLine = stt ? new Function(stt + ';\nreturn sttErrorMessage;')()(401) : '';
+    const p7re = p7 ? new RegExp('^' + p7.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{a\\}', '(.+?)').replace('{a}', '(.+?)') + '$') : /(?!)/;
+    row(!!p7 && (p7re.exec(sttLine) || [])[1] === '401' && /\{a\}/.test(dict('p.7', 1) || '') && !lacking.length,
+      'L3 VOICE7-L the transcription\'s failure line is read by its dictionary key (p.7), with a place for its number, in every language', JSON.stringify({ p7, sttLine }));
   }
   // ---- VOICE7-R: a reply being read aloud holds the page against a new store's reload, and lets it go at its end
   row([...g, ...h].every((p) => p.marked.length > 0 && p.marked.every(Boolean) && p.after === false),
