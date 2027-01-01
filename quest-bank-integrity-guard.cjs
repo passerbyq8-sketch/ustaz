@@ -2133,7 +2133,8 @@ const SEALED = {
   // 2026-12-30 VOICE3 (side/voice-20261229: what the ear is given, the sound, the call and the microphone button; the PIN's own door): app.js 3206426 -> 3248920; CORE_BYTES 4807326 -> 4849820; CACHE and app_version ezik-v198 -> ezik-v199; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-30 VOICE5 (side/voice-20261229: the tap that opens the sound on a phone, and a touch no longer cuts it): app.js 3248920 -> 3249533; CORE_BYTES -> 4850433; CACHE and app_version ezik-v199 -> ezik-v200; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2027-01-01 VOICE7 (side/voice-20261229: the reload rule learns the voice, what the ear is given, the lines, the call's voice after its first card and behind the screen, the small ones): app.js 3249533 -> 3287114; CORE_BYTES 4850433 -> 4888014; CACHE and app_version ezik-v200 -> ezik-v201; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '617a6b7eaf34a983c767da13099003a41e1ea2079081b1fbda18a5a079ec5333',
+  // 2027-01-02 VOICE7-N2 (the lead: the waiting line waits four seconds, not two): app.js 3287114 -> 3287501; CORE_BYTES 4888014 -> 4888401; CACHE stays ezik-v201 (not landed yet).
+  'sw.js': 'f09119d959c07dcc4205ffbc59d7e1f1fe9e45a92befc99fff2efdd0e47d0a15',
 };
 
 // ---------------------------------------------------------------------------
@@ -3346,7 +3347,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3287114, of: 'app.js' },
+      { n: 3287501, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

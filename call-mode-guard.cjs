@@ -2789,13 +2789,13 @@ async function checkVoice3(html) {
   {
     const OFF = { VOICE7_LINES: 'false' };
     const TOUCH = '🔇 المس الشاشة مرّة ليشتغل الصوت.', WAIT = '⏳ جارٍ تجهيز الصوت…', VERSE = 'تعذّر تشغيل تلاوة الآية.';
-    row(V.VOICE7_TOUCH_LINE === TOUCH && V.VOICE7_WAIT_LINE === WAIT && V.VOICE7_VERSE_LINE === VERSE && V.VOICE7_WAIT_MS === 2000,
-      'L0 VOICE7-L the three new lines are the order\'s own, letter for letter, and the wait is two seconds', JSON.stringify([V.VOICE7_TOUCH_LINE, V.VOICE7_WAIT_LINE, V.VOICE7_VERSE_LINE, V.VOICE7_WAIT_MS]));
+    row(V.VOICE7_TOUCH_LINE === TOUCH && V.VOICE7_WAIT_LINE === WAIT && V.VOICE7_VERSE_LINE === VERSE && V.VOICE7_WAIT_MS === 4000,
+      'L0 VOICE7-L the three new lines are the order\'s own, letter for letter, and the wait is four seconds (VOICE7-N2: two came and went on an ordinary call turn)', JSON.stringify([V.VOICE7_TOUCH_LINE, V.VOICE7_WAIT_LINE, V.VOICE7_VERSE_LINE, V.VOICE7_WAIT_MS]));
     const P = {};
     try {
       for (const [k, o, over] of [['refused', { arrives: 300, play: 'refused' }], ['refused0', { arrives: 300, play: 'refused' }, OFF], ['unsupported', { arrives: 300, play: 'unsupported' }], ['broken', { arrives: 300, play: 'error' }],
-        ['slow', { arrives: 5000 }], ['slow0', { arrives: 5000 }, OFF], ['fast', { arrives: 1900 }], ['never', { arrives: 12000, failed: 'LINE' }], ['other', { arrives: 5000, other: { at: 3000, line: 'OTHER' } }],
-        ['held', { arrives: 5000, other: { at: 1000, line: 'OTHER' } }], ['stopped', { arrives: 9000, stopAt: 3000 }]]) P[k] = await simulatePlayer(html, o, over);
+        ['slow', { arrives: 7000 }], ['slow0', { arrives: 7000 }, OFF], ['fast', { arrives: 3900 }], ['never', { arrives: 12000, failed: 'LINE' }], ['other', { arrives: 7000, other: { at: 5000, line: 'OTHER' } }],
+        ['held', { arrives: 7000, other: { at: 1000, line: 'OTHER' } }], ['stopped', { arrives: 9000, stopAt: 5000 }]]) P[k] = await simulatePlayer(html, o, over);
     } catch (e) { fail('E13 VOICE7-L the player does not run: ' + e.message); return; }
     const sh = (k) => P[k].shown.map((x) => x.t + ':' + x.line).join(' | ');
     // L1: a sound that arrived and that the device did not allow to play
@@ -2804,12 +2804,12 @@ async function checkVoice3(html) {
     row(sh('unsupported') === '300:' + V.VOICE_NET_LINE + ' | 6300:' && sh('broken') === '400:' + V.VOICE_NET_LINE + ' | 6400:' && P.unsupported.result === 'failed' && P.broken.result === 'failed',
       'L1 VOICE7-L ...and a sound that cannot be played for any other reason keeps the line it had', JSON.stringify([P.unsupported, P.broken]));
     // L2: the wait for a sentence's sound
-    row(sh('slow') === '2000:' + WAIT + ' | 5000:' && P.slow.result === undefined && sh('slow0') === '' && P.slow.left === 0,
-      'L2 VOICE7-L a sentence whose sound is waited for more than two seconds shows the waiting line from second 2 until the sound is here', JSON.stringify([P.slow, P.slow0]));
-    row(sh('fast') === '' && P.fast.result === undefined, 'L2 VOICE7-L ...a sound that arrives inside two seconds never shows it', JSON.stringify(P.fast));
-    row(sh('never') === '2000:' + WAIT + ' | 12000: | 12000:LINE | 18000:' && P.never.result === 'failed', 'L2 VOICE7-L ...a sound that fails after the wait: the waiting line gives its place to the failure\'s line', JSON.stringify(P.never));
-    row(sh('other') === '2000:' + WAIT + ' | 3000:OTHER' && sh('held') === '1000:OTHER', 'L2 VOICE7-L ...another line takes its place, and it never takes the place of another line', JSON.stringify([P.other, P.held]));
-    row(/^2000:[^|]+ \| 3(?:000|250):$/.test(sh('stopped')) && P.stopped.left === 0, 'L2 VOICE7-L ...and a reading stopped while it waits takes the line away within a quarter of a second', JSON.stringify(P.stopped));
+    row(sh('slow') === '4000:' + WAIT + ' | 7000:' && P.slow.result === undefined && sh('slow0') === '' && P.slow.left === 0,
+      'L2 VOICE7-L a sentence whose sound is waited for more than four seconds shows the waiting line from second 4 until the sound is here', JSON.stringify([P.slow, P.slow0]));
+    row(sh('fast') === '' && P.fast.result === undefined, 'L2 VOICE7-L ...a sound that arrives inside four seconds never shows it', JSON.stringify(P.fast));
+    row(sh('never') === '4000:' + WAIT + ' | 12000: | 12000:LINE | 18000:' && P.never.result === 'failed', 'L2 VOICE7-L ...a sound that fails after the wait: the waiting line gives its place to the failure\'s line', JSON.stringify(P.never));
+    row(sh('other') === '4000:' + WAIT + ' | 5000:OTHER' && sh('held') === '1000:OTHER', 'L2 VOICE7-L ...another line takes its place, and it never takes the place of another line', JSON.stringify([P.other, P.held]));
+    row(/^4000:[^|]+ \| 5(?:000|250):$/.test(sh('stopped')) && P.stopped.left === 0, 'L2 VOICE7-L ...and a reading stopped while it waits takes the line away within a quarter of a second', JSON.stringify(P.stopped));
     // L5: a verse whose recitation fails, in a reading and in a call
     const verseRun = async (over) => {
       const a = [], b = [], says = (to) => (l) => { to.push(l); return 'failed'; };

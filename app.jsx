@@ -11962,10 +11962,13 @@ const VOICE7_LINES = true;
 // L1 (T7): a sound that ARRIVED and that the device did not allow to play was told "check the connection". It has a line of its own;
 // the connection's line stays for a sound that did not arrive.
 const VOICE7_TOUCH_LINE = '🔇 المس الشاشة مرّة ليشتغل الصوت.';
-// L2 (T6): while the next sentence's sound is waited for more than two seconds, in a reading or a call, the place of the lines says
+// L2 (T6): while the next sentence's sound is waited for more than four seconds, in a reading or a call, the place of the lines says
 // so. It leaves when the sound plays or another line takes its place. MEASURED (VOICE6): 12 s and about 22 s of silence with nothing on the screen.
 const VOICE7_WAIT_LINE = '⏳ جارٍ تجهيز الصوت…';
-const VOICE7_WAIT_MS = 2000;
+// VOICE7-N2 (the lead, 2027-01-02): four seconds, not two. MEASURED on the preview with the real services: the first speech request
+// of a call turn took 2.8 s (111 letters), so at two seconds the line came and went within 0.8 s on a turn where nothing was wrong.
+// Four seconds stays clear of an ordinary request and still covers the silences it was made for (12 s and about 22 s).
+const VOICE7_WAIT_MS = 4000;
 // L5 (T10): a verse whose recitation fails inside a reading or a call was skipped with no word. It has a line, and the reading goes on.
 const VOICE7_VERSE_LINE = 'تعذّر تشغيل تلاوة الآية.';
 // L4 (T9): the microphone's lines end with a number, not with the error's English name (the name goes to the console).
