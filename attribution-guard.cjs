@@ -699,6 +699,8 @@ const user = (t) => [{ role: 'user', content: t }];
     sandbox.ezikStripIncomplete = vm.runInNewContext('(' + initializer('ezikStripIncomplete') + ')', sandbox);
     // Q1: formatForTTS silences a source-label line with the client's own pattern, hoisted like the rest.
     sandbox.EZ_TTS_SOURCE_LINE_SRC = vm.runInNewContext('(' + initializer('EZ_TTS_SOURCE_LINE_SRC') + ')', sandbox);
+    // VOICE7-E: formatForTTS reads the ear's second switch (a reply that is not Arabic, a tag's leftover name), hoisted like the rest.
+    sandbox.VOICE7_EAR = vm.runInNewContext('(' + initializer('VOICE7_EAR') + ')', sandbox);
     const clientFunction = (name) => {
       const source = initializer(name);
       ok('the client exposes ' + name + ' as a structural unit', !!source);

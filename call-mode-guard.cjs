@@ -1259,8 +1259,10 @@ function checkSpeechPump(html) {
   let lastSentenceCut, split;
   try {
     // formatForTTS is the identity here: E1 is about WHERE the stream cuts, not what TTS hears.
-    ({ lastSentenceCut, split } = new Function('formatForTTS', 'VOICE3_EAR_TEXT',
-      cutSrc + ';\n' + splitSrc + ';\nreturn { lastSentenceCut, split: splitSpeechIntoSentences };')((t) => String(t), true));
+    // VOICE7-E2: the splitter reads names of the voice's own block (a told name stays with its sentence); they are handed over as the client has them
+    const V3 = voice3(html); delete V3.formatForTTS; delete V3.VOICE3_EAR_TEXT;
+    ({ lastSentenceCut, split } = new Function(...Object.keys(V3), 'formatForTTS', 'VOICE3_EAR_TEXT',
+      cutSrc + ';\n' + splitSrc + ';\nreturn { lastSentenceCut, split: splitSpeechIntoSentences };')(...Object.values(V3), (t) => String(t), true));
   } catch (e) { fail('E1 extracted speech code does not evaluate: ' + e.message); return; }
 
   const cases = [
@@ -1350,6 +1352,7 @@ async function simulatePump(html, opts) {
     EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
   };
   Object.assign(deps, opts.deps || {});
+  for (const [k, v] of Object.entries(voice3(html))) if (!(k in deps)) deps[k] = v;   // VOICE7-E1: the stream reads more names of the voice's own block (a stored fatwa's form); the stand-ins above stay
   const names = Object.keys(deps);
   const make = new Function(...names, src + ';\nreturn createCallSpeechStream;')(...names.map((k) => deps[k]));
   const stream = make();
@@ -1406,7 +1409,7 @@ async function checkPrefetch(html) {
 // deltas whose boundary falls INSIDE the source line, after a full stop.
 // VOICE3: the client's own path from an answer to the pieces that are asked for, evaluated in one scope: the text for the ear, the
 // sentences, the cuts, the sequence. On a client before VOICE3 the ear's text is the text itself.
-function speechOf(html) {
+function speechOf(html, over) {   // over: one of the voice block's constants turned, for a row on what it shuts
   const get = (h) => extractDecl(html, h);
   const seq = get('const buildAudioSequence = (text, started) => ') || get('const buildAudioSequence = (text) => ');
   const srcs = [get('const formatForTTS = (text) => '), get('const splitSpeechIntoSentences = (prose) => '), seq];
@@ -1418,7 +1421,7 @@ function speechOf(html) {
       resolveHadithAttribution: (narrator, ruling) => ({ narrator, ruling }), readStepsTitle: () => '',
       resolveSurahNumber: (n, m) => parseInt(m, 10) || 0,
       EZIK_NOTICE_ALL: evalConst(html, 'EZIK_NOTICE_ALL') || /(?!)/g, EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
-    }, voice3(html));
+    }, voice3(html, over));
     const names = Object.keys(env);
     const fx = new Function(...names, srcs[0] + ';\n' + srcs[1] + ';\n' + pieces + '\n' + srcs[2]
       + ';\nreturn { formatForTTS, splitSpeechIntoSentences, speechPieces, buildAudioSequence };')(...names.map((k) => env[k]));
@@ -1427,6 +1430,8 @@ function speechOf(html) {
     fx.on = !!env.VOICE3_EAR_TEXT;
     // what the listen button asks for, in one string: speakReply -> ezEarText -> buildAudioSequence -> formatForTTS
     fx.said = (t) => fx.buildAudioSequence(fx.ear(t)).filter((p) => p.kind === 'speak').map((p) => fx.formatForTTS(p.text)).join(' ');
+    // VOICE7-E: the same, request by request, as the voice is sent them (the ear's mark of a reply that is not Arabic leaves before the request)
+    fx.reqs = (t) => fx.buildAudioSequence(fx.ear(t)).filter((p) => p.kind === 'speak').map((p) => fx.formatForTTS(p.text).split('\uE003').join(''));
     return fx;
   } catch (e) { return { missing: 'the client speech code does not evaluate: ' + e.message }; }
 }
@@ -2617,6 +2622,44 @@ async function checkVoice3(html) {
     'G5 ...and the line tells the truth: the service, his connection, the day\'s limit', JSON.stringify([one.dead.line, one.late.line, one.limit.line]));
   row(g[1].played.join() === S.slice(2).join() && g[2].played.join() === S.join(), 'G6 the next press goes on from the sentence that failed, and after the last sentence the press begins the answer again', JSON.stringify([g[1].played, g[2].played]));
   row(h[0].played.join() === S.slice(0, 2).join() && h[1].played.join() === S.slice(1).join() && h[2].played.length === 4, 'G6 ...after a stop it goes on from the sentence where the sound ended; another text begins at its beginning', JSON.stringify(h.map((x) => x.played)));
+  // ---- VOICE7-E (2027-01-01): what the ear is given, the second round. fx0 is the same client with VOICE7_EAR shut: each row is red there.
+  {
+    const fx0 = speechOf(html, { VOICE7_EAR: 'false' });
+    if (fx0.missing || typeof fx.reqs !== 'function') fail('E13 VOICE7-E ' + (fx0.missing || 'no requests'));
+    else {
+      const NAME = 'عبد العزيز بن باز', SAYS = 'هذا قول ' + NAME + '.', BODY = 'من نسي التشهد الأول وقام إلى الثالثة فإنه لا يرجع، ويسجد للسهو قبل السلام، وصلاته صحيحة', OWN = 'وخلاصة ما تقدم أن من نسي التشهد الأول وقام فلا يرجع، ويسجد للسهو قبل السلام.';
+      const TAG = '<fatwafull matn="YQ==">النص الكامل</fatwafull>', SRC = '<source author="' + NAME + '" url="https://binbaz.org.sa/fatwas/1">فتوى</source>';
+      const written = (mufti, cut) => '## نص الفتوى\n\nالجواب (مختصرًا):\n' + BODY + (cut ? '…' : '.') + '\n' + TAG + '\n\n' + (mufti ? 'المفتي: ' + NAME + '\n' + SRC + '\n' : '') + '\n' + OWN;
+      const spoken = (mufti, cut) => '## نص الفتوى.\n\nالجواب (مختصرًا):\n' + BODY + (cut ? '…' : '.') + '\n\n' + (mufti ? 'المفتي: ' + NAME + '\n' : '') + '\n' + OWN + '\n\n' + TAG + '\n' + SRC;
+      const form = (t) => /نص الفتوى|مختصر|المفتي|…|النص الكامل/.test(t);
+      const e1 = [written(true, false), spoken(true, false), written(true, true), spoken(true, true)].map((t) => ({ now: fx.reqs(t), was: fx0.reqs(t) }));
+      row(e1.every((x) => x.now[0].startsWith(SAYS + ' ' + BODY.slice(0, 20)) && !form(x.now.join(' ')) && x.now.join(' ').includes(BODY) && x.now[x.now.length - 1] === OWN && x.now.join(' ').split(NAME).length === 2) && e1.every((x) => form(x.was.join(' '))),
+        'E1 VOICE7-E a stored fatwa is not said as a form: "this is the saying of X" with the block\'s own name, then the block\'s text whole, then the composed answer; the heading, the brief label, the closing sign and the mufti\'s line are silent (written and call shapes)', JSON.stringify(e1.map((x) => x.now)));
+      const e1n = [written(false, false), spoken(false, true)].map((t) => fx.reqs(t));
+      row(e1n.every((x) => !x.join(' ').includes('هذا قول') && !form(x.join(' ')) && x.join(' ').includes(BODY) && x[x.length - 1] === OWN), 'E1 ...a block with no mufti\'s line gets no such sentence: no saying is put in a man\'s mouth', JSON.stringify(e1n));
+      const det = '## نص الفتوى\n\nالسؤال: ما حكم من نسي التشهد الأول في الصلاة؟\n\nالجواب: الحمد لله. ' + BODY + '.\n' + TAG + '\n\nالمفتي: ' + NAME + '\n' + SRC + '\n\n' + OWN, e1d = fx.reqs(det);
+      row(e1d[0].startsWith(SAYS + ' السؤال: ') && e1d.join(' ').includes('الجواب: الحمد لله.') && !/نص الفتوى|المفتي/.test(e1d.join(' ')), 'E1 ...in the detailed shape the two labels stay as written; only the heading and the mufti\'s line change', JSON.stringify(e1d));
+      // E2: "he mentioned it, X." stays with its sentence
+      const T2E = 'الهجر فوق ثلاث ليال حرام على المسلم ولا يحل له أن يقاطع أخاه — ابن عثيمين.\n\nولا تسافر المرأة وحدها في سفر طويل بلا محرم يصحبها في الطريق.\n\n<source author="محمد بن صالح العثيمين" url="https://binothaimeen.net/content/1">فتوى</source>';
+      const e2 = { now: fx.reqs(T2E), was: fx0.reqs(T2E) }, told = (x) => /^ذكره /.test(x);
+      row(!e2.now.some(told) && e2.now.some((x) => /[.؟!] ذكره ابن عثيمين\.$/.test(x)) && e2.was.some(told), 'E2 VOICE7-E "he mentioned it, X." is never the head of a request: it stays with the sentence it belongs to', JSON.stringify(e2));
+      // E3: one joiner before a step that opens with "and"; a word whose own first letter is waw keeps its "then"
+      const T3E = 'طريقة الوضوء:\n<steps>\nاغسل يديك ثلاث مرات\nوتمضمض واستنشق ثلاثا\nوجه الجمع بين القولين ظاهر\n</steps>';
+      const e3 = { now: fx.reqs(T3E).join(' '), was: fx0.reqs(T3E).join(' ') };
+      row(!/ثُمَّ وتمضمض/.test(e3.now) && /وتمضمض/.test(e3.now) && /ثُمَّ وجه الجمع/.test(e3.now) && /ثُمَّ وتمضمض/.test(e3.was), 'E3 VOICE7-E "then and ..." is said with one joiner; a plain "then" stays, also before a word that begins with the letter waw', JSON.stringify(e3));
+      // E4: the eleven English names of tags are words; only a tag's leftover is silent
+      const e4 = ['This hadith is authentic', 'Ce hadith est authentique', 'The source of this ruling is in the book, at the verse of the steps.'].map((t) => ({ t, now: fx.reqs(t).join(' '), was: fx0.reqs(t).join(' ') }));
+      const left = ['كلام قبل </hadith> وكلام بعد', 'باق narrator="البخاري" ruling="صحيح"> ثم كلام', 'كلام <steps>\nأولا\nثانيا\n</steps> بعده'].map((t) => fx.reqs(t).join(' '));
+      row(e4.every((x) => x.now.replace(/\.$/, '') === x.t.replace(/\.$/, '')) && e4.every((x) => x.was !== x.now) && !left.some((x) => /\b(?:steps|hadith|narrator|ruling|suggestions|source|verse|surah|board|document|book)\b/i.test(x)),
+        'E4 VOICE7-E the eleven English names of tags are no longer deleted as words; a tag\'s leftover name is still not said', JSON.stringify({ e4, left }));
+      // E5: a reply that is not Arabic keeps its digits and its list numbers; an Arabic reply keeps its number words to the letter
+      const FOREIGN = ['Zakat is 2.5% of savings held for 1 full year, about 1,250,000 in all.', '1. Make the intention.\n2. Wash the hands 3 times.', 'در شبانه‌روز 5 نماز واجب است و نماز صبح 2 رکعت است.', 'په ورځ کې 5 لمونځونه فرض دي او د سهار لمونځ 2 رکعته دی.', 'دن میں 5 نمازیں فرض ہیں اور فجر کی 2 رکعتیں ہیں۔', 'Günde 5 vakit namaz farzdır ve sabah namazı 2 rekâttır.'];
+      const digits = (t) => t.replace(/[^0-9]/g, ''), e5 = FOREIGN.map((t) => ({ t, now: fx.reqs(t).join(' '), was: fx0.reqs(t).join(' ') }));
+      const AR5 = ['في اليوم 5 صلوات مفروضة وصلاة الفجر 2 ركعتان.', '1. انو الوضوء.\n2. اغسل يديك 3 مرات.', 'قال الشيخ Ibn Baz في كتابه: الزكاة 2.5% من المال.'];
+      row(e5.every((x) => digits(x.now) === digits(x.t)) && e5.every((x) => digits(x.was) !== digits(x.t)) && AR5.every((t) => fx.reqs(t).join('|') === fx0.reqs(t).join('|') && digits(fx.reqs(t).join(' ')) !== digits(t)),
+        'E5 VOICE7-E a reply whose letters are not Arabic (English, Turkish, Persian, Pashto, Urdu) keeps its digits and list numbers as written; an Arabic reply keeps its number words to the letter', JSON.stringify(e5.map((x) => x.now)));
+    }
+  }
   // ---- VOICE7-R: a reply being read aloud holds the page against a new store's reload, and lets it go at its end
   row([...g, ...h].every((p) => p.marked.length > 0 && p.marked.every(Boolean) && p.after === false),
     'R1 VOICE7-R a reply read aloud is marked for the reload rule at every sentence it plays, and the mark is down when the reading ends, fails or is stopped', JSON.stringify([...g, ...h].map((p) => [p.marked, p.after])));

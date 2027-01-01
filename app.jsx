@@ -11338,6 +11338,10 @@ const formatForTTS = (text) => {
   // وقبلَ `stripIncompleteTags` لأنّها لو بقيت لعُدَّت وسماً مقطوعاً فحُذِف ما بعدها.
   // نحذف أي وسم ناقص/بقايا "<...>" قبل أي معالجة كي لا يصل ترميز خام إلى ElevenLabs
   let t = stripIncompleteTags(ezikStripIncomplete(text), { rescue: true });
+  // VOICE7-E5: the ear's own mark (U+E003, EZ_EAR_PLAIN) at the head of a request says that its reply is not Arabic: the Arabic names
+  // of digits and of signs are not put into it. The mark stays at the head until the request leaves (fetchSpeechAudio); no voice hears it.
+  const plain = VOICE7_EAR && t.indexOf('\uE003') >= 0;
+  if (plain) t = t.split('\uE003').join('');
   // إزالة وسم الاقتراحات بالكامل (UI فقط، لا يُنطق)
   t = t.replace(/<suggestions[^>]*>[\s\S]*?<\/suggestions>/g, '');
   // إزالة بطاقة المصدر بالكامل (UI فقط: شريحة نقرٍ مرئيّة) — لا يُنطَق الرابطُ ولا العنوانُ أبداً، كالاقتراحات
@@ -11399,6 +11403,10 @@ const formatForTTS = (text) => {
   // («…لا واجبٌ.【فهمٌ لا نصٌّ منقول】»), so deleting it to nothing would weld the sentence that
   // precedes it to the one that follows and ElevenLabs would read the two as a single word.
   t = t.replace(EZIK_NOTICE_ALL, ' ');
+  // VOICE7-E4: a tag's leftover name is taken out HERE, while it still stands as a tag's leftover: after an opening angle ("</hadith",
+  // "<steps"), before a closing one ("hadith>"), or as the name of an attribute ("narrator=", "ruling="). The same eleven names were
+  // deleted below wherever they stood as words, so "This hadith is authentic" was said "This is authentic" (VOICE6 T4).
+  if (VOICE7_EAR) t = t.replace(/<\/?\s*(?:steps|hadith|narrator|ruling|suggestions|source|verse|surah|board|document|book)\b(?:\s*\/?>)?|\b(?:steps|hadith|narrator|ruling|suggestions|source|verse|surah|board|document|book)\s*\/?>|\b(?:narrator|ruling)(?=\s*=\s*["'])/gi, ' ');
   t = t.replace(/^#{1,6}\s+/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/[﴿﴾«»""“”‹›\[\]<>]/g, ' ').replace(/[ \t]{2,}/g, ' ');
   // Q1 (owner, option A) -- IN SPEECH ONLY, three kinds of attribution are silenced: a line that
   // starts with the source label, every URL, and every site or domain name (binothaimeen.net,
@@ -11411,7 +11419,7 @@ const formatForTTS = (text) => {
   t = t.replace(/\([\s\u060C,.:;\u061B-]*\)/g, ' ');   // a bracket the link lived in, now empty
   // رموزٌ ودوالُّ رياضيّةٌ خارج <board> → أسماؤها المتعارَف عليها (شبكة أمان للنطق)
   const trigNames = { cos: ' كوساين ', sin: ' ساين ', tan: ' تانجنت ' };
-  t = t
+  if (!plain) t = t
        .replace(/(^|[^\p{L}\p{N}_])(cos|sin|tan)(?=$|[^\p{L}\p{N}_])/giu,
          (_all, left, name) => left + trigNames[name.toLowerCase()])
        .replace(/π/g, ' باي ').replace(/°/g, ' درجة ').replace(/√/g, ' الجذر التربيعيّ لـ ')
@@ -11424,6 +11432,7 @@ const formatForTTS = (text) => {
   // المحوّلات أعلاه — يُحذَف كي لا يُنطَق أبداً. نطابق كلماتِ ASCII وحدها عبر \b…\b، فلا يُمَسّ
   // النصُّ العربيّ إطلاقاً (لا حدودَ كلماتٍ ASCII داخله).
   /* tts-num-words */
+  if (!plain)
   // الأعداد المكتوبة رقمًا في النثر المنطوق (خارج <board> المجرَّد أعلاه) → كلماتٍ عربيّةً كي
   // ينطقها ElevenLabs صحيحةً بدل تلعثمٍ رقمًا-رقمًا. العرضُ المرئيُّ لا يتأثّر (نصُّ الصوت فقط)،
   // وأرقامُ <board> لا تُقرأ أصلًا لأنّها حُذِفت قبل هذا السطر.
@@ -11463,10 +11472,10 @@ const formatForTTS = (text) => {
       return ' ' + (fp === null ? iw : iw + ' فاصلة ' + _dbd(fp)) + ' ';
     });
   }
-  t = t.replace(/\b(steps|hadith|narrator|ruling|suggestions|source|verse|surah|board|document|book)\b/gi, ' ');
+  if (!VOICE7_EAR) t = t.replace(/\b(steps|hadith|narrator|ruling|suggestions|source|verse|surah|board|document|book)\b/gi, ' ');
   // تنظيف الفراغات
   t = t.replace(/\s+/g, ' ').trim();
-  return t;
+  return plain && t ? '\uE003' + t : t;
 };
 
 // ============================================================
@@ -11595,9 +11604,10 @@ const ezEarNumber = (n) => {
 const ezEarDigits = (s) => String(s).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
 const EZ_EAR_ORDINALS = ['', 'أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'خامسًا', 'سادسًا', 'سابعًا', 'ثامنًا', 'تاسعًا', 'عاشرًا'];
 const EZ_D = '[0-9\u0660-\u0669]';
-const ezEarSigns = (line) => {
-  let t = line.replace(/[\uFD40-\uFD4F\uFDF0-\uFDFF]/g, (c) => (EZ_EAR_SIGNS[c] ? ' ' + EZ_EAR_SIGNS[c] + ' ' : c === '\uFDFC' ? ' ريال ' : ' '));
+const ezEarSigns = (line, plain) => {       // plain (VOICE7-E5): the reply is not Arabic -- its numbers, dates and years stay as written
+  let t = line.replace(/[\uFD40-\uFD4F\uFDF0-\uFDFF]/g, (c) => (EZ_EAR_SIGNS[c] ? ' ' + EZ_EAR_SIGNS[c] + ' ' : c === '\uFDFC' ? (plain ? c : ' ريال ') : ' '));
   t = t.replace(/\{([^{}]*)\}/g, '\uFD3F$1\uFD3E').replace(/[{}]/g, ' ').replace(/\u066A/g, '%');
+  if (plain) return t;
   // the volume and the page of a source: for the eye
   t = t.replace(new RegExp('[ \\t]*[،,]?[ \\t]*\\([ \\t]*(?:ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*)?ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?[ \\t]*\\)', 'g'), '')
     .replace(new RegExp('[ \\t]*[،,]?[ \\t]*(?<![\u0621-\u0652])ج[ \\t]*' + EZ_D + '+[ \\t]*[،,/]?[ \\t]*ص[ \\t]*' + EZ_D + '+(?:[ \\t]*[-\u2013][ \\t]*' + EZ_D + '+)?', 'g'), '')
@@ -11628,8 +11638,9 @@ const ezEarSigns = (line) => {
   });
   return t;
 };
-const ezEarListHead = (line) => {          // a bullet or a dash at the head is silent; a list's number is said as an order, up to ten
+const ezEarListHead = (line, plain) => {   // a bullet or a dash at the head is silent; a list's number is said as an order, up to ten
   let t = line.replace(/^[ \t\u200e\u200f]*#{1,6}[ \t]+/, '').replace(/^[ \t\u200e\u200f>]*(?:[-\u2013\u2014\u2022\u25AA\u25CF\u25E6\u2023*][ \t]+)+/, '');
+  if (plain) return t;                       // VOICE7-E5: in a reply that is not Arabic a list's number stays as written
   return t.replace(new RegExp('^([ \\t]*\\**)(' + EZ_D + '{1,3})[ \\t]*[.)\\-\u2013\u2014](?!' + EZ_D + ')[ \\t]*(?=\\S)'), (all, lead, d) => {
     const n = parseInt(ezEarDigits(d), 10), then = t.slice(all.length);
     if (/^\**(?:أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا|تاسعا|عاشرا)/.test(ezEarBare(then))) return lead;
@@ -11683,13 +11694,20 @@ const ezEarStop = (line) => {              // T3: a line that ends with no stop 
   return /[.!?؟؛:،,>\uE100-\uE7FF]$/.test(core) ? t : t + '.';
 };
 const ezEarText = (text, ctx) => {
-  const src = String(text == null ? '' : text);
-  if (!VOICE3_EAR_TEXT || !src.trim()) return src;
+  const given = String(text == null ? '' : text);
+  if (!VOICE3_EAR_TEXT || !given.trim()) return given;
+  // VOICE7-E: the whole reply this piece is of (the piece itself at the listen button), for the stored fatwa's form and for the language
+  const whole = VOICE7_EAR ? (ctx && typeof ctx.full === 'string' ? ctx.full : given).split(EZ_EAR_PLAIN).join('') : '';
+  const plain = VOICE7_EAR && ezEarForeign(whole);
+  const form = VOICE7_EAR ? ezEarFatwaPlan(whole, !!(ctx && ctx.open && !ctx.done)) : [];
+  const bare = VOICE7_EAR ? given.split(EZ_EAR_PLAIN).join('') : given;
+  const src = form.length ? ezEarFatwaApply(bare, (ctx && ctx.at) || 0, form, whole, (ctx && ctx.fatwa) || new Set()) : bare;
+  if (!src.trim()) return src;
   const names = (ctx && ctx.names) || ezEarNames((ctx && ctx.full) || src);
   const kept = [];
   const keep = (s) => { kept.push(s); return String.fromCharCode(0xE100 + (kept.length - 1) % 0x6FF); };
   let t = src.replace(new RegExp('<suggestions\\b' + EZ_EAR_ATTRS + '>[\\s\\S]*?</suggestions>', 'g'), '').replace(EZIK_NOTICE_ALL, ' ');
-  t = t.replace(new RegExp('<steps\\b' + EZ_EAR_ATTRS + '>([\\s\\S]*?)</steps>', 'g'), (all, attrs, body) => keep('<steps' + attrs + '>' + body.split('\n').map((l) => ezEarTails(ezEarBrackets(ezEarSigns(l)), names, '', l)).join('\n') + '</steps>'));
+  t = t.replace(new RegExp('<steps\\b' + EZ_EAR_ATTRS + '>([\\s\\S]*?)</steps>', 'g'), (all, attrs, body) => { const told = body.split('\n').map((l) => ezEarTails(ezEarBrackets(ezEarSigns(l, plain)), names, '', l)).join('\n'); return keep('<steps' + attrs + '>' + (VOICE7_EAR ? ezEarSteps(told) : told) + '</steps>'); });
   t = t.replace(new RegExp('<(verse|surah|dhikr|board|document|worship|hadith)\\b' + EZ_EAR_ATTRS + '>[\\s\\S]*?</\\1>', 'g'), (all) => keep(all));
   const start = !(ctx && ctx.midLine) || /^[ \t]*\n/.test(src);              // a streamed piece may begin in the middle of a line
   let told = (ctx && ctx.before) || '';
@@ -11701,11 +11719,11 @@ const ezEarText = (text, ctx) => {
       const isRow = (l) => l !== undefined && /^\s*\|.*\|\s*$/.test(l);
       if (isRow(lines[i])) {
         const rows = []; while (isRow(lines[i])) rows.push(lines[i++]); i--;
-        for (const row of ezEarTable(rows.map((r) => ezEarTails(r, names, told, r)))) out.push(ezEarStop(ezEarBrackets(ezEarSigns(row))));
+        for (const row of ezEarTable(rows.map((r) => ezEarTails(r, names, told, r)))) out.push(ezEarStop(ezEarBrackets(ezEarSigns(row, plain))));
         continue;
       }
-      const head = bi === 0 && i === 0 && !start ? lines[i] : ezEarListHead(ezEarHalves(lines[i]));
-      const line = ezEarTails(ezEarBrackets(ezEarSigns(head)), names, told, lines.length > 1 ? lines.map((l, k) => (k === i ? ezEarBrackets(ezEarSigns(head)) : l)).join('\n') : ezEarBrackets(ezEarSigns(head)));
+      const head = bi === 0 && i === 0 && !start ? lines[i] : ezEarListHead(ezEarHalves(lines[i]), plain);
+      const line = ezEarTails(ezEarBrackets(ezEarSigns(head, plain)), names, told, lines.length > 1 ? lines.map((l, k) => (k === i ? ezEarBrackets(ezEarSigns(head, plain)) : l)).join('\n') : ezEarBrackets(ezEarSigns(head, plain)));
       out.push(ctx && ctx.open && bi === all.length - 1 && i === lines.length - 1 && !/\n\s*$/.test(src) ? line : ezEarStop(line));
       told += '\n' + lines[i];
     }
@@ -11713,7 +11731,7 @@ const ezEarText = (text, ctx) => {
   });
   let r = blocks.join('\n\n').replace(/[ \t]+([.،؛:!؟?])(?=\s|$)/g, '$1').replace(/،\s*(?=[.؛!؟?](?:\s|$))/g, '').replace(/[ \t]{2,}/g, ' ');
   r = r.replace(/[\uE100-\uE7FF]/g, (c) => kept[c.charCodeAt(0) - 0xE100] || '');
-  return r.replace(/\s+$/, '') + (/\n\s*$/.test(src) ? '\n' : '');
+  return (plain ? EZ_EAR_PLAIN : '') + r.replace(/\s+$/, '') + (/\n\s*$/.test(src) ? '\n' : '');
 };
 
 // ============================================================
@@ -11750,7 +11768,8 @@ const ezCutMarks = (text) => {
 const ezFitPieces = (chunks, first) => {   // first: the first request of the answer is among them
   if (!VOICE3_SOUND) return chunks;
   const out = [];
-  for (const chunk of chunks) {
+  for (const whole of chunks) {
+    const mark = VOICE7_EAR && String(whole)[0] === EZ_EAR_PLAIN ? EZ_EAR_PLAIN : '', chunk = mark ? String(whole).slice(1) : whole;   // VOICE7-E5
     let plain = ''; const cuts = [];
     for (const c of String(chunk)) { if (c === EZ_CUT) cuts.push(plain.length); else plain += c; }
     let start = 0;
@@ -11762,11 +11781,11 @@ const ezFitPieces = (chunks, first) => {   // first: the first request of the an
       if (!fit.length) break;                                                       // no fit comma: the piece stays whole
       const near = fit.filter((c) => long(start, c) <= EZ_PIECE_MAX);
       const at = lead || !near.length ? fit[0] : near[near.length - 1];
-      out.push(plain.slice(start, at).trim());
+      out.push(mark + plain.slice(start, at).trim());
       start = at;
     }
     const rest = plain.slice(start).trim();
-    if (/[\u0621-\u064A\u0671-\u06D3A-Za-z0-9\u0660-\u0669]/.test(rest)) out.push(rest);   // a stop alone is no request
+    if ((mark ? /[\p{L}\p{N}]/u : /[\u0621-\u064A\u0671-\u06D3A-Za-z0-9\u0660-\u0669]/).test(rest)) out.push(mark + rest);   // a stop alone is no request
   }
   return out;
 };
@@ -11799,6 +11818,132 @@ const VOICE3_DICTATE = true;
 const STT_DICT_MS = 25000;                 // one transcription of a dictation; no second try
 const DICT_MOST_MS = 120000;               // it ends by itself at two minutes, and the text comes as after a tap
 const DICT_LEAST_BYTES = 1500;
+// ============================================================
+// VOICE7-E (2027-01-01) -- WHAT THE EAR IS GIVEN, the second round (order VOICE7: rows T1 to T5 of the examination VOICE6)
+// ============================================================
+// Every change here is for the ear alone: the written reply, its copy, its share, its PDF and the saved chat keep every byte.
+// VOICE7_EAR = false gives back VOICE3's ear, byte for byte.
+const VOICE7_EAR = true;
+// ---- E1 (T1): THE STORED FATWA IS NOT SAID AS A FORM. The server opens an answer with a stored fatwa's block (lib/full-fatwa.js
+// serverOwnedBlock) and writes the mufti's line under it (lib/before-writing-v2.js BW2_DIRECT_MUFTI). MEASURED (VOICE6 F1): the ear
+// was given "the text of the fatwa. The answer (in brief):", the excerpt with its closing sign, then "the mufti: X" stuck to the
+// composed answer. For the ear: the heading, the brief label and the excerpt's closing sign are silent; the mufti's line is not said
+// where it stands, and BEFORE the block's text the ear says whose saying it is, with the name exactly as that line gives it. A block
+// with no such line gets no sentence. The labels of the detailed shape and every word of the block's own text stay.
+const EZ_EAR_FATWA_HEAD = /^[ \t]*#{1,6}[ \t]+نص الفتوى\.?[ \t]*$/;
+const EZ_EAR_FATWA_BRIEF = /^[ \t]*الجواب \(مختصرًا\):[ \t]*$/;
+const EZ_EAR_FATWA_MUFTI = /^المفتي: (\S(?:.*\S)?)[ \t]*$/;
+const EZ_EAR_FATWA_CARD = /^[ \t]*<(?:source|book|fatwafull)\b/;
+const EZ_EAR_FATWA_SAYS = 'هذا قول ';
+const ezEarFatwaSays = (name) => EZ_EAR_FATWA_SAYS + name + (/[.!?\u061F]$/.test(name) ? '' : '.');
+// the places of one text that the ear is given otherwise: { at, len, put, head, name } -- a heading, a label, a closing sign, a mufti's line.
+// open: the text may still be arriving (a call), so a last line that no line's end has closed is not yet read as the mufti's.
+const ezEarFatwaPlan = (full, open) => {
+  const text = String(full == null ? '' : full), edits = [];
+  if (!VOICE7_EAR || text.indexOf('نص الفتوى') < 0) return edits;
+  const lines = text.split('\n'), at = []; let p = 0;
+  for (const l of lines) { at.push(p); p += l.length + 1; }
+  const blank = (k) => k >= lines.length || !lines[k].trim();
+  const heads = []; lines.forEach((l, i) => { if (EZ_EAR_FATWA_HEAD.test(l)) heads.push(i); });
+  heads.forEach((i, n) => {
+    const end = n + 1 < heads.length ? heads[n + 1] : lines.length;
+    // the mufti's line as the server writes it: after an empty line, a name alone, then a card's line, an empty line or the end; the last such line
+    let mufti = -1, name = '';
+    for (let j = i + 2; j < end; j++) {
+      const m = EZ_EAR_FATWA_MUFTI.exec(lines[j]);
+      if (!m || !blank(j - 1) || (open && j + 1 >= lines.length)) continue;
+      if (!(blank(j + 1) || EZ_EAR_FATWA_CARD.test(lines[j + 1]))) continue;
+      if (/[.\u060C\u061B:!?\u061F\u00AB\u00BB"()<>]/.test(m[1]) || m[1].split(/\s+/).length > 10) continue;
+      mufti = j; name = m[1];
+    }
+    edits.push({ at: at[i], len: lines[i].length, put: mufti >= 0 ? ezEarFatwaSays(name) : '', head: at[i] });
+    let k = i + 1; while (k < end && blank(k)) k++;
+    if (k < end && EZ_EAR_FATWA_BRIEF.test(lines[k])) {
+      edits.push({ at: at[k], len: lines[k].length + (k + 1 < lines.length ? 1 : 0), put: '', head: at[i] });
+      // the excerpt's last line: before the full-text card's line, else before the mufti's line, else before two empty lines (a spoken turn), else the text's last
+      let last = -1;
+      const bound = mufti >= 0 ? mufti : end;
+      for (let j = k + 2; j < bound && last < 0; j++) if (/^[ \t]*<fatwafull\b/.test(lines[j]) && !blank(j - 1)) last = j - 1;   // the card's line stands right under the excerpt (a written turn)
+      if (last < 0 && mufti >= 0) { last = mufti - 1; while (last > k && blank(last)) last--; }
+      if (last < 0) for (let j = k + 1; j < end && last < 0; j++) if (blank(j) && blank(j + 1) && j + 1 < lines.length) last = j - 1;
+      if (last < 0 && !open && end === lines.length && !lines.slice(k + 1).some((l, j, all) => !l.trim() && all.slice(j + 1).some((x) => x.trim()))) { last = lines.length - 1; while (last > k && blank(last)) last--; }
+      const sign = last > k ? /\u2026[ \t]*$/.exec(lines[last]) : null;
+      if (sign) edits.push({ at: at[last] + sign.index, len: 1, put: '', head: at[i] });
+    }
+    if (mufti >= 0) edits.push({ at: at[mufti], len: lines[mufti].length + (mufti + 1 < lines.length ? 1 : 0), put: '', head: at[i], name });
+  });
+  return edits.sort((a, b) => a.at - b.at);
+};
+// one piece of that text (it begins at `off`) as the ear is given it. `said`: the headings whose sentence was said -- a heading that
+// went to the ear before its mufti's line had arrived (a call whose reply came in pieces) is named where that line stands, so the
+// name is never lost; it is never said twice.
+const ezEarFatwaApply = (piece, off, edits, full, said) => {
+  let out = '', pos = 0;
+  for (const e of edits) {
+    const a = Math.max(e.at, off) - off, b = Math.min(e.at + e.len, off + piece.length) - off;
+    if (b <= a || a < pos || piece.slice(a, b) !== full.slice(a + off, b + off)) continue;   // not in this piece, or the piece is not this text
+    out += piece.slice(pos, a);
+    if (e.at >= off) {
+      if (e.name !== undefined) { if (!said.has(e.head)) { said.add(e.head); out += ezEarFatwaSays(e.name) + (/\n$/.test(piece.slice(a, b)) ? '\n' : ''); } }
+      else if (e.put) { said.add(e.head); out += e.put; }
+    }
+    pos = b;
+  }
+  return out + piece.slice(pos);
+};
+// where a call's stream waits: the first heading at or after `from` whose block is still arriving (no mufti's line yet, and the text
+// does not end on an empty line, as the server's own piece does); -1 when nothing waits.
+const ezEarFatwaWait = (text, from) => {
+  if (!VOICE7_EAR || text.indexOf('نص الفتوى', from) < 0 || /\n[ \t]*\n[ \t]*$/.test(text)) return -1;
+  const edits = ezEarFatwaPlan(text, true);
+  for (const e of edits) if (e.at === e.head && e.at >= from && e.len > 0 && EZ_EAR_FATWA_HEAD.test(text.slice(e.at, e.at + e.len)) && !e.put) return e.at;
+  return -1;
+};
+// ---- E2 (T2): "he mentioned it, X." belongs to the sentence before it. MEASURED (VOICE6 A2): 46 requests in 41 of 297 replies began
+// with it and went on with the next sentence. The sentence cutter keeps it with its own sentence (splitSpeechIntoSentences).
+const EZ_EAR_TOLD = /^(?:ذكره|ذكرته) [^.!?\u061F]{2,60}\.$/;
+const ezEarIsTold = (s) => EZ_EAR_TOLD.test(ezEarBare(String(s).split(EZ_CUT).join('')));
+// the piece that would hold the told name, as the first request of an answer and as a later one: within the fit length, or past it already without the name
+const ezEarToldFits = (chunk, told) => {
+  const last = (x, lead) => { const p = ezFitPieces([x], lead); return p.length ? p[p.length - 1].length : 0; };
+  return ![false, true].some((lead) => last(chunk + ' ' + told, lead) > EZ_PIECE_MAX && last(chunk, lead) <= EZ_PIECE_MAX);
+};
+// ---- E3 (T3): "then and ...". The steps are joined for the ear with "then"; a step that opens with the joiner "and" was given two
+// joiners. The step's own word is the one said: it goes on its neighbour's line, and the ear's "then" is not put before it. A word
+// whose first letter is a waw of its own ("the face", "the time", "ablution") is no joiner, and its "then" stays.
+const EZ_EAR_WAW_WORDS = /^(?:وجه|وجوه|وقت|وتر|وسط|وفد|ورق|ورع|وحي|وحش|وطن|وطء|وثن|وجع|ولد)(?:ه|ها|هم|هما|هن|ك|كم|نا|ي|ا|ان|ين|ات|ة|ته|تها|تي)?$|^(?:وجود|وجوب|واجب|وقوف|وقوع|وضوء|وضوح|واضح|وصول|وصية|وصايا|ولادة|ولاية|ولاء|وليمة|وزير|وزارة|وسيلة|وسائل|واسع|وسوس|وسواس|وعيد|وعاء|وفاء|وفاة|وقاية|وقار|وقود|وكيل|وكالة|وارث|ورثة|وراثة|ورود|واحد|وحدة|وحده|وداع|وديعة|وظيفة|وظائف|وثيقة|وراء|والد|واقع|وارد|وافق|وافر|واجه|وصف|وزن)/;
+const ezEarAndHead = (item) => {           // does this step open with the joiner "and"?
+  const w = ezEarBare(String(item || '').replace(/^[\s*_\u00AB"\u201C(\[-]+/, '')).split(/[\s\u060C,.:;\u061B!?\u061F]/)[0] || '';
+  if (!/^و[\u0621-\u064A]{2,}/.test(w)) return false;
+  return /^وو/.test(w) || !EZ_EAR_WAW_WORDS.test(w.replace(/[إأآ]/g, 'ا'));
+};
+const ezEarSteps = (body) => {
+  const out = [];
+  for (const line of String(body).split('\n')) {
+    const item = line.trim().replace(/^[-\u2022*]\s*/, '').trim();
+    if (item && out.length && out[out.length - 1].trim() && ezEarAndHead(item)) out[out.length - 1] = out[out.length - 1].replace(/\s+$/, '') + ' ' + item;
+    else out.push(line);
+  }
+  return out.join('\n');
+};
+// ---- E5 (T5): A REPLY THAT IS NOT ARABIC KEEPS ITS DIGITS AND ITS LIST NUMBERS AS WRITTEN. MEASURED (VOICE6 G1): inside an English,
+// Turkish, French, Indonesian or Urdu sentence the number was said in Arabic and "1." became the Arabic "first:". The language is read
+// from the reply's own letters, never from the app's setting: other scripts outnumber the Arabic one; or, inside the Arabic script,
+// the letters that Persian, Urdu, Pashto and Kurdish write and Arabic does not outweigh the four that Arabic writes and they do not
+// (a letter no Arabic text ever holds weighs three; one that a foreign name or another keyboard may bring into Arabic weighs one).
+// EZ_EAR_PLAIN stands at the head of every request of such a reply until it leaves for the voice; no voice hears it.
+const EZ_EAR_PLAIN = '\uE003';
+const EZ_EAR_OWN_LETTERS = /[\u064A\u0643\u0629\u0649]/g;
+const EZ_EAR_OTHER_LETTERS = /[\u0679\u0688\u0691\u06BA\u06C1\u06D2\u06D3\u067C\u0681\u0685\u0689\u0693\u0696\u069A\u06AB\u06BC\u06CD\u06D0\u0695\u06B5\u06C6\u06CE]/g;   // Urdu's, Pashto's, Kurdish's own
+const EZ_EAR_SHARED_LETTERS = /[\u06A9\u06CC\u067E\u0686\u0698\u06AF\u06BE\u06C3\u06D5]/g;   // the kaf and the yeh of Persian and Urdu, pe, che, zhe, gaf, and two shapes of heh
+const ezEarForeign = (text) => {
+  if (!VOICE7_EAR) return false;
+  const t = String(text || '').replace(/<(verse|surah|dhikr|hadith|board|document|suggestions|source|book|fatwafull|worship)\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ');
+  const n = (re) => (t.match(re) || []).length;
+  const arabic = n(/[\u0621-\u064A\u0671-\u06D3]/g), other = n(/\p{L}/gu) - n(/\p{Script=Arabic}/gu);
+  if (other > arabic) return true;
+  return arabic > 0 && 3 * n(EZ_EAR_OTHER_LETTERS) + n(EZ_EAR_SHARED_LETTERS) > n(EZ_EAR_OWN_LETTERS);
+};
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
 // ============================================================
@@ -29003,7 +29148,18 @@ function App() {
   useEffect(() => {
     EZIK_UPDATE_BUSY.loading = !!isLoading || streamingText !== null;
     EZIK_UPDATE_BUSY.draft = input.trim() !== '' || !!pendingImage;
+    // VOICE7-R: the voice at work, as the last render knew it: the call's screen, the microphone button (recording, or its text on the way)
+    voiceAtWorkRef.current = screen === 'call' || isListening || dictWait;
+    markVoiceBusy();
   });
+  const voiceAtWorkRef = useRef(false);
+  const voiceReadingRef = useRef(0);      // VOICE7-R: the sequence of the reply that is being read aloud (speakReply), 0 when none is
+  // ...and what no render tells of: the wait for the microphone's permission after a tap on the button, the recording's first moment,
+  // and a reading: busy while its own sequence is the live one, so a stop, its end or another sound taking the player ends it at once.
+  const markVoiceBusy = () => {
+    EZIK_UPDATE_BUSY.voice = voiceAtWorkRef.current || !!dictAskRef.current || !!dictNowRef.current
+      || (voiceReadingRef.current !== 0 && voiceReadingRef.current === sequenceIdRef.current);
+  };
   const usedLiveOffersRef = useRef(new Set());
   const revealFullRef = useRef('');    // everything that has ARRIVED, append-only, never painted whole
   const revealAtRef = useRef(0);       // how much of it is on screen
@@ -29148,18 +29304,7 @@ function App() {
   const [founderUnlocked, setFounderUnlocked] = useState(() => hasFounderToken());
   const [pinDoorOpen, setPinDoorOpen] = useState(false);
   const [tashkeelOn, setTashkeelOn] = useState(() => { try { return localStorage.getItem('tashkeel_v1') === '1'; } catch (e) { return false; } });
-    // VOICE7-R: the voice at work, as the last render knew it: the call's screen, the microphone button (recording, or its text on the way)
-    voiceAtWorkRef.current = screen === 'call' || isListening || dictWait;
-    markVoiceBusy();
   const toggleTashkeel = () => setTashkeelOn((v) => { const n = !v; try { localStorage.setItem('tashkeel_v1', n ? '1' : '0'); } catch (e) {} return n; });
-  const voiceAtWorkRef = useRef(false);
-  const voiceReadingRef = useRef(0);      // VOICE7-R: the sequence of the reply that is being read aloud (speakReply), 0 when none is
-  // ...and what no render tells of: the wait for the microphone's permission after a tap on the button, the recording's first moment,
-  // and a reading: busy while its own sequence is the live one, so a stop, its end or another sound taking the player ends it at once.
-  const markVoiceBusy = () => {
-    EZIK_UPDATE_BUSY.voice = voiceAtWorkRef.current || !!dictAskRef.current || !!dictNowRef.current
-      || (voiceReadingRef.current !== 0 && voiceReadingRef.current === sequenceIdRef.current);
-  };
   const CALL_RESTART_GRACE_MS = 3000; // deaf window BETWEEN SR sessions - must never count as user silence
   const CALL_VAD = false;                // OFF: on Android, getUserMedia steals the mic from the recogniser (measured, live device)
   // ---- Path B: the app records the turn itself and transcribes it server-side (api/stt.js). ----
@@ -30915,6 +31060,7 @@ function App() {
     sequenceIdRef.current++;
     takeAudioFocus();
     setIsSpeaking(false);
+    voiceReadingRef.current = 0; markVoiceBusy();   // VOICE7-R: a stopped reading holds the page no longer
   };
   const stopSpeaking = cancelAudio;
 
@@ -30933,7 +31079,7 @@ function App() {
     const isCurrent = () => myId === undefined || myId === sequenceIdRef.current;
     // إزالة الوسوم وتحويلها لنص طبيعي للنطق (الآية محذوفة هنا — تُتلى لا تُنطق)
     const ttsText = formatForTTS(rawText);
-    const cleanText = ttsText.replace(SPEAK_EMOJI_RE, '').trim();
+    const cleanText = ttsText.split('\uE003').join('').replace(SPEAK_EMOJI_RE, '').trim();   // VOICE7-E5: the ear's mark of a reply that is not Arabic leaves here
     if (!cleanText || !isCurrent()) return null;
 
     // فَحص ذكيّ للتشكيل — نتخطّى Haiku إن كان تشكيل Opus كافياً (٦٠٪+)
@@ -31060,7 +31206,6 @@ function App() {
     }
     if (r.kind === 'failed') return sayVoiceLine(r.line);   // VOICE3-G5: the reading stops here
     r.consumed = true;
-    voiceReadingRef.current = 0; markVoiceBusy();   // VOICE7-R: a stopped reading holds the page no longer
     takeAudioFocus();
     let broken = false;                                       // VOICE3-G5: a sound that does not play is a sentence not heard
     if (r.kind === 'blob') {
@@ -31154,34 +31299,47 @@ function App() {
   // never cut across two chunks; fetchSpeechAudio re-runs formatForTTS per chunk, which is
   // idempotent on already-clean text, so double formatting is safe.
   const splitSpeechIntoSentences = (prose) => {
-    const clean = formatForTTS(prose).trim();
+    const made = formatForTTS(prose).trim();
+    const mark = VOICE7_EAR && made[0] === EZ_EAR_PLAIN ? EZ_EAR_PLAIN : '';   // VOICE7-E5: the mark rides at the head of every sentence
+    const clean = mark ? made.slice(1).trim() : made;
     if (!clean) return [];
     const SENT = '\uE000'; // private-use sentinel; never appears in real text
+    // VOICE7-E5: in a reply that is not Arabic a list's number stays as written ("2. "), and its dot ends no sentence
+    const listDot = (at) => !!mark && /(?:^|[.!?\u061F\u061B:\u06D4]\s)[0-9\u0660-\u0669\u06F0-\u06F9]{1,3}$/.test(clean.slice(0, at));
     const marked = clean
-      .replace(/([.!\u061F?\u061B])\s+/g, '$1' + SENT) // after . ! ؟ ? ؛ + space (won't split "3.5")
+      .replace(/([.!\u061F?\u061B])\s+/g, (all, stop, at) => (stop === '.' && listDot(at) ? all : stop + SENT)) // after . ! ؟ ? ؛ + space (won't split "3.5")
       .replace(/\n+/g, SENT);                           // and at line breaks
     const MIN_CHARS = 40; // merge tiny fragments to avoid choppy micro-requests
     const chunks = [];
+    let alone = -1;   // VOICE7-E2: a told name that stands as a request of its own; the next sentence is not stuck to it
     for (let s of marked.split(SENT)) {
       s = s.trim();
       if (!s) continue;
       const n = chunks.length;
-      if (n && chunks[n - 1].length < MIN_CHARS) chunks[n - 1] += ' ' + s;
+      // VOICE7-E2: "he mentioned it, X." stays with the sentence it belongs to. Where that would take a request past the fit length with no
+      // fit comma to cut its sentence at, it stands alone. (EZ_CUT may stand in the text: the pieces are made later, by ezFitPieces.)
+      if (n && VOICE7_EAR && ezEarIsTold(s)) {
+        if (ezEarToldFits(chunks[n - 1], s)) chunks[n - 1] += ' ' + s;
+        else { chunks.push(s); alone = n; }
+      }
+      else if (n && chunks[n - 1].length < MIN_CHARS && alone !== n - 1) chunks[n - 1] += ' ' + s;
       else chunks.push(s);
     }
-    return chunks.length ? chunks : [clean];
+    return (chunks.length ? chunks : [clean]).map((c) => mark + c);
   };
   // VOICE3-G2: sentences, the long ones cut at a fit comma. first: the first request of the answer is among them.
   const speechPieces = (prose, first) => ezFitPieces(splitSpeechIntoSentences(ezCutMarks(prose)), first);
   const buildAudioSequence = (text, started) => {   // started: something of this answer was said before
     // نُنظّف الترميز الناقص أوّلاً كي لا يُرسَل "<verse surah=..." خاماً إلى ElevenLabs
     text = stripIncompleteTags(text, { rescue: true });
+    const mark = VOICE7_EAR && text.indexOf(EZ_EAR_PLAIN) >= 0 ? EZ_EAR_PLAIN : '';   // VOICE7-E5: a reply that is not Arabic
+    if (mark) text = text.split(EZ_EAR_PLAIN).join('');
     const parts = [];
     const blockRe = /<(verse|surah|dhikr)([^>]*)>[\s\S]*?<\/\1>/g;
     let last = 0, m;
     while ((m = blockRe.exec(text)) !== null) {
       const before = text.slice(last, m.index);
-      for (const chunk of speechPieces(before, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
+      for (const chunk of speechPieces(mark + before, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
       const tag = m[1], attrs = m[2] || '';
       if (tag === 'dhikr') { // dhikr - recorded Hisn al-Muslim recitation, auto-played inline (empty <dhikr id="N">)
         const catId = (attrs.match(/id=["']([^"']+)["']/) || [])[1];
@@ -31202,7 +31360,7 @@ function App() {
       last = m.index + m[0].length;
     }
     const tail = text.slice(last);
-    for (const chunk of speechPieces(tail, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
+    for (const chunk of speechPieces(mark + tail, !started && !parts.length)) parts.push({ kind: 'speak', text: chunk });
     return parts;
   };
 
@@ -31268,6 +31426,7 @@ function App() {
     const myId = ++sequenceIdRef.current; // يُلغي أي تسلسل سابق
     takeAudioFocus();
     setIsSpeaking(true);
+    voiceReadingRef.current = myId; markVoiceBusy();   // VOICE7-R: a reply is being read aloud
 
     // وعود تحضير المقاطع الكلامية (index → Promise<{kind,...}|null>)
     const prep = new Array(parts.length).fill(null);
@@ -31313,6 +31472,8 @@ function App() {
     }
     if (myId === sequenceIdRef.current && !stopped) places.delete(answer);   // read to its end: the next press begins it again
     if (myId === sequenceIdRef.current) setIsSpeaking(false);
+    if (voiceReadingRef.current === myId) voiceReadingRef.current = 0;   // VOICE7-R: read to its end, stopped by a failure, or replaced
+    markVoiceBusy();
 
     // نظافة: حرّر أيّ صوتٍ كلاميّ مُحضَّرٍ لم يُشغَّل (إلغاء/خطأ) كي لا تتسرّب blob URLs.
     for (let i = 0; i < prep.length; i++) {
@@ -31425,11 +31586,11 @@ function App() {
     const enqueue = (segs) => { if (failed) return; if (segs.length) begun = true; for (const s of segs) queue.push(s); prefetchNext(); pump(); };
     // VOICE3-T: a piece of the reply as the ear is given it. It knows the cards that have arrived, the names already met, what
     // was spoken before it, and whether it begins or ends in the middle of a line.
-    const earSeen = [];
-    voiceReadingRef.current = myId; markVoiceBusy();   // VOICE7-R: a reply is being read aloud
-    const ear = (piece, full) => {
+    const earSeen = [], earFatwa = new Set();
+    const ear = (piece, full, done) => {   // done: the whole reply is in hand (finish)
       const before = String(full || '').slice(0, consumedLen);
-      return ezEarText(piece, { names: { ...ezEarNames(full), seen: earSeen }, before, midLine: /[^\n \t][ \t]*$/.test(before), open: true });
+      // VOICE7-E: the reply so far, where this piece begins in it, and the stored fatwas whose mufti was said
+      return ezEarText(piece, { names: { ...ezEarNames(full), seen: earSeen }, before, midLine: /[^\n \t][ \t]*$/.test(before), open: true, full: String(full || ''), at: consumedLen, fatwa: earFatwa, done: !!done });
     };
     // last safe cut inside tag-free prose: end of the last COMPLETE sentence
     const lastSentenceCut = (s) => {
@@ -31452,8 +31613,10 @@ function App() {
       const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
       const tm = /<(verse|surah|hadith|steps|suggestions|source|dhikr|worship|book)[\s>\/]/.exec(safe);
       const firstTag = tm ? tm.index : safe.length;           // prose is streamable only BEFORE the first tag
-      const region = safe.slice(consumedLen, firstTag);       // tag-free prose not yet spoken
-      let cut = tm ? region.length : lastSentenceCut(region); // tag present -> flush prose up to it; else complete sentences only
+      // VOICE7-E1: a stored fatwa's block that is still arriving is not begun: the ear says whose saying it is before the block's text
+      const form = ezEarFatwaWait(safe, consumedLen), held = form >= 0 && form < firstTag;
+      const region = safe.slice(consumedLen, held ? form : firstTag);       // tag-free prose not yet spoken
+      let cut = tm && !held ? region.length : lastSentenceCut(region); // tag present -> flush prose up to it; else complete sentences only
       // Q1: an unfinished source line waits for its end (or for finish()), so formatForTTS sees
       // it whole and silences all of it -- a cut at a stop inside it would speak the rest.
       const lastLine = region.lastIndexOf('\n') + 1;   // only the LAST line can still be open
@@ -31467,14 +31630,12 @@ function App() {
         consumedLen += cut;
         enqueue(segs);
       }
-      if (tm) hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
+      if (tm && !held) hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
     };
     const finish = async (fullReply) => {
       let rest = (fullReply || '').slice(consumedLen);      // tags + any trailing prose not yet spoken
       rest = await resolveWorshipTags(rest, deriveCaps(profileRef.current?.age).band);
-    if (voiceReadingRef.current === myId) voiceReadingRef.current = 0;   // VOICE7-R: read to its end, stopped by a failure, or replaced
-    markVoiceBusy();
-      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply), begun));
+      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply, true), begun));
       inputDone = true;
       if (!failed) pump();
       await donePromise;
@@ -31523,6 +31684,7 @@ function App() {
     // No consent, no getUserMedia. startListening already refuses above this, so this is the second barrier.
     if (!hasValidAIConsent() || childVoiceBlocked()) { sayNoRight(); return; }
     const ask = dictAskRef.current = { off: false };
+    markVoiceBusy();                         // VOICE7-R: from the tap on
     let stream = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -31684,7 +31846,6 @@ function App() {
     const base = profileRef.current;
     if (!base) return false;
     // ORDER T4 (D14): Settings shows a year that was never entered as an EMPTY field. Left empty and untouched
-    markVoiceBusy();                         // VOICE7-R: from the tap on
     // (yearProvided === false), the stored year is saved back exactly as before, still not entered, never the default.
     if (yearProvided === false && !String(birthYear == null ? '' : birthYear).trim() && Number.isInteger(base.birthYear)) birthYear = String(base.birthYear);
     const raw = ezikLatinDigits(birthYear).trim();
