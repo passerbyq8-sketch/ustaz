@@ -4054,6 +4054,17 @@ function libraryPlain(markup) {
         r.advance(10 * M.EZIK_UPDATE_POLL_MS);
         ok('8We ' + name + ': no reload while it lasts (after 3 polls), ONE reload at the next idle poll, none after', during === 0 && after === 1 && r.reloads() === 1, JSON.stringify({ during, after, end: r.reloads() }));
       }
+      // VOICE7-R (2027-01-01): the voice at work is the fifth fact (a call, the microphone button, a reply read aloud)
+      { const r = rig(M, { busy: { voice: true } }); r.fire(); r.advance(3 * M.EZIK_UPDATE_POLL_MS); const during = r.reloads(); r.b.voice = false; r.advance(M.EZIK_UPDATE_POLL_MS); const after = r.reloads(); r.advance(10 * M.EZIK_UPDATE_POLL_MS);
+        ok('8Wp VOICE7-R the voice at work (a call, the microphone button, a reply read aloud): no reload while it lasts (after 3 polls), ONE reload at the next idle poll, none after', during === 0 && after === 1 && r.reloads() === 1, JSON.stringify({ during, after, end: r.reloads() })); }
+      ok('8Wq VOICE7-R idle reads the voice, and the four facts before it answer as they did', M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 0, forms: 0, voice: true }) === false
+        && M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 0, forms: 0, voice: false }) === true && M.ezikUpdateIsIdle({ loading: true, voice: false }) === false && M.ezikUpdateIsIdle({ draft: true, voice: false }) === false
+        && M.ezikUpdateIsIdle({ attaching: 1, voice: false }) === false && M.ezikUpdateIsIdle({ forms: 1, voice: false }) === false && M.EZIK_UPDATE_BUSY.voice === false);
+      ok('8Wr VOICE7-R the busy mirror holds the voice: the call\'s screen, the microphone button (recording, its permission asked, its text on the way), and the reply that speakReply is reading',
+        /voiceAtWorkRef\.current = screen === 'call' \|\| isListening \|\| dictWait;\n\s+markVoiceBusy\(\);/.test(appSrcU)
+        && /EZIK_UPDATE_BUSY\.voice = voiceAtWorkRef\.current \|\| !!dictAskRef\.current \|\| !!dictNowRef\.current\n\s+\|\| \(voiceReadingRef\.current !== 0 && voiceReadingRef\.current === sequenceIdRef\.current\);/.test(appSrcU)
+        && /setIsSpeaking\(true\);\n\s+voiceReadingRef\.current = myId; markVoiceBusy\(\);/.test(appSrcU) && /sequenceIdRef\.current\+\+;\n\s+takeAudioFocus\(\);\n\s+setIsSpeaking\(false\);\n\s+voiceReadingRef\.current = 0; markVoiceBusy\(\);/.test(appSrcU)
+        && /const ask = dictAskRef\.current = \{ off: false \};\n\s+markVoiceBusy\(\);/.test(appSrcU) && /if \(dictAskRef\.current === ask\) dictAskRef\.current = null; markVoiceBusy\(\); \}/.test(appSrcU));
       // 4 once: the loop guard across a reload (the stamp in the session), and a stamp that is old enough
       { const r = rig(M, { stamp: 1000000 - 5000 }); r.fire(); ok('8Wf a reload 5 s ago (a page that has just come back from one): refused, no loop', r.reloads() === 0); }
       { const r = rig(M, { stamp: 1000000 - M.EZIK_UPDATE_MIN_GAP_MS - 1 }); r.fire(); ok('8Wg a reload long ago: a new version reloads again (once per version)', r.reloads() === 1); }

@@ -29148,7 +29148,18 @@ function App() {
   const [founderUnlocked, setFounderUnlocked] = useState(() => hasFounderToken());
   const [pinDoorOpen, setPinDoorOpen] = useState(false);
   const [tashkeelOn, setTashkeelOn] = useState(() => { try { return localStorage.getItem('tashkeel_v1') === '1'; } catch (e) { return false; } });
+    // VOICE7-R: the voice at work, as the last render knew it: the call's screen, the microphone button (recording, or its text on the way)
+    voiceAtWorkRef.current = screen === 'call' || isListening || dictWait;
+    markVoiceBusy();
   const toggleTashkeel = () => setTashkeelOn((v) => { const n = !v; try { localStorage.setItem('tashkeel_v1', n ? '1' : '0'); } catch (e) {} return n; });
+  const voiceAtWorkRef = useRef(false);
+  const voiceReadingRef = useRef(0);      // VOICE7-R: the sequence of the reply that is being read aloud (speakReply), 0 when none is
+  // ...and what no render tells of: the wait for the microphone's permission after a tap on the button, the recording's first moment,
+  // and a reading: busy while its own sequence is the live one, so a stop, its end or another sound taking the player ends it at once.
+  const markVoiceBusy = () => {
+    EZIK_UPDATE_BUSY.voice = voiceAtWorkRef.current || !!dictAskRef.current || !!dictNowRef.current
+      || (voiceReadingRef.current !== 0 && voiceReadingRef.current === sequenceIdRef.current);
+  };
   const CALL_RESTART_GRACE_MS = 3000; // deaf window BETWEEN SR sessions - must never count as user silence
   const CALL_VAD = false;                // OFF: on Android, getUserMedia steals the mic from the recogniser (measured, live device)
   // ---- Path B: the app records the turn itself and transcribes it server-side (api/stt.js). ----
@@ -31049,6 +31060,7 @@ function App() {
     }
     if (r.kind === 'failed') return sayVoiceLine(r.line);   // VOICE3-G5: the reading stops here
     r.consumed = true;
+    voiceReadingRef.current = 0; markVoiceBusy();   // VOICE7-R: a stopped reading holds the page no longer
     takeAudioFocus();
     let broken = false;                                       // VOICE3-G5: a sound that does not play is a sentence not heard
     if (r.kind === 'blob') {
@@ -31414,6 +31426,7 @@ function App() {
     // VOICE3-T: a piece of the reply as the ear is given it. It knows the cards that have arrived, the names already met, what
     // was spoken before it, and whether it begins or ends in the middle of a line.
     const earSeen = [];
+    voiceReadingRef.current = myId; markVoiceBusy();   // VOICE7-R: a reply is being read aloud
     const ear = (piece, full) => {
       const before = String(full || '').slice(0, consumedLen);
       return ezEarText(piece, { names: { ...ezEarNames(full), seen: earSeen }, before, midLine: /[^\n \t][ \t]*$/.test(before), open: true });
@@ -31459,6 +31472,8 @@ function App() {
     const finish = async (fullReply) => {
       let rest = (fullReply || '').slice(consumedLen);      // tags + any trailing prose not yet spoken
       rest = await resolveWorshipTags(rest, deriveCaps(profileRef.current?.age).band);
+    if (voiceReadingRef.current === myId) voiceReadingRef.current = 0;   // VOICE7-R: read to its end, stopped by a failure, or replaced
+    markVoiceBusy();
       if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply), begun));
       inputDone = true;
       if (!failed) pump();
@@ -31536,7 +31551,7 @@ function App() {
       try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (x) {}
       setIsListening(false);
       showCallError(dictMicLine(stream ? { name: String((e && (e.name || e.code)) || '') || 'Error', afterOpen: true } : e));
-    } finally { if (dictAskRef.current === ask) dictAskRef.current = null; }
+    } finally { if (dictAskRef.current === ask) dictAskRef.current = null; markVoiceBusy(); }
   };
   const endDictation = async (now) => {
     if (!now || now.ended) return;
@@ -31669,6 +31684,7 @@ function App() {
     const base = profileRef.current;
     if (!base) return false;
     // ORDER T4 (D14): Settings shows a year that was never entered as an EMPTY field. Left empty and untouched
+    markVoiceBusy();                         // VOICE7-R: from the tap on
     // (yearProvided === false), the stored year is saved back exactly as before, still not entered, never the default.
     if (yearProvided === false && !String(birthYear == null ? '' : birthYear).trim() && Number.isInteger(base.birthYear)) birthYear = String(base.birthYear);
     const raw = ezikLatinDigits(birthYear).trim();
@@ -43402,9 +43418,16 @@ const EZIK_UPDATE_STAMP = 'ezik-update-reloaded-at';
 // What "busy" means, mirrored from App each render and by the attach tracker; never stored, never sent.
 // UI-LIB 44-5: `forms` counts the editors that hold input the reader has not saved (Settings' fields and the other
 // editors below); an update waits for them exactly as it waits for an unsent draft.
-const EZIK_UPDATE_BUSY = { loading: false, draft: false, attaching: 0, forms: 0 };
+// VOICE7-R (2027-01-01): `voice` is the fifth fact. MEASURED (order VOICE6, T26): the rule answered "idle" while a call listened,
+// thought and spoke, while the microphone button recorded, and while a reply was read aloud, so a new store reloaded the page
+// under them: the call was cut with no word and the recording was lost. It is true for the whole of an open call, from the tap on
+// the microphone button until its text is in the box or its line is shown, and while a reply is being read aloud (not after a stop
+// and not after its end). A phone that stays in a long call takes the new store later: that is wanted. VOICE7_RELOAD = false
+// gives back the rule of four facts.
+const VOICE7_RELOAD = true;
+const EZIK_UPDATE_BUSY = { loading: false, draft: false, attaching: 0, forms: 0, voice: false };
 function ezikUpdateIsIdle(b) {
-  return !!b && !b.loading && !b.draft && !(b.attaching > 0) && !(b.forms > 0);
+  return !!b && !b.loading && !b.draft && !(b.attaching > 0) && !(b.forms > 0) && !(VOICE7_RELOAD && b.voice);
 }
 // UI-LIB 44-5: raised while `unsaved` is true, lowered when it turns false (saved) or the editor leaves the screen.
 function useEzikUnsavedForm(unsaved) {

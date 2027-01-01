@@ -2537,10 +2537,12 @@ async function checkOpenCall(html) {
 async function simulateListenButton(html, presses, o) {
   const src = extractDecl(html, 'const speakReply = async (text, goOn) => ') || extractDecl(html, 'const speakReply = async (text) => ');
   if (!src) throw new Error('speakReply not found');
-  const log = { asked: [], played: [] }, split = (t) => String(t).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
-  const sequenceIdRef = { current: 0 };
+  const log = { asked: [], played: [], marked: [] }, split = (t) => String(t).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  const sequenceIdRef = { current: 0 }, voiceReadingRef = { current: 0 };
+  const marked = () => voiceReadingRef.current !== 0 && voiceReadingRef.current === sequenceIdRef.current;   // VOICE7-R: what the reload rule's mirror reads
   let failing = o.fail || (() => false);
   const deps = Object.assign({}, voice3(html), {
+    voiceReadingRef, markVoiceBusy: () => {},   // VOICE7-R: the reading marks the page busy for the reload rule (the rule's own rows are in the speed-pipes guard)
     sequenceIdRef, takeAudioFocus: () => {}, setIsSpeaking: () => {}, resolveWorshipTags: async (t) => t, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
     stripIncompleteTags: (t) => t, ezEarText: (t) => t, buildAudioSequence: (t) => split(t).map((x) => ({ kind: 'speak', text: x })),
     fetchSpeechAudio: async (t) => { log.asked.push(t); return failing(t) ? { kind: 'failed', line: 'line' } : { kind: 'blob', url: '', text: t }; },
@@ -2548,7 +2550,7 @@ async function simulateListenButton(html, presses, o) {
       const r = await pr;
       if (!r || my !== sequenceIdRef.current) return undefined;
       if (r.kind === 'failed') return 'failed';
-      log.played.push(r.text);
+      log.played.push(r.text); log.marked.push(marked());
       if (o.stopAt && r.text === o.stopAt && !o.stopped) { o.stopped = true; sequenceIdRef.current++; }   // the reader stops it there
       return undefined;
     },
@@ -2558,10 +2560,10 @@ async function simulateListenButton(html, presses, o) {
   const names = Object.keys(deps), speak = new Function(...names, src + ';\nreturn speakReply;')(...names.map((k) => deps[k]));
   const out = [];
   for (const text of presses) {
-    log.asked.length = 0; log.played.length = 0;
+    log.asked.length = 0; log.played.length = 0; log.marked.length = 0;
     await speak(text, true);
     for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
-    out.push({ asked: log.asked.slice(), played: log.played.slice() });
+    out.push({ asked: log.asked.slice(), played: log.played.slice(), marked: log.marked.slice(), after: marked() });
     failing = () => false;                                   // the service is back before the next press
   }
   return out;
@@ -2615,6 +2617,9 @@ async function checkVoice3(html) {
     'G5 ...and the line tells the truth: the service, his connection, the day\'s limit', JSON.stringify([one.dead.line, one.late.line, one.limit.line]));
   row(g[1].played.join() === S.slice(2).join() && g[2].played.join() === S.join(), 'G6 the next press goes on from the sentence that failed, and after the last sentence the press begins the answer again', JSON.stringify([g[1].played, g[2].played]));
   row(h[0].played.join() === S.slice(0, 2).join() && h[1].played.join() === S.slice(1).join() && h[2].played.length === 4, 'G6 ...after a stop it goes on from the sentence where the sound ended; another text begins at its beginning', JSON.stringify(h.map((x) => x.played)));
+  // ---- VOICE7-R: a reply being read aloud holds the page against a new store's reload, and lets it go at its end
+  row([...g, ...h].every((p) => p.marked.length > 0 && p.marked.every(Boolean) && p.after === false),
+    'R1 VOICE7-R a reply read aloud is marked for the reload rule at every sentence it plays, and the mark is down when the reading ends, fails or is stopped', JSON.stringify([...g, ...h].map((p) => [p.marked, p.after])));
   // ---- VOICE5: the tap that opens the sound. A phone's app refuses a sound with no gesture behind it, and a finger's `pointerdown` is no gesture yet.
   const u0 = html.indexOf('  const unlockAudioPlayback = () => {'), u1 = html.indexOf('  }, []);\n', u0);
   const tap = async (events, o = {}) => {
