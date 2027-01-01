@@ -57,6 +57,16 @@ function streamQueue() {
   };
 }
 
+// ORDER CC57 C9 (2027-01-01): THE GATE HAS A FIXED TODAY. U7 here and I4c of speed-integration (which boots the app through `boot` below) compare the request's body with one measured in 2026, and the app computes
+// the reader's age from the year of its own clock (PROFILE.birthYear 1996: 30 then, 31 since 1 January 2027): both rows went red on every tree on that day, production's too. The app is not touched. The app's
+// context is given a clock that starts at GATE_TODAY and runs on from there: the year is the fixture's, and every wait of the app still passes. The gate's own code keeps the machine's clock.
+const GATE_TODAY = '2026-06-15T09:00:00.000Z';
+function gateClock(startMs) {
+  const Real = Date; const t0 = Real.now(); const now = () => startMs + (Real.now() - t0);
+  function GateDate(...args) { if (!new.target) return new Real(now()).toString(); return args.length === 0 ? new Real(now()) : new Real(...args); }
+  GateDate.prototype = Real.prototype; GateDate.now = now; GateDate.parse = Real.parse; GateDate.UTC = Real.UTC;
+  globalThis.Date = GateDate;
+}
 async function boot(htmlFile, { tashkeel = true, reduced = false, seed = {} } = {}) {
   const block = BB.readBabelBlock({ file: htmlFile });
   const transformed = BB.transformBabelBlock(block);
@@ -109,6 +119,7 @@ async function boot(htmlFile, { tashkeel = true, reduced = false, seed = {} } = 
   global.document = window.document;
   require('./helpers/auth-dom-fixture.cjs').installAuthDomFixture(window, { useExistingHistory: false });
   const ctx = vm.createContext(window);
+  vm.runInContext('(' + gateClock.toString() + ')(' + Date.parse(GATE_TODAY) + ')', ctx, { filename: 'gate-today.js' }); // CC57 C9: before any line of the app runs
   for (const f of ['react.umd.js', 'react-dom.umd.js']) vm.runInContext(fs.readFileSync(path.join(REPO, 'vendor', f), 'utf8'), ctx, { filename: f });
   const grab = (expr) => vm.runInContext('(' + expr + ')', ctx);
   let root;
