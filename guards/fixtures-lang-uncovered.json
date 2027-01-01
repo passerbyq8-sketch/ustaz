@@ -1,5 +1,5 @@
 {
- "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary. 2026-12-22 (ORDER KIDS1): the two lines of the door to the children's section (the content file's kids.door.title and kids.door.sub, copied by code); the section is Arabic only in this build and the door is drawn only in the Arabic interface, so they are named here and not given 24 dictionary rows. 2026-12-29 (ORDER VOICE3): the words and patterns of the text for the ear (ezEarText: collectors, grades, eulogies, numbers, years, page marks), never drawn on a screen; the six lines the reader can see are in the dictionary in every language.",
+ "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary. 2026-12-22 (ORDER KIDS1): the two lines of the door to the children's section (the content file's kids.door.title and kids.door.sub, copied by code); the section is Arabic only in this build and the door is drawn only in the Arabic interface, so they are named here and not given 24 dictionary rows. 2026-12-29 (ORDER VOICE3): the words and patterns of the text for the ear (ezEarText: collectors, grades, eulogies, numbers, years, page marks), never drawn on a screen; the six lines the reader can see are in the dictionary in every language. 2027-01-01 (ORDER VOICE7, part E1): two literals of the ear's text for a stored fatwa, category speech-formatter, each with its reason: the block's heading, which the ear leaves out, and the owner's words that are said before the block. Neither is drawn on a screen by this code.",
  "literals": [
   {
    "text": "(?:ا[ً-ْٰـ]*)?",
@@ -2650,6 +2650,16 @@
   {
    "text": "رمز:",
    "cat": "other"
+  },
+  {
+   "text": "هذا قول",
+   "cat": "speech-formatter",
+   "reason": "VOICE7 E1 (1 Jan 2027): the owner's own words that the ear is given before the text of a stored fatwa (EZ_EAR_FATWA_SAYS, then the mufti's name); said with the Arabic block, never drawn on a screen."
+  },
+  {
+   "text": "نص الفتوى",
+   "cat": "speech-formatter",
+   "reason": "VOICE7 E1 (1 Jan 2027): the heading of a stored fatwa's block, by which the ear finds the block (ezEarFatwaEdits, ezEarFatwaOpen); the ear leaves it out, and the written answer keeps it byte for byte."
   }
  ]
 }
