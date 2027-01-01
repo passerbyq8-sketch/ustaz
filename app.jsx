@@ -11753,9 +11753,11 @@ const EZ_CUT = '\uE002', EZ_PIECE_MAX = 200, EZ_PIECE_FIRST = 120, EZ_PIECE_MIN 
 const EZ_CUT_HOLY = /(?:رسول الله|النبي|نبي الله|عليه وسلم|\uFDFA|تعالى|سبحانه|عز وجل|جل وعلا|الآية|حديث|مرفوعا|قرأ|بلفظ|رواية|لفظ)[^:]{0,60}$/;
 const EZ_CUT_NOT_NEXT = /^[ \t]*(?:[0-9\u0660-\u0669]|و?(?:رواه|أخرجه|متفق عليه|لا يثبت|صححه|حسنه|ضعفه|ذكره|ذكرته)(?=[\s.،]|$)|وهو (?:صحيح|حسن|ضعيف|منكر|موضوع|باطل|لا أصل)|(?:إلا|سوى|بشرط|شرط|ما لم|ما دام|ما دامت|إذا|إن|لو|لكن|ولكن|غير أن|إلى أن|حتى)(?=\s))/;
 const ezCutMarks = (text) => {
-  const src = String(text == null ? '' : text);
+  // VOICE7-K2: EZ_CUT_HELD at the head of a piece says that its first sentence goes on with told words whose colon stands in the
+  // piece before it (the call's first piece left at that colon): no comma in them is fit, as when the sentence was whole
+  const given = String(text == null ? '' : text), held = given.indexOf('\uE006') >= 0, src = held ? given.split('\uE006').join('') : given;
   if (!VOICE3_SOUND) return src;
-  let out = '', deep = 0, straight = false, card = 0, holy = false, sentence = '';
+  let out = '', deep = 0, straight = false, card = 0, holy = held, sentence = '';
   for (const m of src.matchAll(/<(\/?)[a-z]+\b(?:"[^"]*"|'[^']*'|[^>"'])*>|[\s\S]/g)) {
     const c = m[0];
     out += c;
@@ -11969,6 +11971,116 @@ const VOICE7_VERSE_LINE = 'تعذّر تشغيل تلاوة الآية.';
 // L4 (T9): the microphone's lines end with a number, not with the error's English name (the name goes to the console).
 const VOICE7_MIC_CODES = { NotAllowedError: 1, NotFoundError: 2, NotReadableError: 3, OverconstrainedError: 4, AbortError: 5, SecurityError: 6 };
 const ezMicCode = (name) => (Object.prototype.hasOwnProperty.call(VOICE7_MIC_CODES, name) ? VOICE7_MIC_CODES[name] : 9);
+
+// ============================================================
+// VOICE7-K (2027-01-01) -- THE CALL (order VOICE7: rows T21, T24 and T27 of the examination VOICE6)
+// ============================================================
+// VOICE7_CALL = false gives back the call's stream as VOICE3 left it.
+const VOICE7_CALL = true;
+// K1 (T21): what follows the first card of a call's reply waited for the whole reply (34 of 297 replies; 976 letters in the middle,
+// 3,784 at the most). Now the stream goes on after the first card: whole sentences and whole lines, cards inside them, are said as
+// they arrive. A card is one sign here, so no stop and no line end inside it ends a sentence; a verse keeps its place, read by the reciter.
+const EZ_CALL_CARD = /<(verse|surah|hadith|steps|suggestions|source|dhikr|worship|book|fatwafull|board|document)\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/\1>/g;
+const ezCallFlat = (text) => String(text).replace(EZ_CALL_CARD, (all) => '\uE005'.repeat(all.length));
+const ezCallWhole = (text) => String(text == null ? '' : text).replace(/<(verse|surah)([^>]*?)\s*\/>/g, '<$1$2></$1>');   // the reply with its letters counted as stripIncompleteTags counts them
+// K2 (T24): the first request of a call was a whole sentence even when no fit comma stood in it (18 of 297 over 200 letters, the
+// longest 449), so the first sound waited for all of it. These are the places where its first piece may leave, in the order they
+// stand: the end of a line that is read with the next one (a heading that ends with a colon), a comma, and the colon that opens a
+// list or the words that are told. Never inside a bracket or a card, never inside the words of a verse or a hadith or the chain that
+// tells them, never between a hadith and its book, never between numbers. A quotation is holy when the sentence before it says so,
+// when it is a verse's bracket, or when its words are vowelled; the commas of a man's plain words are fit.
+const EZ_CUT_HELD = '\uE006';
+const EZ_LEAD_HOLY = /(?:رسول الله|النبي|نبي الله|عليه وسلم|\uFDFA|تعالى|سبحانه|عز وجل|جل وعلا|الآية|آية|القرآن|حديث|مرفوعا|قرأ|بلفظ|رواية|لفظ|قال الله|قول الله|قوله|صلى الله|رضي الله|عليه السلام|الدعاء|الذكر)[^:]{0,60}$/;
+const ezCallLeadPlaces = (raw) => {
+  const src = String(raw), out = [];
+  const dense = (t) => { const l = (t.match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).length, d = (t.match(/[\u064B-\u0652\u0670]/g) || []).length; return l >= 8 && d / l >= 0.25; };
+  let round = 0, quote = 0, straight = false, card = 0, sentence = '';
+  let holy = false;        // inside the words of a verse or a hadith, or the chain that tells them
+  let byQuote = false;     // ...and those words stand in a quotation: they end where it closes
+  let tail = false;        // the told words have closed and their book may follow: no comma is fit until the sentence ends...
+  let after = false;       // ...but the comma that stands right after them (or after their bracket)
+  let plainQuote = false;  // inside a quotation of a man's plain words
+  const reset = () => { round = 0; quote = 0; straight = false; holy = false; byQuote = false; tail = false; after = false; plainQuote = false; sentence = ''; };
+  const open = (at, c) => {   // a quotation opens at depth 0
+    if (holy) return;
+    const shut = c === '"' ? '"' : c === '\u00AB' ? '\u00BB' : c === '\u201C' ? '\u201D' : '\uFD3E';
+    const end = src.indexOf(shut, at + 1), body = src.slice(at + 1, end < 0 ? src.length : end);
+    if (c === '\uFD3F' || dense(body) || EZ_LEAD_HOLY.test(ezEarBare(sentence).slice(-90))) { holy = true; byQuote = true; }
+    else plainQuote = true;
+  };
+  const shutQuote = () => { if (holy && byQuote) { holy = false; byQuote = false; tail = true; after = true; } plainQuote = false; };
+  const re = /<(\/?)[a-z]+\b(?:"[^"]*"|'[^']*'|[^>"'])*>|[\s\S]/g; let m;
+  while ((m = re.exec(src)) !== null) {
+    const c = m[0], at = m.index;
+    if (c.length > 1) { if (m[1]) card = Math.max(0, card - 1); else if (!/\/>$/.test(c)) card++; continue; }
+    if (card) continue;
+    if (c === '\n') {
+      const end = at + /^[\n \t]*/.exec(src.slice(at))[0].length;
+      if (/\S/.test(src.slice(0, at)) && end < src.length) out.push({ at: end, held: false });
+      reset(); re.lastIndex = end; continue;
+    }
+    const inQuote = quote > 0 || straight;
+    if (/[(\[{]/.test(c)) round++;
+    else if (/[)\]}]/.test(c)) round = Math.max(0, round - 1);
+    else if (/[\u00AB\u201C\uFD3F]/.test(c)) { if (!inQuote && !round) open(at, c); quote++; }
+    else if (/[\u00BB\u201D\uFD3E]/.test(c)) { quote = Math.max(0, quote - 1); if (!quote && !straight && !round) shutQuote(); }
+    else if (c === '"') { if (!straight && !quote && !round) open(at, c); straight = !straight; if (!straight && !quote && !round) shutQuote(); }
+    else if (round || /\s/.test(c)) { /* a bracket's inside and a space change nothing */ }
+    else if ((c === '\u060C' || c === ',') && /^\s/.test(src.slice(at + 1, at + 2))) {
+      if (after) { tail = false; after = false; }                                   // the comma that follows the told words
+      if (!holy && !tail && (!inQuote || plainQuote) && !/[0-9\u0660-\u0669]\s*$/.test(src.slice(Math.max(0, at - 3), at))
+        && !EZ_CUT_NOT_NEXT.test(ezEarBare(src.slice(at + 1, at + 60)))) out.push({ at: at + 1, held: false });
+    }
+    else if (c === ':' && !inQuote && /^(?:\s|$)/.test(src.slice(at + 1, at + 2))) {
+      after = false;
+      if (!holy) {
+        tail = false;
+        if (EZ_LEAD_HOLY.test(ezEarBare(sentence).slice(-90))) { holy = true; byQuote = /^[ \t]*[\u00AB\u201C\uFD3F"]/.test(src.slice(at + 1)); }
+        out.push({ at: at + 1, held: holy && !byQuote });   // held: told words follow with no quotation around them: the rest of the sentence keeps its mark
+      }
+    }
+    else if (/[.!?\u061F\u061B]/.test(c) && /^\s/.test(src.slice(at + 1, at + 2)) && !inQuote) { reset(); continue; }
+    else after = false;
+    sentence += c;
+  }
+  return out;
+};
+// pieces(p): the requests that the first p letters of the span make. Where the first request of the call ends: null when it is of a
+// fit length already or no place is fit; else the first place that leaves a request of a fit length, or failing that the last short one.
+const ezCallLead = (span, pieces) => {
+  const whole = pieces(span.length);
+  if (!whole.length || whole[0].length <= EZ_PIECE_MAX) return null;
+  let short = null;
+  for (const place of ezCallLeadPlaces(span)) {
+    const ps = pieces(place.at);
+    if (!ps.length) continue;
+    if (ps.length > 1 || ps[0].length > EZ_PIECE_MAX) break;
+    if (ps[0].length >= EZ_PIECE_MIN) return place;
+    short = place;
+  }
+  return short;
+};
+
+// ============================================================
+// VOICE7-K3 (2027-01-01) -- ON A PHONE THE MICROPHONE IS NEVER OPEN WHILE THE CALL'S PAGE IS HIDDEN (row T27)
+// ============================================================
+// Measured by VOICE6 (C3): a call left behind the screen for 230 s kept its microphone's track open all that time. Nothing in the
+// call listened for the page being hidden. On a phone (the app's shell, or a touch device with a coarse pointer) the track is now let
+// go the moment the page is hidden; a reply being spoken is left alone. Shown again within VOICE7_HIDDEN_MS the call listens again,
+// by the road that opens a new track when one ended between two turns (startCloudListening with no stream); after that long it ends
+// with the line it has for a call that heard nothing. On a desktop nothing changes. VOICE7_HIDDEN_MIC = false gives the call back as it was.
+const VOICE7_HIDDEN_MIC = true;
+const VOICE7_HIDDEN_MS = 60000;
+const VOICE7_HIDDEN_CALL = { was: null };   // while the call's page is hidden on a phone: { at, resume }; resume: the call wants to listen
+const ezVoiceOnPhone = () => {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.ReactNativeWebView) return true;                                        // the app's shell
+    return !!(navigator.maxTouchPoints > 0 && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+  } catch (e) { return false; }
+};
+// the page is shown again: 'none' (a reply is still on its way or being spoken, or the call was not listening), 'listen' or 'end'
+const ezCallShownAgain = (was, now) => (!was || !was.resume ? 'none' : (now - was.at > VOICE7_HIDDEN_MS ? 'end' : 'listen'));
 
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
@@ -29537,12 +29649,19 @@ function App() {
     // آخرُ حاجزٍ قبل getUserMedia نفسِه: بلا موافقةٍ سارية لا يُفتح الميكروفون. سحبُ الموافقةِ
     // أثناءَ مكالمةٍ جاريةٍ يمنع الدَّورَ التالي حتى لو نجا مؤقّتٌ من دورةِ الإنهاء.
     if (!hasValidAIConsent()) { stopCloudAll(); setCallState('idle'); return; }
+    // VOICE7-K3: on a phone no microphone is opened while the call's page is hidden; the call listens when it is shown again
+    if (VOICE7_HIDDEN_MIC && VOICE7_HIDDEN_CALL.was) { VOICE7_HIDDEN_CALL.was.resume = true; callActiveRef.current = false; stopCloudAll(); setCallState('idle'); return; }
     const myGen = callGenRef.current;
     let micOpen = false;
     try {
       if (VOICE3_CALL && cloudStreamRef.current && !captureAlive(cloudStreamRef.current)) letGoOfCapture();   // C4: a dead stream is not used again
       if (!cloudStreamRef.current) {
         const got = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (VOICE7_HIDDEN_MIC && VOICE7_HIDDEN_CALL.was) {   // K3: the page was hidden while the microphone was opening
+          try { got.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          VOICE7_HIDDEN_CALL.was.resume = true; callActiveRef.current = false; setCallState('idle');
+          return;
+        }
         if (VOICE3_CALL && cloudStreamRef.current) { try { got.getTracks().forEach((t) => t.stop()); } catch (e) {} }   // C4: another start was quicker: one microphone, never two
         else { cloudStreamRef.current = got; if (VOICE3_CALL) watchCapture(got); }
       }
@@ -31658,9 +31777,45 @@ function App() {
       if (!/[A-Za-z]\.$/.test(s) && /(?:^|[^0-9\u0660-\u0669\u06F0-\u06F9])[.!?\u061F\u2026]$/.test(s)) cut = s.length;
       return cut;
     };
-    const feed = (full) => {
-      if (!isCurrent() || hitTag || failed) return;
-      const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
+    // VOICE7-K2: a piece as the ear would be given it, for a trial: the names met and the muftis said are not written down
+    const earTry = (piece, full) => {
+      const before = String(full || '').slice(0, consumedLen);
+      return ezEarText(piece, { names: { ...ezEarNames(full), seen: earSeen.slice() }, before, midLine: /[^\n \t][ \t]*$/.test(before), open: true, full: String(full || ''), at: consumedLen, fatwa: new Set(earFatwa), done: false });
+    };
+    let past = false;   // VOICE7-K1: the first card has been reached, and the stream goes on after it
+    let hold = null, lastFull = '';   // ...a worship card's words are being looked up; the reply as it last arrived
+    let leadHeld = false;             // K2: the first piece left at the colon before told words: the rest of that sentence keeps their mark
+    const heldMark = () => { const m = leadHeld ? EZ_CUT_HELD : ''; leadHeld = false; return m; };
+    // one step of the stream. true: something was taken, and another step may take more of what has arrived
+    const feedStep = (full, safe) => {
+      if (VOICE7_CALL && past) {
+        // K1: after the first card. Whole sentences and whole lines, the cards inside them, as they arrive
+        const form = ezEarFatwaWait(safe, consumedLen);
+        const region = safe.slice(consumedLen, form >= 0 ? form : safe.length);
+        const flat = ezCallFlat(region);
+        let cut = lastSentenceCut(flat);
+        // a card that stands on a line of its own at the end of what has arrived is whole, and goes now (not a hadith's: its book may follow on its line)
+        const endCard = /(?:^|\n)[ \t]*(\uE005+)[ \t]*$/.exec(flat);
+        if (endCard && !/^<hadith\b/.test(region.slice(flat.length - endCard[0].length + endCard[0].indexOf('\uE005')))) cut = flat.length;
+        const lastLine = flat.lastIndexOf('\n') + 1;
+        if (lastLine < cut && new RegExp(EZ_TTS_SOURCE_LINE_SRC).test(region.slice(lastLine))) cut = lastLine;   // Q1
+        const table = VOICE3_EAR_TEXT ? /(?:^|\n)((?:[ \t]*\|[^\n]*(?:\n|$))+)$/.exec(flat.slice(0, cut)) : null;   // VOICE3-T4
+        if (table && !/^[ \t]*[^|\s]/.test(flat.slice(cut))) cut -= table[1].length;
+        if (cut > 0) {
+          const piece = region.slice(0, cut), whole = ezCallWhole(full);
+          const say = (text) => { const segs = buildAudioSequence(heldMark() + ear(text, whole), begun); consumedLen += cut; enqueue(segs); };
+          if (!/<worship[\s>\/]/.test(piece)) say(piece);
+          else {
+            // a worship card's words are looked up first, as at the end of a reply. Nothing else of the reply is taken meanwhile, so the order stays
+            hold = resolveWorshipTags(piece, deriveCaps(profileRef.current?.age).band).then((text) => text, () => piece).then((text) => {
+              hold = null;
+              if (!isCurrent() || failed) return;
+              try { say(text); if (!inputDone) feed(lastFull); } catch (e) {}   // whatever is left is said at the end of the reply
+            });
+          }
+        }
+        return false;
+      }
       const tm = /<(verse|surah|hadith|steps|suggestions|source|dhikr|worship|book)[\s>\/]/.exec(safe);
       const firstTag = tm ? tm.index : safe.length;           // prose is streamable only BEFORE the first tag
       // VOICE7-E1: a stored fatwa's block that is still arriving is not begun: the ear says whose saying it is before the block's text
@@ -31674,18 +31829,34 @@ function App() {
       // VOICE3-T4: a table waits for its end, so each of its rows is told with the head of its column
       const table = VOICE3_EAR_TEXT && !tm ? /(?:^|\n)((?:[ \t]*\|[^\n]*(?:\n|$))+)$/.exec(region.slice(0, cut)) : null;
       if (table && !/^[ \t]*[^|\s]/.test(region.slice(cut))) cut -= table[1].length;
+      // VOICE7-K2: the first request of the call leaves at a comma when its sentence is longer than the fit length (also a sentence still arriving)
+      const lead = VOICE7_CALL && !begun ? ezCallLead(cut > 0 ? region.slice(0, cut) : region, (p) => speechPieces(earTry(region.slice(0, p), full), true)) : null;
+      if (lead) cut = lead.at;
       if (cut > 0) {
         const segs = [];
-        for (const c of speechPieces(ear(region.slice(0, cut), full), !begun)) segs.push({ kind: 'speak', text: c });
+        for (const c of speechPieces(heldMark() + ear(region.slice(0, cut), full), !begun)) segs.push({ kind: 'speak', text: c });
         consumedLen += cut;
         enqueue(segs);
       }
-      if (tm && !held) hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
+      if (lead) { leadHeld = lead.held; return true; }   // the rest of what has arrived is taken by the next step, as it always was
+      if (tm && !held) {
+        if (VOICE7_CALL) { past = true; return true; }   // K1: the stream goes on after the card
+        hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
+      }
+      return false;
+    };
+    const feed = (full) => {
+      lastFull = full;
+      if (!isCurrent() || hitTag || failed || hold) return;
+      const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
+      for (let n = 0; n < 8 && feedStep(full, safe) && isCurrent() && !hitTag && !failed; n++);
     };
     const finish = async (fullReply) => {
-      let rest = (fullReply || '').slice(consumedLen);      // tags + any trailing prose not yet spoken
+      while (hold) await hold;                               // K1: a worship card on its way is said before the rest
+      const whole = VOICE7_CALL && past ? ezCallWhole(fullReply) : (fullReply || '');   // K1: past a card the letters are counted as the stream counted them
+      let rest = whole.slice(consumedLen);      // tags + any trailing prose not yet spoken
       rest = await resolveWorshipTags(rest, deriveCaps(profileRef.current?.age).band);
-      if (rest.trim()) enqueue(buildAudioSequence(ear(stripIncompleteTags(rest, { rescue: true }), fullReply, true), begun));
+      if (rest.trim()) enqueue(buildAudioSequence(heldMark() + ear(stripIncompleteTags(rest, { rescue: true }), whole, true), begun));
       inputDone = true;
       if (!failed) pump();
       await donePromise;
@@ -32721,6 +32892,7 @@ function App() {
     if (callMutedRef.current) return; // muted = do not listen
     if (childVoiceBlocked()) return; // غ‑٣: مقفول ⇒ لا فتحَ ميكروفونٍ (صامت — التنبيهُ يظهر بدل الشاشة)
     if (!hasValidAIConsent()) return; // بلا موافقة: لا ميكروفون. شاشةُ المكالمةِ نفسُها مستبدَلةٌ بوضعِ المحلّيّ
+    if (VOICE7_HIDDEN_MIC && VOICE7_HIDDEN_CALL.was) { VOICE7_HIDDEN_CALL.was.resume = true; setCallState('idle'); return; }   // VOICE7-K3: hidden on a phone: it listens when the page is shown again
     if (CALL_STT_CLOUD) {
       callTranscriptRef.current = '';
       callBaseTextRef.current = '';
@@ -33026,6 +33198,38 @@ function App() {
       setCallHeardWords('');   // H1: hang-up clears the heard words
       setCallState('idle');
     };
+  }, [screen]);
+
+  // VOICE7-K3: on a phone the call's microphone is let go the moment its page is hidden, and the call listens again when it is shown
+  const callShownRef = useRef(null);
+  useEffect(() => { callShownRef.current = { listen: startCallListening, end: endCallSilently, letGo: stopCloudAll, idle: clearInactivityTimer }; });
+  useEffect(() => {
+    VOICE7_HIDDEN_CALL.was = null;
+    if (!VOICE7_HIDDEN_MIC || screen !== 'call' || !ezVoiceOnPhone()) return;
+    const onVisibility = () => {
+      const fn = callShownRef.current;
+      if (!fn) return;
+      if (document.visibilityState === 'hidden') {
+        if (VOICE7_HIDDEN_CALL.was) return;
+        VOICE7_HIDDEN_CALL.was = { at: Date.now(), resume: !!callActiveRef.current };   // it was listening: it will listen again
+        callActiveRef.current = false;          // before the track goes: its end is ours, not a microphone taken away (C4)
+        fn.idle();                              // the 45 s clock counts a call that listens; this one does not
+        if (silenceTimerRef.current) { clearTimeout(silenceTimerRef.current); silenceTimerRef.current = null; }
+        try { callRecognitionRef.current?.stop(); } catch (e) {}
+        fn.letGo();                             // the recorder, the track and its context. A reply being spoken is left alone
+        setCallHeard('');
+        setCallState((now) => (now === 'listening' ? 'idle' : now));
+        return;
+      }
+      const was = VOICE7_HIDDEN_CALL.was;
+      VOICE7_HIDDEN_CALL.was = null;
+      const what = ezCallShownAgain(was, Date.now());
+      if (what === 'end') { callClosingLineRef.current = CALL_QUIET_END_LINE; fn.end(); }
+      else if (what === 'listen') fn.listen();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    if (document.visibilityState === 'hidden') onVisibility();   // the call's screen drawn on a page already hidden
+    return () => { document.removeEventListener('visibilitychange', onVisibility); VOICE7_HIDDEN_CALL.was = null; };
   }, [screen]);
 
   // Toggle the parental direct-conversation lock. Locking writes 'true'; unlocking REMOVES the key

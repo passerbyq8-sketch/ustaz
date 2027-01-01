@@ -1354,7 +1354,8 @@ async function simulatePump(html, opts) {
     splitSpeechIntoSentences: split, speechPieces: split, ezEarText: (t) => t, ezEarNames: () => ({}), VOICE3_EAR_TEXT: true, stripIncompleteTags: (t) => t,
     resolveWorshipTags: async (t) => t, deriveCaps: () => ({ band: 'adult' }), profileRef: { current: {} },
     buildAudioSequence: (t) => split(t).map((s) => ({ kind: 'speak', text: s })),
-    playSurahRecitation: async () => {}, playDhikrRecitation: async () => {}, playRecitation: async () => {},
+    playSurahRecitation: async () => {}, playDhikrRecitation: async () => {},
+    playRecitation: async (sNum, aNum) => { if (opts.recited) log.plays.push({ text: 'verse ' + sNum + ':' + aNum, start: now, end: now }); },   // VOICE7-K: a verse keeps its place
     URL: { revokeObjectURL: () => {} },
     EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
   };
@@ -1366,8 +1367,13 @@ async function simulatePump(html, opts) {
   const text = opts.full || 'Sentence one is here. Sentence two is here. Sentence three is here. Sentence four is here.';
   let settled = false;
   let fed = '';
-  for (const d of (opts.deltas || [text])) { fed += d; stream.feed(fed); }
-  stream.finish(text).then(() => { settled = true; });
+  if (opts.gap) {   // VOICE7-K: the reply arrives over time (a piece every opts.gap ms), and its end comes at opts.finishAt
+    (opts.deltas || [text]).forEach((d, i) => { fed += d; const upTo = fed; at(i * opts.gap, () => stream.feed(upTo)); });
+    at(opts.finishAt, () => { stream.finish(text).then(() => { settled = true; }); });
+  } else {
+    for (const d of (opts.deltas || [text])) { fed += d; stream.feed(fed); }
+    stream.finish(text).then(() => { settled = true; });
+  }
   if (opts.hangUpAt !== undefined) at(opts.hangUpAt, () => { sequenceIdRef.current++; takeAudioFocus(); });
   for (let guard = 0; guard < 10000; guard++) {
     await drain();
@@ -1923,6 +1929,7 @@ async function simulateHeardWords(html) {
     vadLastVoiceRef: { current: 0 }, setTimeout: (fn, ms) => at(ms, fn), vadCtxRef: { current: { outputLatency: 0 } },
     SPEAKER_TAIL_MAX_MS: 1000,
   };
+  for (const [k, v] of Object.entries(voice3(html))) if (!(k in deps)) deps[k] = v;   // VOICE7-K3: startCallListening reads the voice block's names (a page hidden on a phone)
   const names = Object.keys(deps);
   const fns = new Function(...names, tailSrc + ';\n' + listenSrc + ';\n' + turnSrc
     + ';\nreturn { runCallTurn, startCallListening };')(...names.map((k) => deps[k]));
@@ -2635,6 +2642,74 @@ async function simulatePlayer(html, o, over) {
   await drain();
   return { shown, result, left: timers.length };
 }
+// VOICE7-K3: the call's page hidden and shown again. The client's own startCloudListening, startCallListening and the effect that
+// listens for the page's visibility are EXECUTED in one scope on a simulated clock, against a made document, a made microphone
+// whose tracks are counted, and a device that is the app's shell, a touch phone, or a desktop.
+// o: { phone: 'shell' | 'touch' | null, at: 'listening' | 'thinking' | 'speaking' | 'opening', hideAt, showAt, replyEndsAt }
+async function simulateHidden(html, o, over) {
+  const get = (h) => extractDecl(html, h);
+  const startSrc = get('const startCloudListening = async () => '), listenSrc = get('const startCallListening = (armIdleClock = true) => '), phoneSrc = get('const ezVoiceOnPhone = () => ');
+  const e0 = html.indexOf('  const callShownRef = useRef(null);'), e1 = html.indexOf('  }, [screen]);\n', e0);
+  if (!startSrc || !listenSrc || !phoneSrc || e0 === -1 || e1 === -1) throw new Error('the hidden page code was not found');
+  const effectSrc = html.slice(e0, e1) + '  }, [screen]);';
+  const helpers = ['const clearCaptureTap = () => ', 'const resumeCapture = (ctx) => ', 'const askTapForCapture = (ctx) => ', 'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => ',
+    'const captureAlive = (stream) => ', 'const letGoOfCapture = () => ', 'const watchCapture = (stream) => '].map(get).filter(Boolean);
+  const consts = ['CAPTURE_TAP_LINE', 'CAPTURE_RESUME_WAIT_MS'].map((n) => (new RegExp('\\n\\s*(const ' + n + ' = [^\\n]*;)').exec(html) || [])[1] || '').join('\n');
+  let now = 0, seqn = 0; const timers = [];
+  const at = (ms, fn) => { timers.push({ t: now + Math.max(0, ms || 0), n: seqn++, fn }); return seqn; };
+  const tracks = [], live = () => tracks.filter((t) => t.readyState === 'live').length;
+  const mkStream = () => { const t = { readyState: 'live', muted: false, stop() { t.readyState = 'ended'; }, addEventListener() {} }; tracks.push(t); return { getTracks: () => [t] }; };
+  let gum = 0, gumWait = o.at === 'opening' ? 3000 : 0;
+  const ctx = { state: 'running', outputLatency: 0, resume: async () => {}, createAnalyser: () => ({ fftSize: 0, getByteTimeDomainData(buf) { buf.fill(128); } }), createMediaStreamSource: () => ({ connect() {} }), close() { ctx.state = 'closed'; } };
+  const win = { AudioContext: function () { return Object.assign({}, ctx); }, addEventListener() {}, removeEventListener() {}, matchMedia: (q) => ({ matches: o.phone === 'touch' && /coarse/.test(q) }) };
+  if (o.phone === 'shell') win.ReactNativeWebView = { postMessage() {} };
+  const nav = { maxTouchPoints: o.phone === 'touch' ? 5 : 0, mediaDevices: { getUserMedia: () => new Promise((res) => { gum++; at(gumWait, () => res(mkStream())); }) } };
+  const vis = new Set(), doc = { visibilityState: 'visible', addEventListener: (ev, fn) => { if (ev === 'visibilitychange') vis.add(fn); }, removeEventListener: (ev, fn) => vis.delete(fn) };
+  const show = (v) => { doc.visibilityState = v ? 'visible' : 'hidden'; for (const fn of Array.from(vis)) fn(); };
+  function FakeRecorder() { this.state = 'inactive'; this.mimeType = 'audio/webm'; }
+  FakeRecorder.prototype.start = function () { this.state = 'recording'; };
+  FakeRecorder.prototype.stop = function () { this.state = 'inactive'; if (this.onstop) this.onstop(); };
+  let state = 'idle'; const log = []; let ended = 0, idleCleared = 0;
+  const effects = [];
+  const deps = {
+    hasValidAIConsent: () => true, setCallState: (v) => { state = typeof v === 'function' ? v(state) : v; }, callGenRef: { current: 1 },
+    cloudStreamRef: { current: null }, navigator: nav, mediaRecRef: { current: null }, cloudChunksRef: { current: [] }, MediaRecorder: FakeRecorder, pickRecMime: () => ({}),
+    callActiveRef: { current: false }, vadCtxRef: { current: null }, window: win, vadAnalyserRef: { current: null }, vadLastVoiceRef: { current: 0 },
+    VAD_RMS_ON: 0.02, VAD_SILENCE_MS: 1200, CLOUD_MAX_TURN_MS: 60000, armInactivityTimer: () => {}, stopCloudTurn: () => {},
+    setTimeout: (fn, ms) => at(ms, fn), clearTimeout: () => {}, setCallHeard: () => {}, setCallHeardWords: () => {}, showCallError: (m) => log.push('line ' + m), micErrorMessage: () => 'mic error', micShown: (x) => x,
+    setVoiceError: () => {}, captureTapOffRef: { current: null }, turnPeakRef: { current: 0 }, Date: { now: () => now }, console: { error: () => {} }, faintTurn: () => false,
+    callTurnExemptRef: { current: false }, earlyTextRef: { current: null }, tinyTurnsRef: { current: 0 }, callClosingLineRef: { current: '' }, micTakenAtRef: { current: [] }, micTakenRef: { current: null },
+    callMutedRef: { current: false }, childVoiceBlocked: () => false, CALL_STT_CLOUD: true, callTranscriptRef: { current: '' }, callBaseTextRef: { current: '' }, callRecognitionRef: { current: null },
+    ezStartRecognition: () => false, CALL_VAD: false, ensureVad: () => {}, silenceTimerRef: { current: null },
+    useRef: (v) => ({ current: v }), useEffect: (fn) => { effects.push(fn); }, screen: 'call', document: doc,
+    endCallSilently: () => { ended++; }, clearInactivityTimer: () => { idleCleared++; },
+  };
+  Object.assign(deps, voice3(html, over));
+  delete deps.ezVoiceOnPhone;   // evaluated below, so it reads this made window and this made navigator
+  const names = Object.keys(deps);
+  const fns = new Function(...names, consts + '\n' + helpers.join(';\n') + ';\n' + phoneSrc + ';\n' + startSrc + ';\n' + listenSrc + ';\n' + effectSrc + '\nreturn { startCallListening, startCloudListening };')(...names.map((k) => deps[k]));
+  for (const fn of effects) fn();
+  const out = { hiddenMost: 0, onHide: null, stateOnHide: null };
+  const sample = () => { if (doc.visibilityState === 'hidden') out.hiddenMost = Math.max(out.hiddenMost, live()); };
+  fns.startCallListening();
+  if (o.at === 'thinking' || o.at === 'speaking') at(2000, () => { deps.callActiveRef.current = false; state = o.at; });   // his turn has closed: the stream stays for the next one
+  at(o.hideAt, () => { out.before = live(); show(false); out.onHide = live(); out.stateOnHide = state; });
+  if (o.at === 'thinking') at(o.hideAt + 1000, () => { state = 'speaking'; });
+  if (o.replyEndsAt) at(o.replyEndsAt, () => { if (!deps.callActiveRef.current) fns.startCallListening(); });   // runCallTurn's last line, after the reply was said
+  at(o.showAt, () => { show(true); });
+  const drain = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+  const HORIZON = Math.max(o.showAt, o.replyEndsAt || 0) + 5000;
+  for (let guard = 0; guard < 400000; guard++) {
+    await drain(); sample();
+    if (!timers.length) break;
+    timers.sort((a, b) => a.t - b.t || a.n - b.n);
+    if (timers[0].t > HORIZON) break;
+    const x = timers.shift(); now = x.t; x.fn();
+    if (x.t === o.showAt) { await drain(); out.onShow = { state, live: live(), ended }; }
+  }
+  await drain();
+  return Object.assign(out, { after: live(), state, ended, gum, line: deps.callClosingLineRef.current, idleCleared, log });
+}
 async function checkVoice3(html) {
   const row = (ok, name, why) => { if (ok) pass('E13 ' + name); else fail('E13 ' + name + ' -- NOT SO: ' + why); };
   const V = voice3(html), fx = speechOf(html);
@@ -2767,6 +2842,90 @@ async function checkVoice3(html) {
     const p7re = p7 ? new RegExp('^' + p7.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{a\\}', '(.+?)').replace('{a}', '(.+?)') + '$') : /(?!)/;
     row(!!p7 && (p7re.exec(sttLine) || [])[1] === '401' && /\{a\}/.test(dict('p.7', 1) || '') && !lacking.length,
       'L3 VOICE7-L the transcription\'s failure line is read by its dictionary key (p.7), with a place for its number, in every language', JSON.stringify({ p7, sttLine }));
+  }
+  // ---- VOICE7-K (2027-01-01): the call. K1: what follows the first card is said as it arrives. K2: a long first sentence leaves at a comma.
+  // The client's own stream is EXECUTED with the client's own text functions; the reply arrives a piece a second and its end comes late.
+  {
+    const KOFF = { VOICE7_CALL: 'false' }, END = 400000, FIT = 200;   // FIT: the fit length of a request (EZ_PIECE_MAX)
+    const strip = (t) => {   // the stand-in of the client's cutter of an unfinished card: the two things the stream needs of it
+      let x = String(t == null ? '' : t).replace(/<(verse|surah)([^>]*?)\s*\/>/g, '<$1$2></$1>');
+      const re = /<(verse|surah|hadith|steps|suggestions|source|dhikr|worship|book)\b/g; let m;
+      while ((m = re.exec(x)) !== null) if (x.indexOf('</' + m[1] + '>', m.index) < 0) { x = x.slice(0, m.index); break; }
+      return x.replace(/<\/?[A-Za-z][^>\n]*$/, '');
+    };
+    const callRun = async (over, deltas, more) => {
+      const f = speechOf(html, over);
+      const r = await simulatePump(html, Object.assign({ over, full: deltas.join(''), deltas, recited: true, gap: 1000, finishAt: END,
+        deps: Object.assign({}, voice3(html, over), { splitSpeechIntoSentences: f.splitSpeechIntoSentences, speechPieces: f.speechPieces, buildAudioSequence: f.buildAudioSequence,
+          stripIncompleteTags: strip, EZ_TTS_SOURCE_LINE_SRC: evalConst(html, 'EZ_TTS_SOURCE_LINE_SRC'),
+          resolveWorshipTags: async (t) => String(t).replace(/<worship[^>]*>[\s\S]*?<\/worship>/g, ' صفة الوضوء كما وردت. '),
+        }, (more && more.deps) || {}) }, (more && more.opts) || {}));
+      const said = (p) => (/^verse /.test(p.text) ? p.text : f.formatForTTS(p.text).split('\uE003').join(''));
+      return { order: r.log.plays.map(said), early: r.log.plays.filter((p) => p.start < END).map(said), reqs: r.log.fetches.map((x) => f.formatForTTS(x.text).split('\uE003').join('')), settled: r.settled };
+    };
+    const bare = (a) => a.join(' ').replace(/[\s.،,:؛]/g, '');
+    let k1, k10, kw, kw0, k2, k20, k2h, k2h0, k2s, k2s0;
+    const LEAD = 'قيام الليل سنة مؤكدة عند أهل العلم.', VERSE_TAG = '<verse surah_num="17" ayah="79"></verse>';
+    const A = 'وهذه الآية أصل في الباب.', B = 'ووقته يمتد من بعد العشاء إلى طلوع الفجر.', C = 'والأفضل أن يكون في الثلث الأخير من الليل.';
+    const K1 = [LEAD + '\n\n' + VERSE_TAG + '\n\n' + A + ' ووقته يمتد', ' من بعد العشاء إلى طلوع الفجر.\n\n', C + '\n\n<suggestions>["ما عدد ركعاته؟"]</suggestions>'];
+    const W = ['الوضوء شرط لصحة الصلاة.\n\n<worship id="wudu">صفة</worship>\n\n' + A + ' ', B + '\n\n' + C];
+    // a writer's own quotation with commas inside it: before VOICE7 no comma inside a bracket was fit, and the sentence left whole
+    const LONG = 'نقل بعض أهل العلم مناقشة لهذا الدليل في باب البيوع مفادها أن التجار «يشترون بأقل ليبيعوا بأكثر، ولا فرق عندي بين تاجر يشتري السلعة لشخص غير معين فيكون ذلك حلالا بلا خلاف، وبين تاجر يشتري السلعة لشخص أو أشخاص معينين، المهم ألا تكون المبادلة بين دراهم ودراهم»، وهذا حاصل ما ذكروه في الباب.';
+    const MATN = 'إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى، فمن كانت هجرته إلى الله ورسوله فهجرته إلى الله ورسوله، ومن كانت هجرته إلى دنيا يصيبها أو امرأة ينكحها فهجرته إلى ما هاجر إليه، فلينظر كل امرئ في نيته قبل عمله وفي أثنائه وبعد فراغه منه';
+    const HOLY = 'قال رسول الله صلى الله عليه وسلم: ' + MATN + '.';
+    const SHORT = 'صلاة الوتر سنة مؤكدة، ووقتها من بعد العشاء إلى طلوع الفجر.';
+    try {
+      k1 = await callRun(undefined, K1); k10 = await callRun(KOFF, K1);
+      kw = await callRun(undefined, W); kw0 = await callRun(KOFF, W);
+      k2 = await callRun(undefined, [LONG + ' ' + C]); k20 = await callRun(KOFF, [LONG + ' ' + C]);
+      k2h = await callRun(undefined, [HOLY + ' ' + C]); k2h0 = await callRun(KOFF, [HOLY + ' ' + C]);
+      k2s = await callRun(undefined, [SHORT + ' ' + C]); k2s0 = await callRun(KOFF, [SHORT + ' ' + C]);
+    } catch (e) { fail('E13 VOICE7-K the call stream does not run: ' + e.message); return; }
+    row(k1.early.join('|') === [LEAD, 'verse 17:79', A, B, C].join('|') && k10.early.join('|') === LEAD && k1.settled && k10.settled,
+      'K1 VOICE7-K in a call, what follows the first card is said as it arrives: the verse by the reciter and the sentences after it are played before the reply\'s end is in (with VOICE7_CALL shut: the first sentence alone)', JSON.stringify([k1.early, k10.early]));
+    row(k1.order.join('|') === [LEAD, 'verse 17:79', A, B, C].join('|') && k1.order.join(' ') === k10.order.join(' ') && new Set(k1.order).size === k1.order.length,
+      'K1 ...the order said is the order of the reply, the verse keeps its place, every sentence is said once and the suggestions are not said', JSON.stringify([k1.order, k10.order]));
+    row(kw.order.join(' ') === kw0.order.join(' ') && kw.order.length === 4 && /^صفة الوضوء كما وردت/.test(kw.order[1]) && kw.order.join(' ').split('صفة الوضوء كما وردت').length === 2 && kw.early.length === 4 && kw0.early.length === 1 && kw.settled,
+      'K1 ...a worship card\'s words are looked up and said in their place, once, and what follows them waits for them', JSON.stringify([kw.order, kw.early, kw0.early]));
+    row(k2.reqs[0].length <= FIT && k2.reqs[0].length >= 40 && /،$/.test(k2.reqs[0]) && k20.reqs[0].length > FIT && bare(k2.reqs) === bare(k20.reqs),
+      'K2 VOICE7-K in a call, a first sentence longer than the fit length, whose only commas stand inside the writer\'s own quotation, lets its first piece leave at a comma; the words said are the same words (with VOICE7_CALL shut the first request is the whole sentence)', JSON.stringify([k2.reqs.map((x) => x.length), k20.reqs.map((x) => x.length)]));
+    row(/عليه وسلم:$/.test(k2h.reqs[0]) && k2h.reqs[1] === MATN + '.' && k2h0.reqs[0] === HOLY && HOLY.length > FIT && bare(k2h.reqs) === bare(k2h0.reqs),
+      'K2 ...a hadith\'s words are never cut: the first piece leaves at the colon that ends their attribution, and the words go whole in one request', JSON.stringify([k2h.reqs, k2h0.reqs.map((x) => x.length)]));
+    row(k2s.reqs.join('|') === k2s0.reqs.join('|') && k2s.reqs[0] === SHORT,
+      'K2 ...and a first sentence of a fit length is asked for whole, as before', JSON.stringify([k2s.reqs, k2s0.reqs]));
+  }
+  // ---- VOICE7-K3 (2027-01-01): on a phone the microphone is never open while the call's page is hidden
+  {
+    const HOFF = { VOICE7_HIDDEN_MIC: 'false' }, QUIET = V.CALL_QUIET_END_LINE;
+    let h = null;
+    try {
+      h = {
+        shell: await simulateHidden(html, { phone: 'shell', at: 'listening', hideAt: 5000, showAt: 10000 }), touch: await simulateHidden(html, { phone: 'touch', at: 'listening', hideAt: 5000, showAt: 10000 }),
+        shell0: await simulateHidden(html, { phone: 'shell', at: 'listening', hideAt: 5000, showAt: 10000 }, HOFF),
+        think: await simulateHidden(html, { phone: 'shell', at: 'thinking', hideAt: 5000, showAt: 10000, replyEndsAt: 8000 }), speak: await simulateHidden(html, { phone: 'shell', at: 'speaking', hideAt: 5000, showAt: 10000, replyEndsAt: 8000 }),
+        speak0: await simulateHidden(html, { phone: 'shell', at: 'speaking', hideAt: 5000, showAt: 10000, replyEndsAt: 8000 }, HOFF),
+        late: await simulateHidden(html, { phone: 'shell', at: 'listening', hideAt: 5000, showAt: 95000 }), lateSpoke: await simulateHidden(html, { phone: 'shell', at: 'speaking', hideAt: 5000, showAt: 95000, replyEndsAt: 20000 }),
+        long: await simulateHidden(html, { phone: 'shell', at: 'speaking', hideAt: 5000, showAt: 95000, replyEndsAt: 98000 }),
+        opening: await simulateHidden(html, { phone: 'shell', at: 'opening', hideAt: 1000, showAt: 6000 }),
+        desk: await simulateHidden(html, { phone: null, at: 'listening', hideAt: 5000, showAt: 95000 }), desk0: await simulateHidden(html, { phone: null, at: 'listening', hideAt: 5000, showAt: 95000 }, HOFF),
+      };
+    } catch (e) { fail('E13 VOICE7-K3 the hidden page does not run: ' + e.message); return; }
+    const back = (x) => x.before === 1 && x.onHide === 0 && x.hiddenMost === 0 && x.onShow.state === 'listening' && x.after === 1 && x.gum === 2 && x.ended === 0;
+    row(back(h.shell) && back(h.touch) && h.shell0.hiddenMost === 1 && h.shell0.gum === 1,
+      'K3 VOICE7-K on a phone (the app\'s shell, or a touch device with a coarse pointer) the microphone\'s track is let go the moment the call\'s page is hidden, and shown again within 60 s the call listens again on a new track (with VOICE7_HIDDEN_MIC shut the track stays open behind the screen)', JSON.stringify([h.shell, h.touch, h.shell0]));
+    const turn = (x, st) => x.before === 1 && x.onHide === 0 && x.hiddenMost === 0 && x.stateOnHide === st && x.onShow.state === 'listening' && x.after === 1 && x.gum === 2 && x.ended === 0;
+    row(turn(h.think, 'thinking') && turn(h.speak, 'speaking') && h.speak0.hiddenMost === 1,
+      'K3 ...hidden while it thinks or speaks: the track is let go at once and the reply is left alone; when the reply ends behind the screen no microphone is opened; shown again, the call listens', JSON.stringify([h.think, h.speak, h.speak0]));
+    const over = (x) => x.hiddenMost === 0 && x.ended === 1 && x.line === QUIET && x.after === 0 && x.gum === 1;
+    row(!!QUIET && over(h.late) && over(h.lateSpoke),
+      'K3 ...shown again after more than 60 s, the call ends with the line it has for a call that heard nothing, and no microphone is opened', JSON.stringify([h.late, h.lateSpoke]));
+    row(h.long.hiddenMost === 0 && h.long.ended === 0 && h.long.onShow.state === 'speaking' && h.long.onShow.live === 0 && h.long.state === 'listening' && h.long.after === 1,
+      'K3 ...a reply still being spoken when the page is shown again is not ended: the call listens when the reply is over', JSON.stringify(h.long));
+    row(h.opening.hiddenMost === 0 && h.opening.onShow.state === 'listening' && h.opening.ended === 0 && h.opening.after === 1,
+      'K3 ...a microphone that was still opening when the page was hidden is closed as it arrives', JSON.stringify(h.opening));
+    const same = (a, b) => JSON.stringify([a.before, a.onHide, a.hiddenMost, a.onShow, a.after, a.state, a.ended, a.gum, a.line, a.idleCleared]) === JSON.stringify([b.before, b.onHide, b.hiddenMost, b.onShow, b.after, b.state, b.ended, b.gum, b.line, b.idleCleared]);
+    row(h.desk.hiddenMost === 1 && h.desk.gum === 1 && h.desk.ended === 0 && h.desk.state === 'listening' && h.desk.idleCleared === 0 && same(h.desk, h.desk0),
+      'K3 ...on a desktop nothing changes: the hidden page keeps its call as it did', JSON.stringify([h.desk, h.desk0]));
   }
   // ---- VOICE7-R: a reply being read aloud holds the page against a new store's reload, and lets it go at its end
   row([...g, ...h].every((p) => p.marked.length > 0 && p.marked.every(Boolean) && p.after === false),

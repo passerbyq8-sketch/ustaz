@@ -3458,8 +3458,10 @@ eq('O13: ...started by the shipped calls, in BOTH places that start it',
   (callFx.match(/ezStartRecognition\(rec\)/g) || []).length, 2);
 ok('O13: ...and that starter refuses and tears down when consent has gone',
   /const ezStartRecognition = \(rec\) => \{[\s\S]{0,200}?if \(!hasValidAIConsent\(\)\) \{ ezKillRecognizer\(rec\); return false; \}/.test(html));
-eq('O13: ...and stopped by the shipped call, in ALL THREE places a turn can end',
-  (html.match(/callRecognitionRef\.current\?\.stop\(\);/g) || []).length, 3);
+// VOICE7-K3 (2027-01-01): a fourth place. On a phone the call's page being hidden stops the recogniser too (with the recorder and
+// its track): the microphone is never open behind the screen. The count was 3; the three places above stand as they stood.
+eq('O13: ...and stopped by the shipped call, in ALL THREE places a turn can end, and where a phone hides the call\'s page',
+  (html.match(/callRecognitionRef\.current\?\.stop\(\);/g) || []).length, 4);
 ok('O13: ...and the session token that invalidates a stale continuation is still there',
   /callGenRef\.current\+\+;/.test(callFx) && /if \(callGenRef\.current !== genAtEnd\) return;/.test(callFx));
 ok('O13: a denied microphone still SAYS so, and a network failure says something else',
