@@ -2581,9 +2581,10 @@ async function simulateListenButton(html, presses, o) {
   Object.assign(deps, o.deps || {});   // VOICE7-L5: a row's own stand-ins (a recitation that fails, the line it shows)
   const names = Object.keys(deps), speak = new Function(...names, src + ';\nreturn speakReply;')(...names.map((k) => deps[k]));
   const out = [];
-  for (const text of presses) {
+  for (const press of presses) {
+    const text = Array.isArray(press) ? press[0] : press, goOn = Array.isArray(press) ? press[1] : true;   // VOICE7-S1: [text, what the button hands the reading]
     log.asked.length = 0; log.played.length = 0; log.marked.length = 0;
-    await speak(text, true);
+    await speak(text, goOn);
     for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
     out.push({ asked: log.asked.slice(), played: log.played.slice(), marked: log.marked.slice(), after: marked() });
     failing = () => false;                                   // the service is back before the next press
@@ -2641,7 +2642,7 @@ async function simulatePlayer(html, o, over) {
     const x = timers.shift(); now = x.t; x.fn();
   }
   await drain();
-  return { shown, result, left: timers.length };
+  return { shown, result, left: timers.length, open: deps.audioUnlockedRef.current };   // open (VOICE7-S3): the sound is marked open for the visit
 }
 // VOICE7-K3: the call's page hidden and shown again. The client's own startCloudListening, startCallListening and the effect that
 // listens for the page's visibility are EXECUTED in one scope on a simulated clock, against a made document, a made microphone
@@ -2938,6 +2939,62 @@ async function checkVoice3(html) {
     const same = (a, b) => JSON.stringify([a.before, a.onHide, a.hiddenMost, a.onShow, a.after, a.state, a.ended, a.gum, a.line, a.idleCleared]) === JSON.stringify([b.before, b.onHide, b.hiddenMost, b.onShow, b.after, b.state, b.ended, b.gum, b.line, b.idleCleared]);
     row(h.desk.hiddenMost === 1 && h.desk.gum === 1 && h.desk.ended === 0 && h.desk.state === 'listening' && h.desk.idleCleared === 0 && same(h.desk, h.desk0),
       'K3 ...on a desktop nothing changes: the hidden page keeps its call as it did', JSON.stringify([h.desk, h.desk0]));
+  }
+  // ---- VOICE7-S (2027-01-01): the small ones
+  {
+    const SOFF = { VOICE7_SMALL: 'false' }, V0 = voice3(html, SOFF);
+    // S1: the place of a stopped reading is kept by the message. Two messages of one text; the button hands each its own key, as the client's wiring does.
+    const MA = { role: 'assistant', content: ANSWER, timestamp: '2027-01-01T10:00:00.000Z' }, MB = { role: 'assistant', content: ANSWER, timestamp: '2027-01-01T10:05:00.000Z' };
+    const hand = (VV, m) => { const k = VV.ezVoiceMsgKey(m); return k ? { key: k } : true; };   // cbPlayMessage
+    let s1, s10, s1a;
+    try {
+      s1 = await simulateListenButton(html, [[ANSWER, hand(V, MA)], [ANSWER, hand(V, MB)], [ANSWER, hand(V, Object.assign({}, MA))]], { stopAt: S[1] });
+      s10 = await simulateListenButton(html, [[ANSWER, hand(V0, MA)], [ANSWER, hand(V0, MB)]], { stopAt: S[1], over: SOFF });
+      s1a = await simulateListenButton(html, [[ANSWER, { key: V.ezVoiceMsgKey(MA), begin: true }], [ANSWER, hand(V, MA)], [ANSWER, { key: V.ezVoiceMsgKey(MA), begin: true }]], { stopAt: S[1] });
+    } catch (e) { fail('E13 VOICE7-S1 the listen button does not run with a message\'s key: ' + e.message); return; }
+    row(s1[0].played.join() === S.slice(0, 2).join() && s1[1].played.join() === S.join() && s1[2].played.join() === S.slice(1).join() && s10[1].played.join() === S.slice(1).join(),
+      'S1 VOICE7-S the place of a stopped reading is kept by the message: a second message of the same text begins at its beginning, and the first, drawn again, goes on from where it stopped (with VOICE7_SMALL shut the second begins from the middle of the first)', JSON.stringify([s1.map((x) => x.played), s10.map((x) => x.played)]));
+    row(s1a[0].played.join() === S.slice(0, 2).join() && s1a[1].played.join() === S.slice(1).join() && s1a[2].played.join() === S.join(),
+      'S1 ...a reply read aloud by itself (the voice setting) begins at its beginning and keeps its place under its own message: the button goes on from there', JSON.stringify(s1a.map((x) => x.played)));
+    row(V.ezVoiceMsgKey(MA) !== V.ezVoiceMsgKey(MB) && V.ezVoiceMsgKey(MA) === V.ezVoiceMsgKey(Object.assign({}, MA)) && V.ezVoiceMsgKey({ role: 'assistant', content: ANSWER }) === '' && V0.ezVoiceMsgKey(MA) === ''
+      && /<MessageListenButton text=\{message\.content\} msgKey=\{ezVoiceMsgKey\(message\)\}/.test(html) && /onPlayMessage\(text, msgKey\)/.test(html) && /\.speak\(t, k \? \{ key: k \} : true\)/.test(html) && /speakReply\(reply, \{ key: ezVoiceMsgKey\(aiMsg\), begin: true \}\)/.test(html),
+      'S1 ...the key is the message\'s own (the moment it was written and who wrote it); a message with no such moment keeps the old rule; the button, the bubble and the reading by itself hand it on', JSON.stringify([V.ezVoiceMsgKey(MA), V.ezVoiceMsgKey(MB)]));
+    // S2: a dhikr card's own recording and the voice. The card's own toggle is EXECUTED against a made sound element.
+    const cardAt = html.indexOf('function DhikrCard({ catId }) {'), toggleSrc = cardAt === -1 ? null : extractDecl(html.slice(cardAt, cardAt + 6000), 'const toggle = (d) => ');
+    if (!toggleSrc) fail('E13 S2 VOICE7-S the dhikr card\'s toggle was not found');
+    else {
+      const card = (VV) => {
+        const st = { voiceStops: 0, pauses: 0, playing: null, made: 0 };
+        VV.EZ_CARD_SOUND.stop = null; VV.EZ_CARD_SOUND.stopVoice = () => { st.voiceStops++; };
+        function FakeAudio() { st.made++; this.pause = () => { st.pauses++; }; this.play = () => Promise.resolve(); }
+        const audioRef = { current: null };
+        const mk = () => new Function('audioRef', 'playingId', 'setPlayingId', 'Audio', 'ezCardSoundStarts', 'ezCardSoundEnds', toggleSrc + ';\nreturn toggle;')(audioRef, st.playing, (v) => { st.playing = typeof v === 'function' ? v(st.playing) : v; }, FakeAudio, VV.ezCardSoundStarts || (() => {}), VV.ezCardSoundEnds || (() => {}));
+        return { st, audioRef, press: (d) => mk()(d), voice: () => VV.ezVoiceStarts() };
+      };
+      const D = { id: 7, audio: 'https://x/7.mp3' };
+      const a = card(V); a.press(D); const started = { ...a.st, sounding: !!a.audioRef.current }; a.voice(); const afterVoice = { ...a.st, sounding: !!a.audioRef.current }; a.voice(); const again = a.st.pauses;
+      const b = card(V); b.press(D); b.audioRef.current.onended(); b.voice(); const ended = { ...b.st };
+      const c = card(V); c.press(D); c.press(D); c.voice(); const byHand = { ...c.st };   // the card's own button stops it: the voice's start finds nothing to stop
+      const z = card(V0); z.press(D); z.voice(); const off = { ...z.st, sounding: !!z.audioRef.current };
+      row(started.voiceStops === 1 && started.playing === 7 && started.sounding && afterVoice.pauses === 1 && afterVoice.playing === null && !afterVoice.sounding && again === 1
+        && ended.pauses === 0 && byHand.pauses === 1 && byHand.voiceStops === 1 && off.voiceStops === 0 && off.pauses === 0 && off.sounding,
+        'S2 VOICE7-S a dhikr card\'s own recording and the voice never sound together: the card\'s start stops the voice, the voice\'s start stops the card once and clears its button; a card that ended or was stopped by its own button is left alone (with VOICE7_SMALL shut neither stops the other)', JSON.stringify({ started, afterVoice, again, ended, byHand, off }));
+      row(/useEffect\(\(\) => \{ EZ_CARD_SOUND\.stopVoice = cancelAudio; \}\);/.test(html) && /useEffect\(\(\) => \{ if \(isSpeaking\) ezVoiceStarts\(\); \}, \[isSpeaking\]\);/.test(html),
+        'S2 ...the voice\'s stop is the reading\'s own stop, and every start of the voice (a reading, a call\'s reply, a verse\'s button raise isSpeaking) stops the card', '');
+    }
+    // S3: the four repairs that no row saw (VOICE6, A3): two here, two in guards/c1-dictation-owner-guard.cjs (M1-ended, M2-box)
+    let p3;
+    try { p3 = { broken: await simulatePlayer(html, { arrives: 500, play: 'error' }), plays: await simulatePlayer(html, { arrives: 500 }), refused: await simulatePlayer(html, { arrives: 500, play: 'refused' }) }; }
+    catch (e) { fail('E13 VOICE7-S3 the player does not run: ' + e.message); return; }
+    row(p3.broken.result === 'failed' && p3.broken.shown.some((x) => x.line === V.VOICE_NET_LINE) && p3.plays.result === undefined && !p3.plays.shown.length,
+      'S3 VOICE7-S (R-broken, VOICE3-R) a sound that arrives and does not play shows its line and the reading stops there; a sound that plays shows none', JSON.stringify([p3.broken, p3.plays]));
+    row(p3.plays.open === true && p3.refused.open === false,
+      'S3 ...(V5-plays, VOICE5) a sentence that plays marks the sound open for the visit; one that the device refused does not', JSON.stringify([p3.plays.open, p3.refused.open]));
+    // S4: the PIN's own door and the microphone button. With VOICE3_DICTATE on, the button records for every adult and no longer opens the PIN's sheet: the door is the only way to the PIN.
+    row(!(V.VOICE3_DICTATE === true && V.VOICE3_PIN_DOOR !== true),
+      'S4 VOICE7-S the PIN\'s own door (VOICE3_PIN_DOOR) is never shut while the microphone button dictates (VOICE3_DICTATE): shut alone, no way to the PIN is left', JSON.stringify([V.VOICE3_PIN_DOOR, V.VOICE3_DICTATE]));
+    const shut = voice3(html, { VOICE3_PIN_DOOR: 'false' });
+    row(shut.VOICE3_PIN_DOOR === false && shut.VOICE3_DICTATE === true, 'S4 ...and this row reads the two constants themselves: with the door shut in a copy it is red', JSON.stringify([shut.VOICE3_PIN_DOOR, shut.VOICE3_DICTATE]));
   }
   // ---- VOICE7-R: a reply being read aloud holds the page against a new store's reload, and lets it go at its end
   row([...g, ...h].every((p) => p.marked.length > 0 && p.marked.every(Boolean) && p.after === false),

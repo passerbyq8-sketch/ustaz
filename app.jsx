@@ -12082,6 +12082,33 @@ const ezVoiceOnPhone = () => {
 // the page is shown again: 'none' (a reply is still on its way or being spoken, or the call was not listening), 'listen' or 'end'
 const ezCallShownAgain = (was, now) => (!was || !was.resume ? 'none' : (now - was.at > VOICE7_HIDDEN_MS ? 'end' : 'listen'));
 
+// ============================================================
+// VOICE7-S (2027-01-01) -- THE SMALL ONES (order VOICE7: rows T13 and T11 of the examination VOICE6)
+// ============================================================
+// VOICE7_SMALL = false gives back the place kept by the answer's text, and a dhikr card whose recording the voice does not know.
+const VOICE7_SMALL = true;
+// S1 (T13): the place where a reading stopped was kept by the answer's TEXT, so a second message of the same text began from the
+// middle of the first. It is kept by the message now: the moment it was written, and who wrote it. A message drawn again is the
+// same message and keeps its place. A message with no such moment keeps the old rule (its text).
+const ezVoiceMsgKey = (message) => (VOICE7_SMALL && message && message.timestamp ? 'm:' + message.timestamp + ':' + (message.role || '') : '');
+// S2 (T11): a dhikr card in the chat plays its recording on an element of its own, which the voice did not know: pressed while a
+// reply was read aloud, both sounded together, and neither stopped the other. Whichever starts now stops the other: the card's start
+// stops the voice (a reading, a verse's button), and the voice's start (a reading, a call, a verse's button) stops the card.
+// Nothing else of the card changes: its element, its button and its states are its own as before.
+const EZ_CARD_SOUND = { stop: null, stopVoice: null };   // the card that is sounding now (its own stop); the voice's stop (App sets it)
+const ezCardSoundStarts = (stop) => {
+  if (!VOICE7_SMALL) return;
+  try { if (EZ_CARD_SOUND.stopVoice) EZ_CARD_SOUND.stopVoice(); } catch (e) {}
+  EZ_CARD_SOUND.stop = stop;
+};
+const ezCardSoundEnds = (stop) => { if (stop && EZ_CARD_SOUND.stop === stop) EZ_CARD_SOUND.stop = null; };
+const ezVoiceStarts = () => {
+  if (!VOICE7_SMALL) return;
+  const stop = EZ_CARD_SOUND.stop;
+  EZ_CARD_SOUND.stop = null;
+  try { if (stop) stop(); } catch (e) {}
+};
+
 // ---- the end of VOICE3's own block (the guards lift it whole) ----
 
 // ============================================================
@@ -31214,6 +31241,10 @@ function App() {
     voiceReadingRef.current = 0; markVoiceBusy();   // VOICE7-R: a stopped reading holds the page no longer
   };
   const stopSpeaking = cancelAudio;
+  // VOICE7-S2: a dhikr card's own recording and the voice never sound together. The card's start calls the voice's stop; every start
+  // of the voice (a reading, a call's reply, a verse's button) raises isSpeaking, and that stops the card that is sounding.
+  useEffect(() => { EZ_CARD_SOUND.stopVoice = cancelAudio; });
+  useEffect(() => { if (isSpeaking) ezVoiceStarts(); }, [isSpeaking]);
 
   // ===== خطّ أنابيب الصوت: نفصل "جلب" المقطع الكلاميّ عن "تشغيله" =====
   // fetchSpeechAudio يُحضّر الصوت (tashkeel عند اللزوم + ElevenLabs → blob) دون تشغيلٍ
@@ -31606,8 +31637,11 @@ function App() {
 
     let stopped = false;
     // VOICE3-G6: the sentence where the sound ended (a stop, a failure, the phone's own pause); the same text only
-    const places = voicePlacesRef.current, place = places.get(answer);
-    const start = VOICE3_SOUND && goOn === true && place && place.of === parts.length && place.at < parts.length ? place.at : 0;
+    // VOICE7-S1: goOn may carry the message's own key ({ key, begin }): the place is then kept by the message, not by its text
+    const msgKey = VOICE7_SMALL && goOn && typeof goOn === 'object' && goOn.key ? String(goOn.key) : '';
+    const placeOf = msgKey || answer, goes = goOn === true || !!(msgKey && !goOn.begin);
+    const places = voicePlacesRef.current, place = places.get(placeOf);
+    const start = VOICE3_SOUND && goes && place && place.of === parts.length && place.at < parts.length ? place.at : 0;
 
     // ابدأ تحضير أوّل مقطعٍ كلاميّ فوراً (لا شيء نُوازيه قبله — تأخيره الابتدائيّ كاليوم).
     prepareSpeak(nextSpeakIndex(start));
@@ -31617,7 +31651,7 @@ function App() {
       const part = parts[i];
       // أثناء تشغيل المقطع الحاليّ: حضّر المقطع الكلاميّ القادم، وسخّن التلاوة التالية إن وُجدت.
       const nx = nextSpeakIndex(i + 1);
-      if (VOICE3_SOUND) { places.delete(answer); places.set(answer, { at: i, of: parts.length }); if (places.size > 40) places.delete(places.keys().next().value); }
+      if (VOICE3_SOUND) { places.delete(placeOf); places.set(placeOf, { at: i, of: parts.length }); if (places.size > 40) places.delete(places.keys().next().value); }
       // VOICE3-G5: the next sentence is asked for when this one is ready, so that nothing is asked for after a failure
       if (VOICE3_SOUND && part.kind === 'speak') prepareSpeak(i).then((r) => { if (r && r.kind === 'blob' && nx >= 0 && myId === sequenceIdRef.current) prepareSpeak(nx); }, () => {});
       else if (nx >= 0) prepareSpeak(nx);
@@ -31637,7 +31671,7 @@ function App() {
       } catch (e) {}
       if (myId !== sequenceIdRef.current) break;
     }
-    if (myId === sequenceIdRef.current && !stopped) places.delete(answer);   // read to its end: the next press begins it again
+    if (myId === sequenceIdRef.current && !stopped) places.delete(placeOf);   // read to its end: the next press begins it again
     if (myId === sequenceIdRef.current) setIsSpeaking(false);
     if (voiceReadingRef.current === myId) voiceReadingRef.current = 0;   // VOICE7-R: read to its end, stopped by a failure, or replaced
     markVoiceBusy();
@@ -31700,6 +31734,7 @@ function App() {
     setIsSpeaking(true);
     const queue = [];
     let consuming = false, inputDone = false, hitTag = false, consumedLen = 0, begun = false, failed = false;
+    let gen = 0;   // VOICE7-K1: raised when the server takes its answer back: what was asked for before it is not said
     let resolveDone;
     const donePromise = new Promise((r) => { resolveDone = r; });
     const isCurrent = () => myId === sequenceIdRef.current;
@@ -31734,7 +31769,6 @@ function App() {
         }
         const seg = queue.shift();
         try {
-    let gen = 0;   // VOICE7-K1: raised when the server takes its answer back: what was asked for before it is not said
           if (seg.kind === 'speak') {
             const pr0 = prepare(seg), mine = gen;
             // VOICE7-K1: a sentence of an answer the server took back, whose sound arrives after that, is not played (and its failure ends nothing)
@@ -31810,7 +31844,9 @@ function App() {
           if (!/<worship[\s>\/]/.test(piece)) say(piece);
           else {
             // a worship card's words are looked up first, as at the end of a reply. Nothing else of the reply is taken meanwhile, so the order stays
+            const mine = gen;
             hold = resolveWorshipTags(piece, deriveCaps(profileRef.current?.age).band).then((text) => text, () => piece).then((text) => {
+              if (mine !== gen) return;               // the answer was taken back meanwhile
               hold = null;
               if (!isCurrent() || failed) return;
               try { say(text); if (!inputDone) feed(lastFull); } catch (e) {}   // whatever is left is said at the end of the reply
@@ -31844,9 +31880,7 @@ function App() {
       if (lead) { leadHeld = lead.held; return true; }   // the rest of what has arrived is taken by the next step, as it always was
       if (tm && !held) {
         if (VOICE7_CALL) { past = true; return true; }   // K1: the stream goes on after the card
-            const mine = gen;
         hitTag = true;   // reached a tag -> stop streaming; finish() plays the rest via buildAudioSequence
-              if (mine !== gen) return;               // the answer was taken back meanwhile
       }
       return false;
     };
@@ -31870,6 +31904,7 @@ function App() {
       lastFull = full;
       if (!isCurrent() || hitTag || failed || hold) return;
       const safe = stripIncompleteTags(full);                 // drops any incomplete trailing tag
+      lastSafe = safe;
       for (let n = 0; n < 8 && feedStep(full, safe) && isCurrent() && !hitTag && !failed; n++);
     };
     const finish = async (fullReply) => {
@@ -31904,7 +31939,6 @@ function App() {
     widgetChatFocusRef.current = false;
   }, [screen, homeEpoch, spendGateOpenState, aiConsent, aiConsentReview]);
   // The composer grows from STATE, not from the keystroke: dictation fills it programmatically
-      lastSafe = safe;
   // and an onChange-only resize would leave a one-line box holding six lines of speech.
   useEffect(() => { const el = inputElRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; }, [input]);
   // ---- VOICE3-M1: the dictation through our own service (tap to record, tap again for the text). ----
@@ -32623,7 +32657,7 @@ function App() {
     markStreamedOpen(final.length - 1);
     saveMessages(final);
     setIsLoading(false);
-    if (voiceMode) speakReply(reply); // audio runs on the final full text — not during the stream
+    if (voiceMode) speakReply(reply, { key: ezVoiceMsgKey(aiMsg), begin: true }); // audio runs on the final full text — not during the stream (VOICE7-S1: its place is kept by this message)
   };
 
   // ============================================================
@@ -32783,7 +32817,7 @@ function App() {
   const cbPlayVerse = React.useCallback((sNum, aNum) => bubbleFnRef.current.playVerse(sNum, aNum), []);
   const cbPlaySurah = React.useCallback((sNum, from, to) => bubbleFnRef.current.playSurah(sNum, from, to), []);
   const cbStopAudio = React.useCallback(() => bubbleFnRef.current.stopAudio(), []);
-  const cbPlayMessage = React.useCallback((t) => bubbleFnRef.current.speak(t, true), []);   // VOICE3-G6: the listen button goes on from where the sound ended
+  const cbPlayMessage = React.useCallback((t, k) => bubbleFnRef.current.speak(t, k ? { key: k } : true), []);   // VOICE3-G6: the listen button goes on from where the sound ended
   const cbToggleTashkeel = React.useCallback(() => bubbleFnRef.current.toggleTashkeel(), []);
   const cbQuote = React.useCallback((t) => bubbleFnRef.current.quote(t), []);
   const cbFavorite = React.useCallback((m, idx) => bubbleFnRef.current.favorite(m, idx), []);
@@ -34546,13 +34580,13 @@ function App() {
 // The reply is spoken through the SAME pipeline (formatForTTS -> smart tashkeel
 // skip -> tts), so the shipped audio rate-limit governs it. Verses inside the
 // reply are recited by the reciter exactly as in the old auto-play path.
-function MessageListenButton({ text, onPlayMessage, onStopAudio }) {
+function MessageListenButton({ text, msgKey, onPlayMessage, onStopAudio }) {
   const [playing, setPlaying] = useState(false);
   if (!text || !onPlayMessage) return null;
   const toggle = () => {
     if (playing) { if (onStopAudio) onStopAudio(); setPlaying(false); return; }
     setPlaying(true);
-    Promise.resolve(onPlayMessage(text))
+    Promise.resolve(onPlayMessage(text, msgKey))   // VOICE7-S1: the message's own key, so its place is its own
       .then(() => setPlaying(false))
       .catch(() => setPlaying(false));
   };
@@ -35563,7 +35597,7 @@ const MessageBubble = React.memo(function MessageBubble({ message, index, stream
           the same buttons, the same handlers, the same aria-pressed, and not one action that was
           not already here. */}
       {!streaming && <div className="ezc-acts" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-start', padding: '0 2px' }}>
-        {actOf('listen', <MessageListenButton text={message.content} onPlayMessage={onPlayMessage} onStopAudio={onStopAudio} />)}
+        {actOf('listen', <MessageListenButton text={message.content} msgKey={ezVoiceMsgKey(message)} onPlayMessage={onPlayMessage} onStopAudio={onStopAudio} />)}
         {/* text= decides only VISIBILITY, and is deliberately store-independent: the raw reply
             always exists, so the button can no longer vanish because a fetch had not landed. */}
         {actOf('copy', <CopyReplyButton text={String(message.content || '').trim()} getText={buildCopyText} />)}
@@ -36385,15 +36419,19 @@ function DhikrCard({ catId }) {
   }, [catId]);
   useEffect(() => () => { if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; } }, []);
   const toggle = (d) => {
-    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
+    if (audioRef.current) { ezCardSoundEnds(audioRef.current.ezStop); audioRef.current.pause(); audioRef.current = null; }
     if (playingId === d.id) { setPlayingId(null); return; }
     if (!d.audio) return;
     const a = new Audio(d.audio);
     audioRef.current = a;
     setPlayingId(d.id);
-    a.onended = () => setPlayingId(null);
-    a.onerror = () => setPlayingId(null);
-    a.play().catch(() => setPlayingId(null));
+    // VOICE7-S2: this recording and the voice never sound together: its start stops the voice, and the voice's start stops it
+    const stop = () => { try { a.pause(); } catch (e) {} if (audioRef.current === a) { audioRef.current = null; setPlayingId(null); } };
+    a.ezStop = stop;
+    ezCardSoundStarts(stop);
+    a.onended = () => { ezCardSoundEnds(stop); setPlayingId(null); };
+    a.onerror = () => { ezCardSoundEnds(stop); setPlayingId(null); };
+    a.play().catch(() => { ezCardSoundEnds(stop); setPlayingId(null); });
   };
   if (items === null) return <div style={s.hadithCard}><div style={s.hadithText}>…</div></div>;
   if (items.length === 0) return null;

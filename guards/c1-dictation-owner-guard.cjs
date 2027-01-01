@@ -28,7 +28,7 @@ function make(o){
   hasFounderToken:()=>{c.token++;return !!o.token||process.env.C1_TOKEN==='1';},hasValidAIConsent:()=>consent,childVoiceBlocked:()=>!!o.child,showChildVoiceNotice:()=>{c.lines.push('child');},EZ_SPEECH_NO_CONSENT:'consent',
   setVoiceError:v=>{const t=typeof v==='function'?v(''):v;if(t)c.lines.push(t);},showCallError:v=>{c.lines.push(v);},setAiConsent:()=>{c.lines.push('the consent screen');},aiConsentStatus:()=>'',
   setIsListening:v=>{c.listening.push(v);},setDictWait:v=>{base.dictWait=v;c.wait.push(v);},dictWait:false,isSpeaking:false,isLoading:false,stopSpeaking:()=>{},
-  get input(){return box;},setInput:v=>{box=typeof v==='function'?v(box):v;},joinSpeech:(a,b)=>[a,b].filter(x=>x&&String(x).trim()).join(' '),
+  get input(){return o.stale?(o.box||''):box;},setInput:v=>{box=typeof v==='function'?v(box):v;},joinSpeech:(a,b)=>[a,b].filter(x=>x&&String(x).trim()).join(' '),
   inputElRef:{current:{}},profileRef:{current:{age:30}},deriveCaps:()=>({band:'adult'}),
   navigator:{mediaDevices:{getUserMedia:async()=>{c.mic++;if(o.permission)await new Promise(r=>setT(r,o.permission));return openStream();}}},MediaRecorder:Recorder,pickRecMime:()=>({}),Blob,AbortController,Date:{now:()=>now},
   setTimeout:(f,ms)=>setT(f,ms),clearTimeout:clearT,setInterval:(f,ms)=>setT(f,ms,ms||1),clearInterval:clearT,console:{error:()=>{},warn:()=>{},log:()=>{}},
@@ -58,6 +58,11 @@ row('M1 the reader leaves the chat, or his question goes: the recording ends and
 row('M4 two minutes end it by themselves, with the text',async()=>{const f=make({});f.run.startListening();await f.until(119000);assert.equal(f.c.sends,0);await f.until(125000);assert.equal(f.c.sends,1);assert.equal(f.box(),HEARD);});
 row('M2 what he types while the text is on its way stays, and the text is added after it',async()=>{const f=make({box:'before',reply:3000});f.run.startListening();await f.until(2000);f.run.stopListening();await f.until(3000);f.type('before and typed');await f.until(8000);assert.equal(f.box(),'before and typed '+HEARD);});
 row('M2 the text never goes to a question already sent: it comes to the emptied box',async()=>{const f=make({box:'asked',reply:3000});f.run.startListening();await f.until(2000);f.run.stopListening();await f.until(3000);f.type('');await f.until(8000);assert.equal(f.box(),HEARD);});
+// VOICE7-S3 (2027-01-01): two repairs of VOICE3 that no row saw when they were undone in a copy (VOICE6, A3: M1-ended, M2-box).
+row('S3 M1-ended the track ends and the recorder says nothing: the recording ends at once by the track\'s own event, and without the event by the watch; the text comes',async()=>{
+ const f=make({});f.run.startListening();await f.until(2100);f.streams[0].track.readyState='ended';f.streams[0].track.fire('ended');await f.until(2200);assert.equal(f.c.listening.at(-1),false,'the event ends it at once');await f.until(6000);assert.equal(f.box(),HEARD);assert.equal(f.c.sends,1);
+ const g=make({});g.run.startListening();await g.until(2100);g.streams[0].track.readyState='ended';await g.until(2400);assert.equal(g.c.listening.at(-1),true,'no event: the watch has not looked yet');await g.until(2600);assert.equal(g.c.listening.at(-1),false,'the watch ends it');await g.until(6000);assert.equal(g.box(),HEARD);});
+row('S3 M2-box the text is added to the box as it stands when the text arrives, not as it stood when the recording began',async()=>{const f=make({box:'before',reply:3000,stale:true});f.run.startListening();await f.until(2000);f.run.stopListening();await f.until(3000);f.type('before and typed');await f.until(8000);assert.equal(f.box(),'before and typed '+HEARD);});
 row('M3 while the text is on its way a press starts nothing',async()=>{const f=make({reply:3000});f.run.startListening();await f.until(2000);f.run.stopListening();await f.until(3000);assert.equal(f.c.wait.at(-1),true);f.run.startListening();await f.until(8000);assert.equal(f.c.mic,1);assert.equal(f.c.wait.at(-1),false);});
 row('M5 no line of a diagnosis is left in the client',async()=>{assert(!/DBG [A-F] /.test(source));});
 (async()=>{let bad=0;for(const [name,fn]of rows){try{await fn();console.log('  [PASS] '+name);}catch(e){bad++;console.log('  [FAIL] '+name+' -- '+String(e.message).split('\n')[0].slice(0,160));}}
@@ -65,5 +70,8 @@ row('M5 no line of a diagnosis is left in the client',async()=>{assert(!/DBG [A-
  if(!process.env.C1_CLIENT){const keep={...fns};const caught=async(k,a,b,r)=>{if(!keep[k]||!keep[k].includes(a)){bad++;console.log('  [FAIL] the break in '+k+' has nothing to break');return;}fns[k]=keep[k].replaceAll(a,b);let red=false;try{await rows.find(x=>x[0].startsWith(r))[1]();}catch(e){red=true;}fns[k]=keep[k];if(red)console.log('  [PASS] the break in '+k+' is caught');else{bad++;console.log('  [FAIL] the break in '+k+' is not caught');}};
   await caught('startCloudDictation','|| childVoiceBlocked()','','M6 without the consent, and for a child');
   await caught('mayDictate','&& hasValidAIConsent()','','M6 the consent that goes while');
-  await caught('startCloudDictation',"mr.addEventListener('error', end);",'','M1 the recorder raises');}
+  await caught('startCloudDictation',"mr.addEventListener('error', end);",'','M1 the recorder raises');
+  await caught('startCloudDictation',"stream.getTracks().forEach((t) => t.addEventListener('ended', end));",'','S3 M1-ended');
+  await caught('startCloudDictation',"|| stream.getTracks().some((t) => t.readyState === 'ended')) end();",') end();','S3 M1-ended');
+  await caught('endDictation','setInput((cur) => joinSpeech(cur, wrote.text))','setInput(joinSpeech(input, wrote.text))','S3 M2-box');}
  console.log(bad?'FAIL '+bad:'C1 dictation: every adult by the call\'s own rights, every end with the text or a line PASS');process.exitCode=bad?1:0;})();
